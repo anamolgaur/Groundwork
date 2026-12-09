@@ -1,0 +1,2568 @@
+=== track dsa
+title: DSA lab: 10 assessments
+short: DSA
+lang: c
+blurb: Ten lab assessments in the order most data structures courses teach them, from array operations to graph algorithms. Each has three tasks, easy to hard, which you can solve in C or C++.
+--- intro
+These follow the usual syllabus of a first data structures lab. Every task reads from standard input and prints to standard output, as lab evaluators and online judges do. Each one has visible example tests and hidden tests for the edge cases examiners like: empty structures, one element, duplicates and the largest inputs.
+
+Model solutions are in C, since many labs require it. They only use what the C track teaches, so translating them to C++ is direct. Before each assessment, do the matching lessons in the C track (and the C++ STL lessons if your lab allows C++).
+
+If your lab's order or topics differ, do the assessments in your lab's order: each one stands on its own.
+
+=== group Linear structures
+
+=== assessment dsa-1
+title: 1. Arrays
+minutes: 90
+--- body
+Covers: traversal, insertion and deletion at a position, searching, and the in-place tricks that come up again and again (reversing, rotating, two pointers). Revise [Arrays in C](#c-arrays) first.
+
+Insertion at index `pos` shifts every element from `pos` onwards one place right, so it's **O(n)**. Deletion shifts left. Remember to check the position is valid and that the array isn't full.
+--- task
+title: Array operations menu
+level: easy
+langs: c cpp
+--- prompt
+Keep an array with a capacity of 100 that starts empty. Process q commands:
+
+- `I pos x`: insert x at index pos (0 ≤ pos ≤ size). Print `invalid` if pos is out of range or the array is full.
+- `D pos`: delete the element at index pos (0 ≤ pos < size), or print `invalid`.
+- `S x`: print the index of the first x, or `-1`.
+- `P`: print the elements separated by spaces, or `empty`.
+--- starter c
+#include <stdio.h>
+
+#define CAP 100
+
+int main(void) {
+    int a[CAP], n = 0, q;
+    scanf("%d", &q);
+    while (q--) {
+        char c;
+        scanf(" %c", &c);       /* the space skips the newline before the command */
+
+    }
+    return 0;
+}
+--- test
+8
+I 0 5
+I 1 9
+I 0 2
+P
+S 9
+D 1
+P
+D 5
+~~~
+2 5 9
+2
+2 9
+invalid
+--- test hidden empty array
+4
+P
+D 0
+S 3
+I 1 4
+~~~
+empty
+invalid
+-1
+invalid
+--- solution c
+#include <stdio.h>
+
+#define CAP 100
+
+int main(void) {
+    int a[CAP], n = 0, q;
+    scanf("%d", &q);
+    while (q--) {
+        char c;
+        scanf(" %c", &c);
+        if (c == 'I') {
+            int pos, x;
+            scanf("%d %d", &pos, &x);
+            if (pos < 0 || pos > n || n == CAP) { printf("invalid\n"); continue; }
+            for (int i = n; i > pos; i--) a[i] = a[i - 1];   /* shift right, from the end */
+            a[pos] = x;
+            n++;
+        } else if (c == 'D') {
+            int pos;
+            scanf("%d", &pos);
+            if (pos < 0 || pos >= n) { printf("invalid\n"); continue; }
+            for (int i = pos; i < n - 1; i++) a[i] = a[i + 1];   /* shift left */
+            n--;
+        } else if (c == 'S') {
+            int x, at = -1;
+            scanf("%d", &x);
+            for (int i = 0; i < n; i++) if (a[i] == x) { at = i; break; }
+            printf("%d\n", at);
+        } else {
+            if (n == 0) printf("empty");
+            for (int i = 0; i < n; i++) printf(i ? " %d" : "%d", a[i]);
+            printf("\n");
+        }
+    }
+    return 0;
+}
+--- walk
+**Shift from the far end when inserting.** Copying `a[i] = a[i-1]` from the end towards pos never overwrites a value before it has been moved. Going forwards would copy the same value into every slot.
+--- walk
+**Validate first.** Insertion allows pos == size (appending), deletion doesn't. Getting that boundary right is what the hidden tests check.
+--- task
+title: Rotate by k
+level: medium
+langs: c cpp
+link: LeetCode 189 Rotate Array | https://leetcode.com/problems/rotate-array/
+--- prompt
+Read n, the n elements, and k (0 ≤ k ≤ 10^9). Rotate the array **right** by k places **in place**, using O(1) extra memory, and print it.
+
+Rotating `1 2 3 4 5` right by 2 gives `4 5 1 2 3`.
+--- test
+5
+1 2 3 4 5
+2
+~~~
+4 5 1 2 3
+--- test k larger than n
+3
+1 2 3
+4
+~~~
+3 1 2
+--- test hidden
+1
+7
+1000000000
+~~~
+7
+--- hint
+k places right is the same as k % n places.
+--- hint
+The reversal trick: reverse the whole array, then reverse the first k elements, then reverse the rest.
+--- solution c
+#include <stdio.h>
+
+/* Reverse a[lo..hi] in place with two pointers. */
+void reverse(int a[], int lo, int hi) {
+    while (lo < hi) {
+        int t = a[lo]; a[lo] = a[hi]; a[hi] = t;
+        lo++; hi--;
+    }
+}
+
+int main(void) {
+    int n;
+    long long k;
+    scanf("%d", &n);
+    int a[100005];
+    for (int i = 0; i < n; i++) scanf("%d", &a[i]);
+    scanf("%lld", &k);
+    int r = (int)(k % n);          /* rotating by n changes nothing */
+    reverse(a, 0, n - 1);          /* 1 2 3 4 5 -> 5 4 3 2 1 */
+    reverse(a, 0, r - 1);          /* 5 4 | 3 2 1 -> 4 5 | 3 2 1 */
+    reverse(a, r, n - 1);          /* 4 5 | 3 2 1 -> 4 5 | 1 2 3 */
+    for (int i = 0; i < n; i++) printf(i ? " %d" : "%d", a[i]);
+    printf("\n");
+    return 0;
+}
+--- walk
+**Why reversing works.** After rotating right by r, the last r elements come first, in their original order. Reversing everything brings them to the front, but backwards; reversing each part again restores both orders. Three passes: O(n) time, O(1) memory.
+--- walk
+**Reduce k first.** k can be a billion. `k % n` gives the same result, and it keeps `r - 1` inside the array.
+--- task
+title: Merge two sorted arrays and find the majority
+level: hard
+langs: c cpp
+--- prompt
+Read a sorted array A (n elements) and a sorted array B (m elements). Print:
+
+1. the merged sorted array, built in O(n + m);
+2. the **majority element** of the merged array (one that appears more than (n+m)/2 times) or `none`, found in O(n + m) time and O(1) extra memory beyond the merged array.
+
+Input format: `n`, then A, then `m`, then B. Either array may be empty.
+--- test
+3
+1 3 3
+4
+2 3 3 8
+~~~
+1 2 3 3 3 3 8
+3
+--- test
+2
+1 2
+2
+3 4
+~~~
+1 2 3 4
+none
+--- test hidden one empty
+0
+3
+5 5 6
+~~~
+5 5 6
+5
+--- hint
+Merging: two indexes, i into A and j into B. Take the smaller front element each time, then copy what's left.
+--- hint
+Majority in O(1) memory: Boyer–Moore voting. Keep a candidate and a count; an equal element increments, a different one decrements, and count 0 picks a new candidate. Then **check** the candidate with a second pass.
+--- solution c
+#include <stdio.h>
+
+int A[100005], B[100005], M[200010];
+
+int main(void) {
+    int n, m;
+    scanf("%d", &n);
+    for (int i = 0; i < n; i++) scanf("%d", &A[i]);
+    scanf("%d", &m);
+    for (int i = 0; i < m; i++) scanf("%d", &B[i]);
+
+    /* Merge step of merge sort */
+    int i = 0, j = 0, k = 0;
+    while (i < n && j < m) M[k++] = (A[i] <= B[j]) ? A[i++] : B[j++];
+    while (i < n) M[k++] = A[i++];
+    while (j < m) M[k++] = B[j++];
+    for (int t = 0; t < k; t++) printf(t ? " %d" : "%d", M[t]);
+    printf("\n");
+
+    /* Boyer-Moore voting: pairs of different values cancel out; a value
+       with more than half the votes cannot be cancelled completely. */
+    int cand = 0, cnt = 0;
+    for (int t = 0; t < k; t++) {
+        if (cnt == 0) cand = M[t];
+        cnt += (M[t] == cand) ? 1 : -1;
+    }
+    int occ = 0;
+    for (int t = 0; t < k; t++) occ += (M[t] == cand);
+    if (k > 0 && occ * 2 > k) printf("%d\n", cand);
+    else printf("none\n");
+    return 0;
+}
+--- walk
+**The merge.** Each step copies one element, so it takes exactly n + m steps. `<=` keeps the merge stable: equal elements from A come before those from B.
+--- walk
+**Boyer–Moore voting.** Every time a non-candidate appears, it cancels one vote of the candidate. A majority element has more votes than everything else combined, so it survives. The algorithm always returns *some* candidate, though, so the second pass must check it really is a majority.
+
+=== assessment dsa-2
+title: 2. Searching and simple sorts
+minutes: 90
+--- body
+Covers: linear and binary search, bubble, selection and insertion sort, and counting comparisons or swaps (labs love asking for these). Revise [Sorting algorithms](#c-sorting).
+
+| Sort | Best | Worst | Stable | Idea |
+|---|---|---|---|---|
+| Bubble | O(n) with an early exit | O(n²) | yes | swap neighbours out of order; the largest bubbles to the end |
+| Selection | O(n²) | O(n²) | no | pick the minimum of the rest, swap it into place |
+| Insertion | O(n) | O(n²) | yes | insert each element into the sorted prefix |
+
+Binary search needs **sorted** data and costs O(log n).
+--- task
+title: Binary search with first and last occurrence
+level: easy
+langs: c cpp
+link: LeetCode 34 Find First and Last Position | https://leetcode.com/problems/find-first-and-last-position-of-element-in-sorted-array/
+--- prompt
+Read a sorted array (n elements, possibly with duplicates) and q queries. For each query x, print the first and last index of x, or `-1 -1`. Each query must take O(log n).
+--- test
+7
+1 2 2 2 5 7 7
+3
+2
+7
+4
+~~~
+1 3
+5 6
+-1 -1
+--- test hidden
+1
+5
+2
+5
+6
+~~~
+0 0
+-1 -1
+--- hint
+Write a binary search that keeps going after a match: to find the **first** x, record the match and continue searching the left half (`hi = mid - 1`).
+--- solution c
+#include <stdio.h>
+
+int a[200005];
+
+/* first = 1: leftmost index of x; first = 0: rightmost. -1 if absent. */
+int search(int n, int x, int first) {
+    int lo = 0, hi = n - 1, ans = -1;
+    while (lo <= hi) {
+        int mid = lo + (hi - lo) / 2;          /* avoids overflow of lo + hi */
+        if (a[mid] == x) {
+            ans = mid;
+            if (first) hi = mid - 1; else lo = mid + 1;   /* keep looking */
+        } else if (a[mid] < x) lo = mid + 1;
+        else hi = mid - 1;
+    }
+    return ans;
+}
+
+int main(void) {
+    int n, q;
+    scanf("%d", &n);
+    for (int i = 0; i < n; i++) scanf("%d", &a[i]);
+    scanf("%d", &q);
+    while (q--) {
+        int x;
+        scanf("%d", &x);
+        printf("%d %d\n", search(n, x, 1), search(n, x, 0));
+    }
+    return 0;
+}
+--- walk
+**Don't stop at the first match.** A plain binary search returns *some* index of x. To get the first one, remember the match and keep searching left. Each search is still O(log n).
+--- walk
+**`lo + (hi - lo) / 2`.** It's the same as `(lo + hi) / 2`, but can't overflow when lo and hi are both large. Examiners ask about this.
+--- task
+title: Three sorts, counted
+level: medium
+langs: c cpp
+--- prompt
+Read n numbers. Sort a copy with each of **bubble sort** (with the early exit when a pass makes no swap), **selection sort** and **insertion sort**, and print, for each, the sorted array followed by the number of swaps (for insertion sort, the number of shifts):
+
+```text
+bubble: <sorted> | swaps=S
+selection: <sorted> | swaps=S
+insertion: <sorted> | shifts=S
+```
+
+Selection sort counts a swap only when the minimum isn't already in place.
+--- test
+5
+5 1 4 2 8
+~~~
+bubble: 1 2 4 5 8 | swaps=4
+selection: 1 2 4 5 8 | swaps=2
+insertion: 1 2 4 5 8 | shifts=4
+--- test already sorted
+3
+1 2 3
+~~~
+bubble: 1 2 3 | swaps=0
+selection: 1 2 3 | swaps=0
+insertion: 1 2 3 | shifts=0
+--- test hidden reversed
+4
+4 3 2 1
+~~~
+bubble: 1 2 3 4 | swaps=6
+selection: 1 2 3 4 | swaps=2
+insertion: 1 2 3 4 | shifts=6
+--- hint
+Bubble sort swaps and insertion sort shifts both equal the number of **inversions** (pairs out of order). The tests check that your two counts agree.
+--- solution c
+#include <stdio.h>
+#include <string.h>
+
+int n, orig[1000], a[1000];
+
+void show(const char *name, const char *what, long long cnt) {
+    printf("%s: ", name);
+    for (int i = 0; i < n; i++) printf(i ? " %d" : "%d", a[i]);
+    printf(" | %s=%lld\n", what, cnt);
+}
+
+int main(void) {
+    scanf("%d", &n);
+    for (int i = 0; i < n; i++) scanf("%d", &orig[i]);
+
+    /* Bubble sort: after pass p, the largest p elements are in place. */
+    memcpy(a, orig, sizeof(int) * n);
+    long long cnt = 0;
+    for (int p = 0; p < n - 1; p++) {
+        int swapped = 0;
+        for (int j = 0; j < n - 1 - p; j++)
+            if (a[j] > a[j + 1]) { int t = a[j]; a[j] = a[j + 1]; a[j + 1] = t; cnt++; swapped = 1; }
+        if (!swapped) break;                 /* already sorted: best case O(n) */
+    }
+    show("bubble", "swaps", cnt);
+
+    /* Selection sort: find the minimum of a[i..n-1], put it at i. */
+    memcpy(a, orig, sizeof(int) * n);
+    cnt = 0;
+    for (int i = 0; i < n - 1; i++) {
+        int m = i;
+        for (int j = i + 1; j < n; j++) if (a[j] < a[m]) m = j;
+        if (m != i) { int t = a[i]; a[i] = a[m]; a[m] = t; cnt++; }
+    }
+    show("selection", "swaps", cnt);
+
+    /* Insertion sort: shift larger elements of the sorted prefix right. */
+    memcpy(a, orig, sizeof(int) * n);
+    cnt = 0;
+    for (int i = 1; i < n; i++) {
+        int key = a[i], j = i - 1;
+        while (j >= 0 && a[j] > key) { a[j + 1] = a[j]; j--; cnt++; }
+        a[j + 1] = key;
+    }
+    show("insertion", "shifts", cnt);
+    return 0;
+}
+--- walk
+**Why bubble swaps equal insertion shifts.** Each adjacent swap, and each shift, fixes exactly one inversion: one pair that was out of order. Both sorts stop when no inversions remain, so both counts equal the number of inversions.
+--- walk
+**Selection sort does few swaps.** At most n − 1, however disordered the input. That's its one advantage, for data that's expensive to move.
+--- task
+title: Search in a rotated sorted array
+level: hard
+langs: c cpp
+link: LeetCode 33 Search in Rotated Sorted Array | https://leetcode.com/problems/search-in-rotated-sorted-array/
+--- prompt
+A sorted array of **distinct** integers was rotated at an unknown point (for example `0 1 2 4 5 6 7` became `4 5 6 7 0 1 2`). Read n, the array, and q queries. For each query x, print its index or `-1`, in O(log n).
+--- test
+7
+4 5 6 7 0 1 2
+3
+0
+3
+4
+~~~
+4
+-1
+0
+--- test hidden not rotated
+3
+1 3 5
+2
+5
+1
+~~~
+2
+0
+--- test hidden single
+1
+1
+1
+0
+~~~
+-1
+--- hint
+At any mid, at least one half, `[lo, mid]` or `[mid, hi]`, is sorted. Check whether x lies inside the sorted half's range; if so, search there, otherwise search the other half.
+--- solution c
+#include <stdio.h>
+
+int a[200005];
+
+int main(void) {
+    int n, q;
+    scanf("%d", &n);
+    for (int i = 0; i < n; i++) scanf("%d", &a[i]);
+    scanf("%d", &q);
+    while (q--) {
+        int x, lo = 0, hi = n - 1, ans = -1;
+        scanf("%d", &x);
+        while (lo <= hi) {
+            int mid = lo + (hi - lo) / 2;
+            if (a[mid] == x) { ans = mid; break; }
+            if (a[lo] <= a[mid]) {                     /* left half is sorted */
+                if (a[lo] <= x && x < a[mid]) hi = mid - 1;
+                else lo = mid + 1;
+            } else {                                   /* right half is sorted */
+                if (a[mid] < x && x <= a[hi]) lo = mid + 1;
+                else hi = mid - 1;
+            }
+        }
+        printf("%d\n", ans);
+    }
+    return 0;
+}
+--- walk
+**One half is always sorted.** The rotation point is in at most one half. If `a[lo] <= a[mid]`, the left half has no break in it, so it's sorted, and we can test in O(1) whether x is inside its range.
+--- walk
+**Discard half each step.** Either x is in the sorted half (go there) or it isn't (go to the other half). That's still O(log n).
+
+=== assessment dsa-3
+title: 3. Divide and conquer sorting
+minutes: 90
+--- body
+Covers: merge sort, quick sort, and their uses beyond sorting. Revise [Recursion](#c-recursion) and [Sorting algorithms](#c-sorting).
+
+- **Merge sort** splits in half, sorts both halves recursively, then merges. Always O(n log n), stable, needs O(n) extra memory.
+- **Quick sort** picks a pivot, **partitions** smaller elements to the left and larger to the right, then recurses. O(n log n) on average, O(n²) in the worst case (for example, an already-sorted array with the last element as pivot). In place.
+--- task
+title: Merge sort
+level: easy
+langs: c cpp
+--- prompt
+Sort n integers (n ≤ 10^5) with merge sort, and print them. Also print the depth of recursion your merge sort reached (a call on the whole array is depth 1; a call on one element doesn't split further). Use the split `mid = (lo + hi) / 2`, with the left half `[lo, mid]`.
+--- test
+5
+3 1 4 1 5
+~~~
+1 1 3 4 5
+depth=4
+--- test hidden single
+1
+42
+~~~
+42
+depth=1
+--- test hidden negatives
+8
+-3 7 0 -3 2 9 -10 4
+~~~
+-10 -3 -3 0 2 4 7 9
+depth=4
+--- hint
+Pass the depth as a parameter and keep a global maximum: `void sort(int lo, int hi, int d) { if (d > maxd) maxd = d; if (lo >= hi) return; ... }`.
+--- solution c
+#include <stdio.h>
+
+int a[100005], tmp[100005], maxd = 0;
+
+/* Merge the sorted runs a[lo..mid] and a[mid+1..hi]. */
+void merge(int lo, int mid, int hi) {
+    int i = lo, j = mid + 1, k = lo;
+    while (i <= mid && j <= hi) tmp[k++] = (a[i] <= a[j]) ? a[i++] : a[j++];
+    while (i <= mid) tmp[k++] = a[i++];
+    while (j <= hi) tmp[k++] = a[j++];
+    for (k = lo; k <= hi; k++) a[k] = tmp[k];
+}
+
+void msort(int lo, int hi, int d) {
+    if (d > maxd) maxd = d;
+    if (lo >= hi) return;                 /* 0 or 1 element: already sorted */
+    int mid = (lo + hi) / 2;
+    msort(lo, mid, d + 1);
+    msort(mid + 1, hi, d + 1);
+    merge(lo, mid, hi);
+}
+
+int main(void) {
+    int n;
+    scanf("%d", &n);
+    for (int i = 0; i < n; i++) scanf("%d", &a[i]);
+    msort(0, n - 1, 1);
+    for (int i = 0; i < n; i++) printf(i ? " %d" : "%d", a[i]);
+    printf("\ndepth=%d\n", maxd);
+    return 0;
+}
+--- walk
+**Recursion does the splitting, merge does the work.** Each level of recursion merges n elements in total, and halving gives about log₂ n levels: O(n log n).
+--- walk
+**Depth is about ⌈log₂ n⌉ + 1.** For 5 elements: 5 → 3 → 2 → 1, which is 4 levels. The depth is why merge sort's stack use is only O(log n).
+--- task
+title: Quick sort with Lomuto partition
+level: medium
+langs: c cpp
+--- prompt
+Sort n integers with quick sort using the **Lomuto** partition scheme (pivot = last element). After each partition step, print the subarray that was partitioned, with the pivot in its final place, as `[lo..hi] elements`. Then print the sorted array.
+
+Skip printing for subarrays with fewer than 2 elements.
+--- test
+5
+4 2 5 1 3
+~~~
+[0..4] 2 1 3 4 5
+[0..1] 1 2
+[3..4] 4 5
+1 2 3 4 5
+--- test hidden duplicates
+4
+2 2 1 2
+~~~
+?
+--- hint
+Lomuto: `i = lo - 1; for j in lo..hi-1: if a[j] <= pivot: i++, swap(a[i], a[j])`. Finally swap a[i+1] with a[hi]; the pivot's index is i + 1.
+--- solution c
+#include <stdio.h>
+
+int a[100005];
+
+void swap(int *x, int *y) { int t = *x; *x = *y; *y = t; }
+
+/* Lomuto partition: everything <= pivot ends up left of index i+1. */
+int partition(int lo, int hi) {
+    int pivot = a[hi], i = lo - 1;
+    for (int j = lo; j < hi; j++)
+        if (a[j] <= pivot) swap(&a[++i], &a[j]);
+    swap(&a[i + 1], &a[hi]);           /* pivot into its final place */
+    return i + 1;
+}
+
+void qsort_(int lo, int hi) {
+    if (hi - lo + 1 < 2) return;
+    int p = partition(lo, hi);
+    printf("[%d..%d]", lo, hi);
+    for (int k = lo; k <= hi; k++) printf(" %d", a[k]);
+    printf("\n");
+    qsort_(lo, p - 1);
+    qsort_(p + 1, hi);
+}
+
+int main(void) {
+    int n;
+    scanf("%d", &n);
+    for (int i = 0; i < n; i++) scanf("%d", &a[i]);
+    qsort_(0, n - 1);
+    for (int i = 0; i < n; i++) printf(i ? " %d" : "%d", a[i]);
+    printf("\n");
+    return 0;
+}
+--- walk
+**The partition invariant.** During the loop, `a[lo..i]` holds elements ≤ pivot and `a[i+1..j-1]` holds elements > pivot. When a small element is found, it's swapped into the first region.
+--- walk
+**The duplicates test shows the weakness.** With many equal elements, Lomuto puts them all on one side, and the recursion gets deep. Hoare's partition or three-way partitioning handle duplicates better.
+--- task
+title: Count inversions
+level: hard
+langs: c cpp
+link: Striver A2Z sheet, step 3 (Arrays, hard) | https://takeuforward.org/strivers-a2z-dsa-course/strivers-a2z-dsa-course-sheet-2/
+--- prompt
+An **inversion** is a pair i < j with a[i] > a[j]. Count the inversions in an array of up to 10^5 elements in O(n log n). The answer can exceed 2^31.
+--- test
+5
+5 3 2 4 1
+~~~
+8
+--- test
+4
+1 2 3 4
+~~~
+0
+--- test hidden large reversed
+6
+6 5 4 3 2 1
+~~~
+15
+--- hint
+Piggyback on merge sort. When merging, if `a[j]` from the right half is taken before `a[i]` from the left half, then a[j] is smaller than **every** remaining left element: that's `mid - i + 1` inversions at once.
+--- solution c
+#include <stdio.h>
+
+int a[100005], tmp[100005];
+
+long long sortCount(int lo, int hi) {
+    if (lo >= hi) return 0;
+    int mid = (lo + hi) / 2;
+    long long inv = sortCount(lo, mid) + sortCount(mid + 1, hi);
+    int i = lo, j = mid + 1, k = lo;
+    while (i <= mid && j <= hi) {
+        if (a[i] <= a[j]) tmp[k++] = a[i++];
+        else {
+            inv += mid - i + 1;      /* a[j] is smaller than a[i..mid], all of them */
+            tmp[k++] = a[j++];
+        }
+    }
+    while (i <= mid) tmp[k++] = a[i++];
+    while (j <= hi) tmp[k++] = a[j++];
+    for (k = lo; k <= hi; k++) a[k] = tmp[k];
+    return inv;
+}
+
+int main(void) {
+    int n;
+    scanf("%d", &n);
+    for (int i = 0; i < n; i++) scanf("%d", &a[i]);
+    printf("%lld\n", sortCount(0, n - 1));
+    return 0;
+}
+--- walk
+**Split the pairs three ways.** Every inversion has both elements in the left half, both in the right half, or one in each. The recursive calls count the first two kinds. The merge counts the cross pairs.
+--- walk
+**Counting cross pairs in bulk.** Both halves are sorted during the merge. When `a[j] < a[i]`, it's also smaller than everything after a[i] in the left half, so we add `mid - i + 1` in O(1). The whole thing stays O(n log n), while checking every pair would be O(n²).
+--- walk
+**long long.** A reversed array of 10^5 elements has about 5 × 10^9 inversions, more than an int can hold.
+
+=== assessment dsa-4
+title: 4. Singly linked lists
+minutes: 90
+--- body
+Covers: creating nodes with `malloc`, insertion at the beginning, end and a position, deletion by value and position, traversal, reversal, and the classic pointer problems. Revise [Linked lists](#c-linked-list) first.
+
+Draw boxes and arrows on paper before writing pointer code. For every operation, check: the empty list, a one-node list, and changes at the head.
+--- task
+title: Linked list operations
+level: easy
+langs: c cpp
+--- prompt
+Maintain a singly linked list of integers. Commands:
+
+- `F x`: insert x at the front
+- `B x`: insert x at the back
+- `A pos x`: insert x so that it ends up at index pos (0-based; pos = length appends). Print `invalid` if pos > length.
+- `D x`: delete the first node with value x, or print `not found`
+- `P`: print the list as `a -> b -> c`, or `empty`
+- `L`: print the length
+--- starter c
+#include <stdio.h>
+#include <stdlib.h>
+
+typedef struct Node {
+    int data;
+    struct Node *next;
+} Node;
+
+Node *newNode(int x) {
+    Node *n = malloc(sizeof(Node));
+    n->data = x;
+    n->next = NULL;
+    return n;
+}
+
+int main(void) {
+    Node *head = NULL;
+    int q;
+    scanf("%d", &q);
+    while (q--) {
+        char c;
+        scanf(" %c", &c);
+
+    }
+    return 0;
+}
+--- test
+9
+B 2
+F 1
+B 4
+A 2 3
+P
+D 1
+D 9
+P
+L
+~~~
+1 -> 2 -> 3 -> 4
+not found
+2 -> 3 -> 4
+3
+--- test hidden delete until empty
+6
+F 5
+D 5
+P
+A 1 7
+A 0 7
+P
+~~~
+empty
+invalid
+7
+--- solution c
+#include <stdio.h>
+#include <stdlib.h>
+
+typedef struct Node {
+    int data;
+    struct Node *next;
+} Node;
+
+Node *newNode(int x) {
+    Node *n = malloc(sizeof(Node));
+    n->data = x;
+    n->next = NULL;
+    return n;
+}
+
+int length(Node *h) { int c = 0; for (; h; h = h->next) c++; return c; }
+
+/* Pointer-to-pointer: *link is the pointer (head or some next) we may change.
+   This removes the special case for the head. */
+void insertAt(Node **link, int pos, int x) {
+    while (pos-- > 0) link = &(*link)->next;
+    Node *n = newNode(x);
+    n->next = *link;
+    *link = n;
+}
+
+int deleteValue(Node **link, int x) {
+    while (*link && (*link)->data != x) link = &(*link)->next;
+    if (!*link) return 0;
+    Node *dead = *link;
+    *link = dead->next;          /* unlink, then free */
+    free(dead);
+    return 1;
+}
+
+int main(void) {
+    Node *head = NULL;
+    int q;
+    scanf("%d", &q);
+    while (q--) {
+        char c;
+        scanf(" %c", &c);
+        int x, pos;
+        if (c == 'F') { scanf("%d", &x); insertAt(&head, 0, x); }
+        else if (c == 'B') { scanf("%d", &x); insertAt(&head, length(head), x); }
+        else if (c == 'A') {
+            scanf("%d %d", &pos, &x);
+            if (pos < 0 || pos > length(head)) printf("invalid\n");
+            else insertAt(&head, pos, x);
+        } else if (c == 'D') {
+            scanf("%d", &x);
+            if (!deleteValue(&head, x)) printf("not found\n");
+        } else if (c == 'L') printf("%d\n", length(head));
+        else {
+            if (!head) printf("empty");
+            for (Node *p = head; p; p = p->next) printf(p == head ? "%d" : " -> %d", p->data);
+            printf("\n");
+        }
+    }
+    while (head) { Node *n = head->next; free(head); head = n; }   /* free everything */
+    return 0;
+}
+--- walk
+**Pointer to the link, not to the node.** `Node **link` points at whichever pointer needs to change: `head` itself, or some node's `next`. Inserting or deleting then works the same everywhere, with no special case for the front. The textbook version with `if (pos == 0) ... else` is also fine in a lab.
+~~~
+while (pos-- > 0) link = &(*link)->next;
+~~~
+--- walk
+**Unlink before freeing.** Save the node, redirect the link past it, then `free` it. Reading `dead->next` after `free(dead)` would be a use-after-free.
+--- task
+title: Reverse, middle and cycle check
+level: medium
+langs: c cpp
+link: LeetCode 206 Reverse Linked List | https://leetcode.com/problems/reverse-linked-list/
+link: LeetCode 876 Middle of the Linked List | https://leetcode.com/problems/middle-of-the-linked-list/
+--- prompt
+Build a list from n values (in order). Then:
+
+1. print the value of the **middle** node (for even n, the second of the two middles), using the slow/fast pointer technique;
+2. reverse the list **in place** (no new nodes) and print it, space-separated;
+3. read `k`. If k ≥ 0, link the last node of the reversed list back to the node at index k, creating a cycle. Print `cycle` or `no cycle` using Floyd's algorithm (no extra memory). If k = -1, don't add a link.
+
+n ≥ 1.
+--- test
+5
+1 2 3 4 5
+-1
+~~~
+3
+5 4 3 2 1
+no cycle
+--- test
+4
+1 2 3 4
+1
+~~~
+3
+4 3 2 1
+cycle
+--- test hidden single node self loop
+1
+9
+0
+~~~
+9
+9
+cycle
+--- hint
+Middle: slow moves 1 step and fast moves 2 while `fast && fast->next`. When fast reaches the end, slow is in the middle.
+--- hint
+Reverse: walk with `prev = NULL, cur = head`; save `next = cur->next`, point `cur->next = prev`, then advance both.
+--- solution c
+#include <stdio.h>
+#include <stdlib.h>
+
+typedef struct Node { int data; struct Node *next; } Node;
+
+int main(void) {
+    int n, k;
+    scanf("%d", &n);
+    Node *head = NULL, *tail = NULL;
+    for (int i = 0; i < n; i++) {
+        Node *nd = malloc(sizeof(Node));
+        scanf("%d", &nd->data);
+        nd->next = NULL;
+        if (!head) head = nd; else tail->next = nd;
+        tail = nd;
+    }
+
+    /* 1. Middle: fast covers twice the distance of slow */
+    Node *slow = head, *fast = head;
+    while (fast && fast->next) { slow = slow->next; fast = fast->next->next; }
+    printf("%d\n", slow->data);
+
+    /* 2. Reverse by flipping each next pointer */
+    Node *prev = NULL, *cur = head;
+    while (cur) {
+        Node *nxt = cur->next;   /* save before we overwrite it */
+        cur->next = prev;
+        prev = cur;
+        cur = nxt;
+    }
+    head = prev;
+    for (Node *p = head; p; p = p->next) printf(p == head ? "%d" : " %d", p->data);
+    printf("\n");
+
+    /* 3. Optionally create a cycle, then detect it with Floyd */
+    scanf("%d", &k);
+    Node *last = head, *target = NULL;
+    for (int i = 0; last->next; i++, last = last->next) if (i == k) target = last;
+    if (k == n - 1) target = last;
+    if (k >= 0) last->next = target;
+
+    slow = fast = head;
+    int cyc = 0;
+    while (fast && fast->next) {
+        slow = slow->next;
+        fast = fast->next->next;
+        if (slow == fast) { cyc = 1; break; }
+    }
+    printf(cyc ? "cycle\n" : "no cycle\n");
+
+    /* Free n nodes by count, since following next would loop forever in a cycle */
+    Node *p = head;
+    for (int i = 0; i < n; i++) { Node *nx = p->next; free(p); p = nx; }
+    return 0;
+}
+--- walk
+**Three pointers to reverse.** `nxt` must be saved before `cur->next` is overwritten, or the rest of the list is lost. At the end, `prev` is the new head.
+--- walk
+**Floyd's tortoise and hare.** In a cycle, the fast pointer gains one node per step on the slow pointer, so it must land on it eventually. Without a cycle, fast reaches NULL. It needs O(1) memory, unlike storing visited nodes.
+--- walk
+**Freeing a cyclic list.** Walking `next` until NULL would never stop, so the solution frees exactly n nodes by counting.
+--- task
+title: Add two numbers stored as lists
+level: hard
+langs: c cpp
+link: LeetCode 2 Add Two Numbers | https://leetcode.com/problems/add-two-numbers/
+--- prompt
+Two non-negative integers, up to 1000 digits each, are given as strings of digits. Store each in a linked list with the **least significant digit first** (so `342` becomes `2 -> 4 -> 3`). Add them by walking both lists once, building a result list, and print the sum as a normal number.
+--- test
+342
+465
+~~~
+807
+--- test
+999
+1
+~~~
+1000
+--- test hidden zero
+0
+0
+~~~
+0
+--- test hidden long
+99999999999999999999999999999
+1
+~~~
+100000000000000000000000000000
+--- hint
+Walk both lists together with a carry: `sum = (a ? a->d : 0) + (b ? b->d : 0) + carry`. Append `sum % 10` and set `carry = sum / 10`. Continue while a, b **or carry** remain.
+--- solution c
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+typedef struct Node { int d; struct Node *next; } Node;
+
+Node *push(Node *head, int d) {          /* insert at the front */
+    Node *n = malloc(sizeof(Node));
+    n->d = d; n->next = head;
+    return n;
+}
+
+/* "342" -> 2 -> 4 -> 3: pushing each digit at the front reverses the order */
+Node *fromString(const char *s) {
+    Node *h = NULL;
+    for (size_t i = 0; s[i]; i++) h = push(h, s[i] - '0');
+    return h;
+}
+
+void freeList(Node *h) { while (h) { Node *n = h->next; free(h); h = n; } }
+
+void printReversed(Node *h) {            /* most significant digit is last */
+    if (!h) return;
+    printReversed(h->next);
+    printf("%d", h->d);
+}
+
+int main(void) {
+    static char s1[1105], s2[1105];
+    scanf("%1100s %1100s", s1, s2);
+    Node *a = fromString(s1), *b = fromString(s2);
+
+    Node dummy = {0, NULL}, *tail = &dummy;   /* dummy head simplifies appending */
+    int carry = 0;
+    for (Node *p = a, *q = b; p || q || carry; ) {
+        int sum = carry + (p ? p->d : 0) + (q ? q->d : 0);
+        tail->next = malloc(sizeof(Node));
+        tail = tail->next;
+        tail->d = sum % 10;
+        tail->next = NULL;
+        carry = sum / 10;
+        if (p) p = p->next;
+        if (q) q = q->next;
+    }
+    printReversed(dummy.next);
+    printf("\n");
+    freeList(a); freeList(b); freeList(dummy.next);
+    return 0;
+}
+--- walk
+**Least significant digit first matches how we add.** Column addition starts at the units digit, which is exactly the head of each list. So one forward pass does the whole sum.
+--- walk
+**The carry keeps the loop alive.** `999 + 1` runs out of digits in both lists while the carry is still 1. The loop condition `p || q || carry` adds the final `1`.
+--- walk
+**A dummy head node.** Appending to an empty list normally needs a special case. Starting from a stack-allocated dummy node, `tail->next = …` always works, and the real list starts at `dummy.next`.
+
+=== assessment dsa-5
+title: 5. Doubly and circular linked lists
+minutes: 90
+--- body
+Covers: doubly linked lists (each node has `prev` and `next`), circular lists (the last node points back to the first), and problems that use them.
+
+With two links per node, every insertion and deletion must update **four** pointers. Write them down in order before coding.
+
+```c
+typedef struct DNode { int data; struct DNode *prev, *next; } DNode;
+```
+--- task
+title: Doubly linked list deque
+level: easy
+langs: c cpp
+--- prompt
+Implement a doubly linked list with head and tail pointers. Commands:
+
+- `PF x` / `PB x`: insert at the front / back
+- `DF` / `DB`: delete from the front / back (print `empty` if there's nothing)
+- `P`: print forwards, then on the next line print backwards (following `prev` from the tail). Print `empty` for an empty list (once).
+--- test
+7
+PB 1
+PB 2
+PF 0
+P
+DB
+DF
+P
+~~~
+0 1 2
+2 1 0
+1
+1
+--- test hidden
+4
+DF
+PF 5
+DB
+P
+~~~
+empty
+empty
+--- solution c
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+typedef struct DNode { int data; struct DNode *prev, *next; } DNode;
+
+DNode *head = NULL, *tail = NULL;
+
+void pushFront(int x) {
+    DNode *n = malloc(sizeof(DNode));
+    n->data = x; n->prev = NULL; n->next = head;
+    if (head) head->prev = n; else tail = n;   /* empty list: n is also the tail */
+    head = n;
+}
+
+void pushBack(int x) {
+    DNode *n = malloc(sizeof(DNode));
+    n->data = x; n->next = NULL; n->prev = tail;
+    if (tail) tail->next = n; else head = n;
+    tail = n;
+}
+
+int popFront(void) {
+    if (!head) return 0;
+    DNode *d = head;
+    head = d->next;
+    if (head) head->prev = NULL; else tail = NULL;  /* list became empty */
+    free(d);
+    return 1;
+}
+
+int popBack(void) {
+    if (!tail) return 0;
+    DNode *d = tail;
+    tail = d->prev;
+    if (tail) tail->next = NULL; else head = NULL;
+    free(d);
+    return 1;
+}
+
+int main(void) {
+    int q;
+    scanf("%d", &q);
+    while (q--) {
+        char cmd[4];
+        int x;
+        scanf("%3s", cmd);
+        if (!strcmp(cmd, "PF")) { scanf("%d", &x); pushFront(x); }
+        else if (!strcmp(cmd, "PB")) { scanf("%d", &x); pushBack(x); }
+        else if (!strcmp(cmd, "DF")) { if (!popFront()) printf("empty\n"); }
+        else if (!strcmp(cmd, "DB")) { if (!popBack()) printf("empty\n"); }
+        else {
+            if (!head) { printf("empty\n"); continue; }
+            for (DNode *p = head; p; p = p->next) printf(p == head ? "%d" : " %d", p->data);
+            printf("\n");
+            for (DNode *p = tail; p; p = p->prev) printf(p == tail ? "%d" : " %d", p->data);
+            printf("\n");
+        }
+    }
+    while (popFront()) {}
+    return 0;
+}
+--- walk
+**Printing backwards tests your prev links.** A bug in `prev` is invisible when printing forwards. The backward line catches it, which is why the task asks for both.
+--- walk
+**The one-element case.** Removing the only node must set **both** head and tail to NULL. Forgetting `tail = NULL` leaves a dangling pointer that crashes the next push.
+--- task
+title: Josephus with a circular list
+level: medium
+langs: c cpp
+--- prompt
+n people stand in a circle, numbered 1 to n. Starting from person 1, count k people (person 1 counts as 1); the k-th person is eliminated, and counting continues from the next person. Simulate this with a **circular singly linked list** and print the elimination order, then `survivor=X`.
+--- test
+7 3
+~~~
+3 6 2 7 5 1
+survivor=4
+--- test
+5 1
+~~~
+1 2 3 4
+survivor=5
+--- test hidden
+1 5
+~~~
+
+survivor=1
+--- hint
+Keep a pointer to the node **before** the current one (start at the tail). Advance it k − 1 times; the node after it is eliminated.
+--- solution c
+#include <stdio.h>
+#include <stdlib.h>
+
+typedef struct Node { int id; struct Node *next; } Node;
+
+int main(void) {
+    int n, k;
+    scanf("%d %d", &n, &k);
+    Node *head = NULL, *tail = NULL;
+    for (int i = 1; i <= n; i++) {
+        Node *nd = malloc(sizeof(Node));
+        nd->id = i;
+        if (!head) head = nd; else tail->next = nd;
+        tail = nd;
+    }
+    tail->next = head;                    /* close the circle */
+
+    Node *prev = tail;                    /* the node before person 1 */
+    int first = 1;
+    while (prev->next != prev) {          /* more than one person left */
+        for (int s = 1; s < k; s++) prev = prev->next;
+        Node *out = prev->next;
+        printf(first ? "%d" : " %d", out->id);
+        first = 0;
+        prev->next = out->next;           /* unlink from the circle */
+        free(out);
+    }
+    printf("\nsurvivor=%d\n", prev->id);
+    free(prev);
+    return 0;
+}
+--- walk
+**Why keep the previous node.** In a singly linked list you can only remove a node if you hold the node before it. Starting at the tail means "the node before person 1".
+--- walk
+**The stopping condition.** In a circular list, one remaining node points to itself: `prev->next == prev`.
+--- task
+title: LRU cache
+level: hard
+langs: c cpp
+link: LeetCode 146 LRU Cache | https://leetcode.com/problems/lru-cache/
+--- prompt
+Implement a Least Recently Used cache of capacity C holding keys 0..10^4 with integer values. Commands:
+
+- `G key`: print the value, or `-1`. A successful get makes the key the most recently used.
+- `S key value`: insert or update. If inserting would exceed the capacity, first evict the **least** recently used key and print `evict key`.
+
+Both operations must be O(1): use a doubly linked list ordered by recency plus an array (or hash map) from key to node.
+
+The first line is `C q`.
+--- test
+2 7
+S 1 1
+S 2 2
+G 1
+S 3 3
+G 2
+S 4 4
+G 1
+~~~
+1
+evict 2
+-1
+evict 1
+-1
+--- test hidden update existing does not evict
+1 4
+S 5 1
+S 5 2
+G 5
+S 6 1
+~~~
+2
+evict 5
+--- hint
+Keep the most recent node right after a head sentinel and the least recent right before a tail sentinel. "Use" = unlink the node and re-insert it after the head. Evict = the node before the tail.
+--- solution c
+#include <stdio.h>
+#include <stdlib.h>
+
+typedef struct Node { int key, val; struct Node *prev, *next; } Node;
+
+Node head, tail;                 /* sentinels: never removed, no NULL checks needed */
+Node *where[10005];              /* key -> its node, or NULL */
+int size = 0, cap;
+
+void unlink_(Node *n) { n->prev->next = n->next; n->next->prev = n->prev; }
+void addFront(Node *n) {         /* right after the head sentinel = most recent */
+    n->next = head.next; n->prev = &head;
+    head.next->prev = n; head.next = n;
+}
+
+int main(void) {
+    int q;
+    scanf("%d %d", &cap, &q);
+    head.next = &tail; tail.prev = &head;
+    while (q--) {
+        char c;
+        int k, v;
+        scanf(" %c %d", &c, &k);
+        if (c == 'G') {
+            Node *n = where[k];
+            if (!n) { printf("-1\n"); continue; }
+            unlink_(n); addFront(n);              /* now most recently used */
+            printf("%d\n", n->val);
+        } else {
+            scanf("%d", &v);
+            Node *n = where[k];
+            if (n) { n->val = v; unlink_(n); addFront(n); continue; }   /* update */
+            if (size == cap) {
+                Node *lru = tail.prev;            /* least recently used */
+                printf("evict %d\n", lru->key);
+                unlink_(lru);
+                where[lru->key] = NULL;
+                free(lru);
+                size--;
+            }
+            n = malloc(sizeof(Node));
+            n->key = k; n->val = v;
+            addFront(n);
+            where[k] = n;
+            size++;
+        }
+    }
+    for (Node *p = head.next; p != &tail; ) { Node *nx = p->next; free(p); p = nx; }
+    return 0;
+}
+--- walk
+**Two structures, one job each.** The array (a hash map in C++) finds a key's node in O(1). The doubly linked list keeps nodes in recency order, and because each node knows its `prev`, it can be unlinked in O(1).
+--- walk
+**Sentinel nodes.** `head` and `tail` are dummy nodes that are always there. Every real node has a real prev and next, so `unlink_` and `addFront` need no NULL checks.
+--- walk
+**Updating isn't inserting.** Setting an existing key changes its value and recency but not the size, so it never evicts. The hidden test checks this.
+
+=== assessment dsa-6
+title: 6. Stacks
+minutes: 90
+--- body
+Covers: the stack ADT using an array and using a linked list, and its classic applications: balanced brackets, infix to postfix conversion, and postfix evaluation. Revise [Stacks and queues](#c-stack-queue).
+
+**Operator precedence for conversion** (higher binds tighter): `^` 3 (right-associative), `* /` 2, `+ -` 1.
+
+**Infix to postfix (shunting-yard), in short:** operands go straight to the output. `(` is pushed. `)` pops until `(`. An operator pops every operator on the stack with higher precedence (or equal, if left-associative), then is pushed. At the end, pop everything.
+--- task
+title: Stack with an array
+level: easy
+langs: c cpp
+--- prompt
+Implement a stack of capacity N with an array. Commands: `PUSH x` (print `overflow` if full), `POP` (print the popped value, or `underflow`), `PEEK` (print the top or `empty`), `SIZE`, and `PRINT` (top to bottom on one line, or `empty`).
+
+The first line is `N q`.
+--- test
+3 8
+PUSH 1
+PUSH 2
+PUSH 3
+PUSH 4
+PRINT
+POP
+PEEK
+SIZE
+~~~
+overflow
+3 2 1
+3
+2
+2
+--- test hidden
+1 3
+POP
+PEEK
+PRINT
+~~~
+underflow
+empty
+empty
+--- solution c
+#include <stdio.h>
+#include <string.h>
+
+int st[100005], top = -1, cap;   /* top = index of the top element; -1 = empty */
+
+int main(void) {
+    int q;
+    scanf("%d %d", &cap, &q);
+    char cmd[8];
+    while (q--) {
+        scanf("%7s", cmd);
+        if (!strcmp(cmd, "PUSH")) {
+            int x; scanf("%d", &x);
+            if (top == cap - 1) printf("overflow\n");
+            else st[++top] = x;
+        } else if (!strcmp(cmd, "POP")) {
+            if (top < 0) printf("underflow\n");
+            else printf("%d\n", st[top--]);
+        } else if (!strcmp(cmd, "PEEK")) {
+            if (top < 0) printf("empty\n"); else printf("%d\n", st[top]);
+        } else if (!strcmp(cmd, "SIZE")) printf("%d\n", top + 1);
+        else {
+            if (top < 0) printf("empty");
+            for (int i = top; i >= 0; i--) printf(i == top ? "%d" : " %d", st[i]);
+            printf("\n");
+        }
+    }
+    return 0;
+}
+--- walk
+**`st[++top] = x` and `st[top--]`.** Pre-increment moves top up and then stores; post-decrement reads and then moves down. Both are O(1), which is the whole point of a stack.
+--- task
+title: Infix to postfix
+level: medium
+langs: c cpp
+--- prompt
+Each line after the first (which holds the number of expressions) is an infix expression with single-letter operands (`a`–`z`, `A`–`Z`) or single digits, operators `+ - * / ^` and parentheses, with no spaces. Print its postfix form. `^` is right-associative; the others are left-associative.
+--- test
+4
+a+b*c
+(a+b)*c
+a^b^c
+a+b*(c^d-e)^(f+g*h)-i
+~~~
+abc*+
+ab+c*
+abc^^
+abcd^e-fgh*+^*+i-
+--- test hidden
+2
+a
+a-b-c
+~~~
+a
+ab-c-
+--- hint
+`a^b^c` means `a^(b^c)`. For `^`, pop only operators with **strictly** higher precedence; for the others, pop higher **or equal**.
+--- solution c
+#include <stdio.h>
+#include <string.h>
+#include <ctype.h>
+
+int prec(char op) {
+    if (op == '^') return 3;
+    if (op == '*' || op == '/') return 2;
+    if (op == '+' || op == '-') return 1;
+    return 0;                            /* '(' never gets popped by an operator */
+}
+
+int main(void) {
+    int t;
+    scanf("%d", &t);
+    char s[1005], out[1005], st[1005];
+    while (t--) {
+        scanf("%1000s", s);
+        int top = -1, k = 0;
+        for (int i = 0; s[i]; i++) {
+            char c = s[i];
+            if (isalnum((unsigned char)c)) out[k++] = c;           /* operand: output */
+            else if (c == '(') st[++top] = c;
+            else if (c == ')') {
+                while (top >= 0 && st[top] != '(') out[k++] = st[top--];
+                top--;                                            /* drop the '(' */
+            } else {
+                /* pop while the stack top binds at least as tightly
+                   (strictly tighter for the right-associative ^) */
+                while (top >= 0 && st[top] != '(' &&
+                       (prec(st[top]) > prec(c) || (prec(st[top]) == prec(c) && c != '^')))
+                    out[k++] = st[top--];
+                st[++top] = c;
+            }
+        }
+        while (top >= 0) out[k++] = st[top--];
+        out[k] = '\0';
+        printf("%s\n", out);
+    }
+    return 0;
+}
+--- walk
+**The stack holds operators waiting for their right operand.** An operator can't be output until everything that binds tighter to its right has been output.
+--- walk
+**Associativity decides ties.** For `a-b-c`, the first `-` must be output before the second is pushed, giving `ab-c-`, which means `(a-b)-c`. For `a^b^c`, the first `^` waits, giving `abc^^`, which means `a^(b^c)`.
+--- task
+title: Evaluate postfix with multi-digit numbers
+level: hard
+langs: c cpp
+link: LeetCode 150 Evaluate Reverse Polish Notation | https://leetcode.com/problems/evaluate-reverse-polish-notation/
+--- prompt
+Each line after the first (the count) is a postfix expression with space-separated tokens: integers (possibly negative, like `-3`) and operators `+ - * /`. Division truncates toward zero. Print the value, or `error` if the expression is malformed (too few operands for an operator, leftovers at the end) or divides by zero. Values fit in a 64-bit integer.
+--- test
+3
+2 1 + 3 *
+4 13 5 / +
+10 6 9 3 + -11 * / * 17 + 5 +
+~~~
+9
+6
+22
+--- test hidden errors
+3
+1 +
+1 2
+4 0 /
+~~~
+error
+error
+error
+--- test hidden negative division
+1
+-7 2 /
+~~~
+-3
+--- hint
+Read each whole line with `fgets`, then split it with `strtok(line, " \n")`. A token is a number if it has a digit after an optional leading `-`.
+--- solution c
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <ctype.h>
+
+int main(void) {
+    char line[10005];
+    int t;
+    if (!fgets(line, sizeof line, stdin)) return 0;
+    t = atoi(line);
+    while (t-- && fgets(line, sizeof line, stdin)) {
+        long long st[5005];
+        int top = -1, bad = 0;
+        for (char *tok = strtok(line, " \r\n"); tok && !bad; tok = strtok(NULL, " \r\n")) {
+            /* a number: digits, optionally after a minus sign */
+            if (isdigit((unsigned char)tok[0]) || (tok[0] == '-' && isdigit((unsigned char)tok[1]))) {
+                st[++top] = atoll(tok);
+                continue;
+            }
+            if (top < 1) { bad = 1; break; }        /* operators need two operands */
+            long long b = st[top--], a = st[top--];   /* b was pushed last: a op b */
+            char op = tok[0];
+            if (op == '+') st[++top] = a + b;
+            else if (op == '-') st[++top] = a - b;
+            else if (op == '*') st[++top] = a * b;
+            else if (op == '/') { if (b == 0) bad = 1; else st[++top] = a / b; }
+            else bad = 1;
+        }
+        if (bad || top != 0) printf("error\n");
+        else printf("%lld\n", st[0]);
+    }
+    return 0;
+}
+--- walk
+**Operand order.** The **second** pop is the left operand: for `4 13 5 /`, b = 5 and a = 13, so the result is 13 / 5. Swapping them is the most common mistake in this task.
+--- walk
+**`-3` is a number, `-` is an operator.** A minus followed by a digit starts a number. That's how the tokenizer tells them apart.
+--- walk
+**Validation.** An operator with fewer than two values on the stack, or more than one value left at the end, means the expression was malformed. C's `/` already truncates toward zero, which is what the task asks for.
+
+=== assessment dsa-7
+title: 7. Queues
+minutes: 90
+--- body
+Covers: the queue ADT, the **circular queue** (which reuses freed slots), the deque, and building one structure from another (a queue from two stacks).
+
+In a circular array of capacity N, the next index after i is `(i + 1) % N`. Keep a count, or leave one slot empty, to tell "full" from "empty", since both have `front == rear` otherwise.
+--- task
+title: Circular queue
+level: easy
+langs: c cpp
+link: LeetCode 622 Design Circular Queue | https://leetcode.com/problems/design-circular-queue/
+--- prompt
+Implement a circular queue of capacity N with an array. Commands: `ENQ x` (print `full` if full), `DEQ` (print the value, or `empty`), `FRONT`, `REAR` (print the value or `empty`), and `SHOW` (front to rear, or `empty`). Also print the internal `front` index after each `SHOW`, as `(front=F)`, to prove the slots wrap around.
+
+The first line is `N q`.
+--- test
+3 9
+ENQ 1
+ENQ 2
+ENQ 3
+ENQ 4
+DEQ
+DEQ
+ENQ 5
+SHOW
+REAR
+~~~
+full
+1
+2
+3 5 (front=2)
+5
+--- test hidden
+2 4
+DEQ
+FRONT
+REAR
+SHOW
+~~~
+empty
+empty
+empty
+empty (front=0)
+--- solution c
+#include <stdio.h>
+#include <string.h>
+
+int q[100005], cap, front = 0, count = 0;
+
+int main(void) {
+    int ops;
+    scanf("%d %d", &cap, &ops);
+    char cmd[8];
+    while (ops--) {
+        scanf("%7s", cmd);
+        if (!strcmp(cmd, "ENQ")) {
+            int x; scanf("%d", &x);
+            if (count == cap) { printf("full\n"); continue; }
+            q[(front + count) % cap] = x;          /* rear slot wraps around */
+            count++;
+        } else if (!strcmp(cmd, "DEQ")) {
+            if (!count) { printf("empty\n"); continue; }
+            printf("%d\n", q[front]);
+            front = (front + 1) % cap;
+            count--;
+        } else if (!strcmp(cmd, "FRONT")) {
+            if (!count) printf("empty\n"); else printf("%d\n", q[front]);
+        } else if (!strcmp(cmd, "REAR")) {
+            if (!count) printf("empty\n"); else printf("%d\n", q[(front + count - 1) % cap]);
+        } else {
+            if (!count) printf("empty");
+            for (int i = 0; i < count; i++) printf(i ? " %d" : "%d", q[(front + i) % cap]);
+            printf(" (front=%d)\n", front);
+        }
+    }
+    return 0;
+}
+--- walk
+**front plus count instead of front and rear.** The rear is always `(front + count) % cap`. Keeping a count makes full (`count == cap`) and empty (`count == 0`) impossible to confuse.
+--- walk
+**Why circular.** In a plain array queue, dequeued slots at the start are wasted forever. Here, after two dequeues, `5` goes into slot 0 again. The example shows front=2 with the queue wrapping round.
+--- task
+title: Queue using two stacks
+level: medium
+langs: c cpp
+link: LeetCode 232 Implement Queue using Stacks | https://leetcode.com/problems/implement-queue-using-stacks/
+--- prompt
+Implement a FIFO queue using **only two stacks** (and only push, pop, top and empty on them). Commands: `PUSH x`, `POP` (print the value or `empty`), `PEEK` (print or `empty`). After all commands print `moves=M`: the total number of elements moved from the input stack to the output stack.
+
+Each element should be moved at most once, which makes each operation O(1) amortised.
+--- test
+7
+PUSH 1
+PUSH 2
+PEEK
+POP
+PUSH 3
+POP
+POP
+~~~
+1
+1
+2
+3
+moves=3
+--- test hidden
+3
+POP
+PUSH 9
+PEEK
+~~~
+empty
+9
+moves=1
+--- hint
+Push onto `in`. For pop/peek: if `out` is empty, move **everything** from `in` to `out` (which reverses the order); then use `out`'s top.
+--- solution c
+#include <stdio.h>
+#include <string.h>
+
+int in[100005], out[100005], tin = -1, tout = -1;
+long long moves = 0;
+
+/* Refill out only when it's empty, so each element moves once. */
+void shift(void) {
+    if (tout >= 0) return;
+    while (tin >= 0) { out[++tout] = in[tin--]; moves++; }
+}
+
+int main(void) {
+    int q;
+    scanf("%d", &q);
+    char cmd[8];
+    while (q--) {
+        scanf("%7s", cmd);
+        if (!strcmp(cmd, "PUSH")) { int x; scanf("%d", &x); in[++tin] = x; }
+        else {
+            shift();
+            if (tout < 0) { printf("empty\n"); continue; }
+            printf("%d\n", out[tout]);
+            if (!strcmp(cmd, "POP")) tout--;
+        }
+    }
+    printf("moves=%lld\n", moves);
+    return 0;
+}
+--- walk
+**Two reversals make FIFO.** Moving a stack onto another reverses it, so the oldest element ends up on top of `out`.
+--- walk
+**Amortised O(1).** Each element is pushed onto `in` once, moved once, and popped from `out` once. One `POP` may move many elements, but the total work for q operations is O(q). The moves count shows it.
+--- task
+title: Sliding window maximum with a deque
+level: hard
+langs: c cpp
+link: LeetCode 239 Sliding Window Maximum | https://leetcode.com/problems/sliding-window-maximum/
+--- prompt
+Read n, the array, and k. Print the maximum of each window of k consecutive elements, in O(n) total. Use a deque of **indexes** whose values are decreasing from front to back.
+--- test
+8
+1 3 -1 -3 5 3 6 7
+3
+~~~
+3 3 5 5 6 7
+--- test
+1
+1
+1
+~~~
+1
+--- test hidden equal values
+5
+4 4 4 4 4
+2
+~~~
+4 4 4 4
+--- hint
+For each i: pop from the back while the back's value ≤ a[i]; push i; pop the front if it's outside the window (`front <= i - k`); once `i >= k - 1`, the front is the window's maximum.
+--- solution c
+#include <stdio.h>
+
+int a[200005], dq[200005];
+
+int main(void) {
+    int n, k;
+    scanf("%d", &n);
+    for (int i = 0; i < n; i++) scanf("%d", &a[i]);
+    scanf("%d", &k);
+    int head = 0, tail = 0;                 /* deque is dq[head..tail-1] */
+    int first = 1;
+    for (int i = 0; i < n; i++) {
+        /* a smaller value behind a[i] can never be a maximum again */
+        while (tail > head && a[dq[tail - 1]] <= a[i]) tail--;
+        dq[tail++] = i;
+        if (dq[head] <= i - k) head++;      /* front slid out of the window */
+        if (i >= k - 1) {
+            printf(first ? "%d" : " %d", a[dq[head]]);
+            first = 0;
+        }
+    }
+    printf("\n");
+    return 0;
+}
+--- walk
+**Throwing away useless candidates.** If a[j] ≤ a[i] and j < i, then a[j] can never be the maximum of any window that still contains i, and a[j] leaves sooner. So it's dropped from the back.
+--- walk
+**The deque stays decreasing.** So the front is always the maximum of the current window. Each index is pushed once and popped at most once: O(n) in total, versus O(n·k) for checking every window.
+
+=== group Trees, heaps, hashing and graphs
+
+=== assessment dsa-8
+title: 8. Binary trees and BSTs
+minutes: 120
+--- body
+Covers: building binary trees, the three depth-first traversals plus level order, height, and binary search tree insert, search and delete.
+
+| Traversal | Order | Use |
+|---|---|---|
+| Preorder | node, left, right | copy a tree, print its structure |
+| Inorder | left, node, right | a BST in sorted order |
+| Postorder | left, right, node | delete a tree, evaluate expression trees |
+| Level order | level by level, using a queue | BFS, printing by depth |
+
+**BST deletion** has three cases: a leaf (just remove it), one child (replace the node with its child), two children (copy in the inorder successor, the smallest node in the right subtree, then delete that successor).
+--- task
+title: Build from level order and traverse
+level: easy
+langs: c cpp
+--- prompt
+A binary tree is given in **level order**, with `-1` for missing children (missing nodes don't list their own children). Print the preorder, inorder, postorder and level-order traversals, one per line, then the height (number of nodes on the longest root-to-leaf path; 0 for an empty tree).
+
+Example: `1 2 3 -1 4 -1 -1 -1 -1` is root 1 with children 2 and 3; 2 has only a right child 4.
+--- test
+9
+1 2 3 -1 4 -1 -1 -1 -1
+~~~
+1 2 4 3
+2 4 1 3
+4 2 3 1
+1 2 3 4
+3
+--- test hidden empty
+1
+-1
+~~~
+?
+--- test hidden left chain
+7
+1 2 -1 3 -1 -1 -1
+~~~
+1 2 3
+3 2 1
+3 2 1
+1 2 3
+3
+--- hint
+Build with a queue: take the first value as the root and enqueue it. Then, for each dequeued node, read two values: its left and right children (skip -1), enqueuing the real ones.
+--- solution c
+#include <stdio.h>
+#include <stdlib.h>
+
+typedef struct T { int v; struct T *l, *r; } T;
+
+T *mk(int v) { T *t = malloc(sizeof(T)); t->v = v; t->l = t->r = NULL; return t; }
+
+int first;
+void out(int v) { printf(first ? "%d" : " %d", v); first = 0; }
+void pre(T *t)  { if (!t) return; out(t->v); pre(t->l); pre(t->r); }
+void in(T *t)   { if (!t) return; in(t->l); out(t->v); in(t->r); }
+void post(T *t) { if (!t) return; post(t->l); post(t->r); out(t->v); }
+int height(T *t) { if (!t) return 0; int a = height(t->l), b = height(t->r); return 1 + (a > b ? a : b); }
+void destroy(T *t) { if (!t) return; destroy(t->l); destroy(t->r); free(t); }   /* postorder! */
+
+int main(void) {
+    int n;
+    scanf("%d", &n);
+    int *vals = malloc(sizeof(int) * n);
+    for (int i = 0; i < n; i++) scanf("%d", &vals[i]);
+
+    T **queue = malloc(sizeof(T *) * (n + 1));
+    int qh = 0, qt = 0, idx = 0;
+    T *root = NULL;
+    if (n > 0 && vals[0] != -1) { root = mk(vals[0]); queue[qt++] = root; }
+    idx = 1;
+    while (qh < qt && idx < n) {                 /* attach children level by level */
+        T *cur = queue[qh++];
+        if (idx < n && vals[idx] != -1) { cur->l = mk(vals[idx]); queue[qt++] = cur->l; }
+        idx++;
+        if (idx < n && vals[idx] != -1) { cur->r = mk(vals[idx]); queue[qt++] = cur->r; }
+        idx++;
+    }
+
+    first = 1; pre(root);  printf("\n");
+    first = 1; in(root);   printf("\n");
+    first = 1; post(root); printf("\n");
+    /* level order: the same queue idea again */
+    first = 1; qh = qt = 0;
+    if (root) queue[qt++] = root;
+    while (qh < qt) {
+        T *cur = queue[qh++];
+        out(cur->v);
+        if (cur->l) queue[qt++] = cur->l;
+        if (cur->r) queue[qt++] = cur->r;
+    }
+    printf("\n%d\n", height(root));
+    destroy(root); free(queue); free(vals);
+    return 0;
+}
+--- walk
+**The traversals differ only in where the node is printed.** Before the recursive calls (pre), between them (in), or after them (post).
+--- walk
+**Level order needs a queue.** Recursion naturally goes deep (DFS); a queue processes nodes in the order they were discovered, which is level by level (BFS). Building the tree from level-order input uses the same idea.
+--- walk
+**Free in postorder.** A node's children must be freed before the node itself, or you lose the pointers to them.
+--- task
+title: BST insert, search, delete
+level: medium
+langs: c cpp
+link: LeetCode 450 Delete Node in a BST | https://leetcode.com/problems/delete-node-in-a-bst/
+--- prompt
+Maintain a BST of distinct integers. Commands: `I x` (insert; ignore duplicates), `S x` (print `found` or `missing`), `D x` (delete; print `missing` if absent), `P` (print the inorder traversal, then on a new line the preorder traversal; print `empty` once for an empty tree), `MIN`/`MAX` (print or `empty`).
+
+Delete a node with two children by replacing it with its **inorder successor**.
+--- test
+11
+I 50
+I 30
+I 70
+I 20
+I 40
+I 60
+I 80
+D 50
+P
+D 20
+P
+~~~
+20 30 40 60 70 80
+60 30 20 40 70 80
+30 40 60 70 80
+60 30 40 70 80
+--- test
+6
+S 3
+I 3
+S 3
+MIN
+D 3
+P
+~~~
+missing
+found
+3
+empty
+--- test hidden one child
+6
+I 10
+I 5
+I 2
+D 5
+P
+MAX
+~~~
+2 10
+10 2
+10
+--- hint
+Write `T *del(T *t, int x)` that returns the new root of the subtree. For two children: find the minimum of `t->r`, copy its value into t, then `t->r = del(t->r, thatValue)`.
+--- solution c
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+typedef struct T { int v; struct T *l, *r; } T;
+
+T *ins(T *t, int x) {
+    if (!t) { t = malloc(sizeof(T)); t->v = x; t->l = t->r = NULL; return t; }
+    if (x < t->v) t->l = ins(t->l, x);
+    else if (x > t->v) t->r = ins(t->r, x);
+    return t;
+}
+
+int found;
+T *del(T *t, int x) {
+    if (!t) return NULL;
+    if (x < t->v) t->l = del(t->l, x);
+    else if (x > t->v) t->r = del(t->r, x);
+    else {
+        found = 1;
+        if (!t->l || !t->r) {                 /* zero or one child */
+            T *child = t->l ? t->l : t->r;
+            free(t);
+            return child;                     /* the parent adopts the child */
+        }
+        T *s = t->r;                          /* two children: inorder successor */
+        while (s->l) s = s->l;
+        t->v = s->v;
+        t->r = del(t->r, s->v);               /* the successor has no left child */
+    }
+    return t;
+}
+
+int first;
+void out(int v) { printf(first ? "%d" : " %d", v); first = 0; }
+void inorder(T *t) { if (t) { inorder(t->l); out(t->v); inorder(t->r); } }
+void preorder(T *t) { if (t) { out(t->v); preorder(t->l); preorder(t->r); } }
+void destroy(T *t) { if (t) { destroy(t->l); destroy(t->r); free(t); } }
+
+int main(void) {
+    T *root = NULL;
+    int q, x;
+    char cmd[4];
+    scanf("%d", &q);
+    while (q--) {
+        scanf("%3s", cmd);
+        if (!strcmp(cmd, "I")) { scanf("%d", &x); root = ins(root, x); }
+        else if (!strcmp(cmd, "S")) {
+            scanf("%d", &x);
+            T *t = root;
+            while (t && t->v != x) t = x < t->v ? t->l : t->r;
+            printf(t ? "found\n" : "missing\n");
+        } else if (!strcmp(cmd, "D")) {
+            scanf("%d", &x);
+            found = 0;
+            root = del(root, x);
+            if (!found) printf("missing\n");
+        } else if (!strcmp(cmd, "P")) {
+            if (!root) { printf("empty\n"); continue; }
+            first = 1; inorder(root); printf("\n");
+            first = 1; preorder(root); printf("\n");
+        } else {
+            if (!root) { printf("empty\n"); continue; }
+            T *t = root;
+            if (!strcmp(cmd, "MIN")) while (t->l) t = t->l;
+            else while (t->r) t = t->r;
+            printf("%d\n", t->v);
+        }
+    }
+    destroy(root);
+    return 0;
+}
+--- walk
+**Return the new subtree root.** `t->l = del(t->l, x)` lets a recursive call replace the child pointer, including with NULL or with a grandchild. No parent pointers are needed.
+--- walk
+**The successor trick.** The inorder successor is the smallest value larger than t's, so putting it in t's place keeps the BST order. It has no left child (otherwise that child would be smaller), so deleting it is one of the easy cases.
+--- walk
+**Why print preorder too.** Inorder is always sorted, whatever the shape. Preorder reveals the shape, so it catches a deletion that broke the structure.
+--- task
+title: Lowest common ancestor and diameter
+level: hard
+langs: c cpp
+link: LeetCode 235 LCA of a BST | https://leetcode.com/problems/lowest-common-ancestor-of-a-binary-search-tree/
+link: LeetCode 543 Diameter of Binary Tree | https://leetcode.com/problems/diameter-of-binary-tree/
+--- prompt
+Insert n distinct values into a BST, in the order given. Then:
+
+1. print the **diameter**: the number of **edges** on the longest path between any two nodes;
+2. answer q queries `u v` (both present) with their **lowest common ancestor**, in O(height) each.
+--- test
+7
+50 30 70 20 40 60 80
+3
+20 40
+20 80
+60 70
+~~~
+4
+30
+50
+70
+--- test hidden chain
+4
+1 2 3 4
+1
+3 4
+~~~
+3
+3
+--- hint
+Diameter: for each node, the longest path through it is `height(left) + height(right)` in edges. Compute heights bottom-up and track the maximum in one pass.
+--- hint
+LCA in a BST: start at the root. If both values are smaller, go left; if both are larger, go right; otherwise the current node is where they split.
+--- solution c
+#include <stdio.h>
+#include <stdlib.h>
+
+typedef struct T { int v; struct T *l, *r; } T;
+
+T *ins(T *t, int x) {
+    if (!t) { t = calloc(1, sizeof(T)); t->v = x; return t; }
+    if (x < t->v) t->l = ins(t->l, x); else t->r = ins(t->r, x);
+    return t;
+}
+
+int best = 0;
+/* Returns the height in nodes; updates best with the longest path through t. */
+int depth(T *t) {
+    if (!t) return 0;
+    int a = depth(t->l), b = depth(t->r);
+    if (a + b > best) best = a + b;     /* a + b edges pass through t */
+    return 1 + (a > b ? a : b);
+}
+
+void destroy(T *t) { if (t) { destroy(t->l); destroy(t->r); free(t); } }
+
+int main(void) {
+    int n, q;
+    scanf("%d", &n);
+    T *root = NULL;
+    for (int i = 0; i < n; i++) { int x; scanf("%d", &x); root = ins(root, x); }
+    depth(root);
+    printf("%d\n", best);
+    scanf("%d", &q);
+    while (q--) {
+        int u, v;
+        scanf("%d %d", &u, &v);
+        T *t = root;
+        while (t) {
+            if (u < t->v && v < t->v) t = t->l;         /* both on the left */
+            else if (u > t->v && v > t->v) t = t->r;    /* both on the right */
+            else break;                                 /* they split here */
+        }
+        printf("%d\n", t->v);
+    }
+    destroy(root);
+    return 0;
+}
+--- walk
+**Diameter in one pass.** Computing the height separately for every node would be O(n²). Instead, `depth` returns the height and, on the way, records the longest path that turns at each node: O(n).
+--- walk
+**BST order makes LCA easy.** Both values on the same side means the ancestor is further down that side. The first node where they go different ways (or one of them equals the node) is the lowest common ancestor.
+
+=== assessment dsa-9
+title: 9. Heaps, priority queues and hashing
+minutes: 120
+--- body
+Covers: the binary heap in an array, heapify and heap sort, priority queues, and hash tables with collision handling.
+
+**Heap in an array** (0-based): the children of i are `2i+1` and `2i+2`, and its parent is `(i-1)/2`. In a max-heap, every parent ≥ its children. Insert = append, then **sift up**. Remove the max = move the last element to the root, then **sift down**. Both are O(log n). Building a heap from an array by sifting down from the last parent is O(n).
+
+**Hashing:** a hash function maps a key to a bucket. Collisions are handled by **chaining** (a linked list per bucket) or **open addressing** (linear probing: try the next slot, `(h + 1) % m`).
+--- task
+title: Max-heap operations
+level: easy
+langs: c cpp
+--- prompt
+Implement a max-heap in an array. Commands: `I x` (insert), `X` (extract the max and print it, or `empty`), `T` (print the max, or `empty`), `A` (print the heap array as stored, or `empty`).
+--- test
+8
+I 5
+I 9
+I 3
+I 7
+A
+X
+A
+T
+~~~
+9 7 3 5
+9
+7 5 3
+7
+--- test hidden
+3
+X
+I 1
+X
+~~~
+empty
+1
+--- solution c
+#include <stdio.h>
+
+int h[200005], n = 0;
+
+void swap(int *a, int *b) { int t = *a; *a = *b; *b = t; }
+
+void siftUp(int i) {
+    while (i > 0 && h[(i - 1) / 2] < h[i]) {      /* parent smaller: swap up */
+        swap(&h[(i - 1) / 2], &h[i]);
+        i = (i - 1) / 2;
+    }
+}
+
+void siftDown(int i) {
+    for (;;) {
+        int big = i, l = 2 * i + 1, r = 2 * i + 2;
+        if (l < n && h[l] > h[big]) big = l;
+        if (r < n && h[r] > h[big]) big = r;
+        if (big == i) return;                     /* heap property holds */
+        swap(&h[i], &h[big]);
+        i = big;
+    }
+}
+
+int main(void) {
+    int q;
+    scanf("%d", &q);
+    while (q--) {
+        char c;
+        scanf(" %c", &c);
+        if (c == 'I') { int x; scanf("%d", &x); h[n++] = x; siftUp(n - 1); }
+        else if (n == 0) printf("empty\n");
+        else if (c == 'T') printf("%d\n", h[0]);
+        else if (c == 'X') { printf("%d\n", h[0]); h[0] = h[--n]; siftDown(0); }
+        else { for (int i = 0; i < n; i++) printf(i ? " %d" : "%d", h[i]); printf("\n"); }
+    }
+    return 0;
+}
+--- walk
+**The array is a complete binary tree.** No pointers are needed: the index arithmetic finds parents and children. Printing the array (`A`) shows the exact layout, which examiners often ask you to trace by hand.
+--- walk
+**Sift down picks the larger child.** Swapping with the smaller child would put a smaller value above a larger one, breaking the heap.
+--- task
+title: Hash table with linear probing
+level: medium
+langs: c cpp
+--- prompt
+Implement a hash table of size m (prime) for non-negative integer keys, with `h(k) = k % m` and **linear probing**. Commands:
+
+- `I k`: insert; print the slot used and the number of probes as `slot probes` (the first try counts as 1 probe). Print `full` if no slot is free, or `exists` if the key is already in the table.
+- `S k`: print `found at slot` or `not found`.
+- `D k`: delete using a **tombstone** (a marker meaning "deleted, keep probing"), or print `not found`.
+- `P`: print every slot: the key, `_` for empty, or `X` for a tombstone.
+
+The first line is `m q`. Inserts may reuse tombstones.
+--- test
+7 9
+I 10
+I 17
+I 24
+I 3
+P
+D 17
+S 24
+I 31
+P
+~~~
+3 1
+4 2
+5 3
+6 4
+_ _ _ 10 17 24 3
+found at 5
+4 2
+_ _ _ 10 31 24 3
+--- test hidden full table
+2 4
+I 1
+I 3
+I 5
+S 5
+~~~
+1 1
+0 2
+full
+not found
+--- hint
+Searching must step over tombstones and stop only at a truly empty slot. Inserting can use the first tombstone it meets, but must first check that the key isn't further along.
+--- solution c
+#include <stdio.h>
+
+#define EMPTY -1
+#define TOMB  -2
+
+int t[100005], m;
+
+/* Returns the slot holding k, or -1. Stops at an EMPTY slot, never at a tombstone. */
+int find(int k) {
+    for (int i = 0; i < m; i++) {
+        int s = (k % m + i) % m;
+        if (t[s] == EMPTY) return -1;
+        if (t[s] == k) return s;
+    }
+    return -1;
+}
+
+int main(void) {
+    int q;
+    scanf("%d %d", &m, &q);
+    for (int i = 0; i < m; i++) t[i] = EMPTY;
+    while (q--) {
+        char c;
+        int k;
+        scanf(" %c", &c);
+        if (c == 'P') {
+            for (int i = 0; i < m; i++) {
+                if (i) printf(" ");
+                if (t[i] == EMPTY) printf("_"); else if (t[i] == TOMB) printf("X"); else printf("%d", t[i]);
+            }
+            printf("\n");
+            continue;
+        }
+        scanf("%d", &k);
+        if (c == 'S') {
+            int s = find(k);
+            if (s < 0) printf("not found\n"); else printf("found at %d\n", s);
+        } else if (c == 'D') {
+            int s = find(k);
+            if (s < 0) printf("not found\n"); else t[s] = TOMB;
+        } else {
+            if (find(k) >= 0) { printf("exists\n"); continue; }
+            int placed = 0;
+            for (int i = 0; i < m; i++) {
+                int s = (k % m + i) % m;
+                if (t[s] == EMPTY || t[s] == TOMB) {     /* first free slot, tombstones included */
+                    t[s] = k;
+                    printf("%d %d\n", s, i + 1);
+                    placed = 1;
+                    break;
+                }
+            }
+            if (!placed) printf("full\n");
+        }
+    }
+    return 0;
+}
+--- walk
+**Why tombstones.** 10, 17 and 24 all hash to slot 3 and sit in 3, 4, 5. If deleting 17 made slot 4 truly empty, a search for 24 would stop there and wrongly report "not found". A tombstone says "keep probing".
+--- walk
+**Clustering.** Keys that collide pile up in neighbouring slots, so later keys need more probes (the probe counts 1, 2, 3, 4 in the example). That's the main weakness of linear probing, and why the load factor should stay low.
+--- task
+title: K closest points and merging sorted lists
+level: hard
+langs: c cpp
+link: LeetCode 973 K Closest Points to Origin | https://leetcode.com/problems/k-closest-points-to-origin/
+--- prompt
+Read n points `x y` and k. Print the k points closest to the origin, sorted by distance (ties by x, then y), using a **max-heap of size k** so the whole thing is O(n log k).
+
+Distances are compared as x² + y², with no square roots.
+--- test
+5
+1 3
+-2 2
+5 8
+0 1
+3 3
+2
+~~~
+0 1
+-2 2
+--- test
+3
+3 3
+5 -1
+-2 4
+3
+~~~
+3 3
+-2 4
+5 -1
+--- test hidden ties
+4
+1 0
+0 1
+-1 0
+0 -1
+2
+~~~
+-1 0
+0 -1
+--- hint
+Keep a max-heap (by the ordering: distance, then x, then y) of at most k points. For each new point, push it; if the heap then has k + 1 points, pop the largest. At the end, the heap holds the k smallest: pop them all and print in reverse.
+--- solution c
+#include <stdio.h>
+
+typedef struct { long long x, y; } P;
+
+P h[200005];
+int n = 0;
+
+/* 1 if a should come AFTER b (a is "larger"): by distance, then x, then y */
+int bigger(P a, P b) {
+    long long da = a.x * a.x + a.y * a.y, db = b.x * b.x + b.y * b.y;
+    if (da != db) return da > db;
+    if (a.x != b.x) return a.x > b.x;
+    return a.y > b.y;
+}
+void swap(P *a, P *b) { P t = *a; *a = *b; *b = t; }
+
+void push(P p) {
+    int i = n++;
+    h[i] = p;
+    while (i > 0 && bigger(h[i], h[(i - 1) / 2])) { swap(&h[i], &h[(i - 1) / 2]); i = (i - 1) / 2; }
+}
+P pop(void) {
+    P top = h[0];
+    h[0] = h[--n];
+    for (int i = 0;;) {
+        int b = i, l = 2 * i + 1, r = l + 1;
+        if (l < n && bigger(h[l], h[b])) b = l;
+        if (r < n && bigger(h[r], h[b])) b = r;
+        if (b == i) break;
+        swap(&h[i], &h[b]);
+        i = b;
+    }
+    return top;
+}
+
+int main(void) {
+    int cnt, k;
+    scanf("%d", &cnt);
+    static P pts[200005];
+    for (int i = 0; i < cnt; i++) scanf("%lld %lld", &pts[i].x, &pts[i].y);
+    scanf("%d", &k);
+    for (int i = 0; i < cnt; i++) {
+        push(pts[i]);
+        if (n > k) pop();                 /* drop the farthest of the k+1 */
+    }
+    static P res[200005];
+    int m = 0;
+    while (n) res[m++] = pop();           /* comes out farthest first */
+    for (int i = m - 1; i >= 0; i--) printf("%lld %lld\n", res[i].x, res[i].y);
+    return 0;
+}
+--- walk
+**A max-heap to keep the smallest k.** It sounds backwards, but the heap's top is the worst of the k best so far. A new point that's better pushes it out. Each step is O(log k) rather than O(log n).
+--- walk
+**No square roots.** √a < √b exactly when a < b for non-negative values, so comparing x² + y² is exact and avoids floating-point errors.
+
+=== assessment dsa-10
+title: 10. Graphs
+minutes: 120
+--- body
+Covers: adjacency matrix and adjacency list representations, BFS and DFS, connected components, topological sort, cycle detection and shortest paths with Dijkstra's algorithm.
+
+| | Adjacency matrix | Adjacency list |
+|---|---|---|
+| Memory | O(V²) | O(V + E) |
+| Is u–v an edge? | O(1) | O(degree) |
+| Visit all neighbours | O(V) | O(degree) |
+| Best for | small or dense graphs | sparse graphs (most real ones) |
+
+**BFS** uses a queue and visits nodes in order of distance (in edges). **DFS** uses recursion or a stack and goes as deep as possible first. Both are O(V + E) with adjacency lists.
+
+**Dijkstra:** repeatedly take the unvisited vertex with the smallest tentative distance and relax its edges. It needs non-negative weights. With a min-heap it's O((V + E) log V).
+--- task
+title: BFS and DFS orders
+level: easy
+langs: c cpp
+--- prompt
+An undirected graph has n vertices (0..n−1) and m edges. Visit neighbours in **increasing** order of vertex number. Print the BFS order from vertex s, the DFS order (recursive) from s, and the number of connected components of the whole graph.
+
+Input: `n m`, m lines `u v`, then `s`.
+--- test
+6 5
+0 1
+0 2
+1 3
+2 4
+1 2
+0
+~~~
+0 1 2 3 4
+0 1 2 4 3
+2
+--- test hidden isolated
+3 0
+1
+~~~
+1
+1
+3
+--- hint
+With an adjacency matrix (n ≤ 1000), looping `v = 0..n-1` visits neighbours in increasing order automatically.
+--- hint
+Components: loop over every vertex, and start a new traversal (counting one component) from each vertex not yet visited.
+--- solution c
+#include <stdio.h>
+#include <string.h>
+
+int n, m, adj[1005][1005], seen[1005];
+int first;
+
+void dfs(int u, int print) {
+    seen[u] = 1;
+    if (print) { printf(first ? "%d" : " %d", u); first = 0; }
+    for (int v = 0; v < n; v++)
+        if (adj[u][v] && !seen[v]) dfs(v, print);
+}
+
+int main(void) {
+    scanf("%d %d", &n, &m);
+    for (int i = 0; i < m; i++) {
+        int u, v;
+        scanf("%d %d", &u, &v);
+        adj[u][v] = adj[v][u] = 1;        /* undirected: both directions */
+    }
+    int s;
+    scanf("%d", &s);
+
+    /* BFS */
+    int q[1005], qh = 0, qt = 0;
+    memset(seen, 0, sizeof seen);
+    seen[s] = 1; q[qt++] = s;             /* mark when ENQUEUED, not when visited */
+    first = 1;
+    while (qh < qt) {
+        int u = q[qh++];
+        printf(first ? "%d" : " %d", u); first = 0;
+        for (int v = 0; v < n; v++)
+            if (adj[u][v] && !seen[v]) { seen[v] = 1; q[qt++] = v; }
+    }
+    printf("\n");
+
+    /* DFS */
+    memset(seen, 0, sizeof seen);
+    first = 1;
+    dfs(s, 1);
+    printf("\n");
+
+    /* Components */
+    memset(seen, 0, sizeof seen);
+    int comps = 0;
+    for (int u = 0; u < n; u++) if (!seen[u]) { comps++; dfs(u, 0); }
+    printf("%d\n", comps);
+    return 0;
+}
+--- walk
+**Mark on enqueue in BFS.** If a vertex is only marked when dequeued, it can be enqueued several times by different neighbours. Marking it as soon as it joins the queue prevents duplicates.
+--- walk
+**Same graph, different orders.** BFS goes 0, then its neighbours 1 and 2, then theirs. DFS goes 0 → 1 → 2 (an edge 1–2 exists) → 4, then backtracks to 1 → 3.
+--- task
+title: Topological sort and cycle detection
+level: medium
+langs: c cpp
+link: LeetCode 207 Course Schedule | https://leetcode.com/problems/course-schedule/
+--- prompt
+A directed graph has n tasks (0..n−1) and m dependencies `u v` meaning u must come before v. Using **Kahn's algorithm** (repeatedly take a vertex with in-degree 0), print a topological order. When several vertices are available, take the **smallest** first. If the graph has a cycle, print `cycle` instead.
+--- test
+6 6
+5 2
+5 0
+4 0
+4 1
+2 3
+3 1
+~~~
+4 5 0 2 3 1
+--- test
+3 3
+0 1
+1 2
+2 0
+~~~
+cycle
+--- test hidden no edges
+3 0
+~~~
+0 1 2
+--- hint
+Taking the smallest available vertex each time needs a min-priority queue. For n ≤ 1000, scanning for the smallest vertex with in-degree 0 that hasn't been output is simple and fast enough.
+--- hint
+If fewer than n vertices get output, the rest are stuck in a cycle: none of them ever reaches in-degree 0.
+--- solution c
+#include <stdio.h>
+
+int n, m, adj[1005][1005], indeg[1005], done[1005], order[1005];
+
+int main(void) {
+    scanf("%d %d", &n, &m);
+    for (int i = 0; i < m; i++) {
+        int u, v;
+        scanf("%d %d", &u, &v);
+        if (!adj[u][v]) { adj[u][v] = 1; indeg[v]++; }   /* ignore repeated edges */
+    }
+    int k = 0;
+    for (;;) {
+        int pick = -1;
+        for (int u = 0; u < n; u++)                     /* smallest ready vertex */
+            if (!done[u] && indeg[u] == 0) { pick = u; break; }
+        if (pick < 0) break;
+        done[pick] = 1;
+        order[k++] = pick;
+        for (int v = 0; v < n; v++)                     /* its dependents lose one prerequisite */
+            if (adj[pick][v]) indeg[v]--;
+    }
+    if (k < n) { printf("cycle\n"); return 0; }
+    for (int i = 0; i < n; i++) printf(i ? " %d" : "%d", order[i]);
+    printf("\n");
+    return 0;
+}
+--- walk
+**In-degree = unmet prerequisites.** A vertex with in-degree 0 has nothing left before it, so it can go next. Outputting it removes its outgoing edges, which may free up other vertices.
+--- walk
+**Cycle detection comes for free.** Vertices in a cycle each wait for another, so their in-degrees never reach 0. If the output has fewer than n vertices, there's a cycle.
+--- walk
+**Complexity.** This scanning version is O(n²). With a min-heap of ready vertices and adjacency lists it becomes O((V + E) log V), which is what you'd write for large inputs in C++ with `priority_queue`.
+--- task
+title: Dijkstra's shortest paths
+level: hard
+langs: c cpp
+link: LeetCode 743 Network Delay Time | https://leetcode.com/problems/network-delay-time/
+--- prompt
+A directed graph with non-negative weights has n vertices (1..n) and m edges `u v w`. From source s, print the shortest distance to every vertex (`INF` if unreachable), then the path to vertex n as `s -> … -> n` (or `no path`). If several shortest paths exist, any is accepted by the distance line, but print the one found by the standard algorithm with a strict `<` relaxation, taking the smallest-numbered vertex on distance ties.
+
+Input: `n m s`, then m edges.
+--- test
+5 6 1
+1 2 4
+1 3 1
+3 2 2
+2 4 1
+3 4 5
+4 5 3
+~~~
+0 3 1 4 7
+1 -> 3 -> 2 -> 4 -> 5
+--- test hidden unreachable
+3 1 1
+1 2 5
+~~~
+0 5 INF
+no path
+--- hint
+O(n²) Dijkstra with arrays is fine for n ≤ 2000: each round, pick the unvisited vertex with the smallest distance, mark it, relax its edges. Keep `parent[v]` to rebuild the path backwards from n.
+--- solution c
+#include <stdio.h>
+
+#define INF (1LL << 60)
+
+int n, m, s;
+long long w[2005][2005];
+long long dist[2005];
+int has[2005][2005], vis[2005], par[2005];
+
+void printPath(int v) {                 /* follow parents back to s, print forwards */
+    if (v == s) { printf("%d", s); return; }
+    printPath(par[v]);
+    printf(" -> %d", v);
+}
+
+int main(void) {
+    scanf("%d %d %d", &n, &m, &s);
+    for (int i = 0; i < m; i++) {
+        int u, v;
+        long long c;
+        scanf("%d %d %lld", &u, &v, &c);
+        if (!has[u][v] || c < w[u][v]) { w[u][v] = c; has[u][v] = 1; }   /* keep the cheapest parallel edge */
+    }
+    for (int i = 1; i <= n; i++) { dist[i] = INF; par[i] = -1; }
+    dist[s] = 0;
+    for (int round = 0; round < n; round++) {
+        int u = -1;
+        for (int i = 1; i <= n; i++)
+            if (!vis[i] && dist[i] < INF && (u < 0 || dist[i] < dist[u])) u = i;
+        if (u < 0) break;                 /* the rest are unreachable */
+        vis[u] = 1;                       /* dist[u] is now final */
+        for (int v = 1; v <= n; v++)
+            if (has[u][v] && dist[u] + w[u][v] < dist[v]) {
+                dist[v] = dist[u] + w[u][v];   /* relax: a shorter way to v via u */
+                par[v] = u;
+            }
+    }
+    for (int i = 1; i <= n; i++) {
+        if (i > 1) printf(" ");
+        if (dist[i] >= INF) printf("INF"); else printf("%lld", dist[i]);
+    }
+    printf("\n");
+    if (dist[n] >= INF) printf("no path\n");
+    else { printPath(n); printf("\n"); }
+    return 0;
+}
+--- walk
+**Why the closest unvisited vertex is final.** All weights are non-negative, so any other route to it would go through a vertex that is already at least as far away. It can't get shorter later. That's also why negative weights break Dijkstra.
+--- walk
+**Relaxation.** "Is going through u a shorter way to v?" If so, update dist[v] and remember u as v's parent. The parents form a tree of shortest paths, which `printPath` walks back from n.
+--- walk
+**Path 1 → 3 → 2 → 4 → 5.** The direct edge 1 → 2 costs 4, but 1 → 3 → 2 costs only 3. Dijkstra finds it because vertex 3 (distance 1) is finalised before 2, and relaxing 3's edges improves 2 from 4 to 3.

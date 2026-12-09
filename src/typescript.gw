@@ -1,0 +1,1684 @@
+=== track typescript
+title: TypeScript
+short: TS
+lang: ts
+blurb: TypeScript adds static types to JavaScript, so mistakes are caught before the code runs. Type annotations and inference, unions and narrowing, interfaces, generics, classes and the patterns that make large programs safe.
+--- intro
+Do the JavaScript track first: TypeScript is JavaScript with types, and everything you run here is still JavaScript in the end.
+
+The checker here runs in **strict** mode, as most real projects do. An exercise only passes when your code has **no type errors** and the output matches.
+
+=== group Types
+
+=== lesson ts-intro
+title: What TypeScript is and how it runs
+minutes: 15
+--- body
+Browsers and Node run JavaScript, not TypeScript. So TypeScript works in two steps, both done here by the official compiler (`tsc`) running in your browser:
+
+1. **Type-check.** The compiler reads your code and every type annotation, and reports places where the types can't work, such as passing a string where a number is required.
+2. **Emit JavaScript.** It **erases** the types and outputs plain JavaScript, which then runs normally.
+
+```ts
+function area(w: number, h: number): number {
+  return w * h;
+}
+area(3, "4");
+//      ~~~ error TS2345: Argument of type 'string' is not assignable to parameter of type 'number'.
+```
+
+The emitted JavaScript is just `function area(w, h) { return w * h; }`: types cost nothing at run time, and they don't exist at run time either. You can't ask "is this variable a `number[]`?" while the program runs; you check values (`typeof`, `Array.isArray`) as in JavaScript.
+
+## Why bother?
+
+The JavaScript track showed how many mistakes fail silently: misspelled properties give `undefined`, missing arguments give `undefined`, strings concatenate instead of adding. TypeScript catches most of these as you type, and your editor can autocomplete because it knows the types.
+
+## Error codes
+
+Every TypeScript error has a code like `TS2322`. The Problems tab explains the common ones. The most frequent:
+
+| Code | Meaning |
+|---|---|
+| TS2322 | a value's type doesn't match the variable or return type |
+| TS2345 | an argument's type doesn't match the parameter |
+| TS2339 | that property doesn't exist on that type |
+| TS2532 / TS18048 | the value might be `undefined` |
+| TS7006 | a parameter needs a type annotation |
+
+## Input in this course
+
+`prompt()` is declared as returning `string | null` (null at the end of input), so TypeScript makes you handle the null case:
+
+```ts
+const line = prompt() ?? "";     // use "" if there was no line
+```
+--- quiz
+? What happens to type annotations when TypeScript is compiled?
++ They are erased: the output is plain JavaScript
+- They become run-time checks
+- They're kept as comments
+- They make the code run faster
+> Types exist only for the checker.
+? Can a program with type errors still be compiled to JavaScript?
++ Yes, by default tsc still emits; the errors are reported
+- No, never
+- Only in strict mode
+- Only if the errors are in comments
+> This site reports errors and exercises require zero.
+? Why does `prompt()` return `string | null` here?
++ It returns null at the end of input, and TypeScript forces you to handle that
+- It's a bug
+- Because strings can be null in JavaScript
+- To make code shorter
+> Handle it with ?? or a check.
+? Error TS2345 means...
++ an argument's type doesn't match the parameter's type
+- a syntax error
+- a missing semicolon
+- an unused variable
+> For example passing "4" where a number is expected.
+--- exercise
+title: Fix the types
+level: easy
+--- prompt
+This starter program has type errors. Fix it so it type-checks in strict mode and prints the right output: read two numbers (one per line) and print their sum and their average with one decimal.
+
+Don't use `any`.
+--- starter ts
+const a = prompt();
+const b = prompt();
+const sum: number = a + b;
+console.log(sum);
+console.log((sum / 2).toFixed(1));
+--- test
+3
+4
+~~~
+7
+3.5
+--- test hidden negative
+-5
+2
+~~~
+-3
+-1.5
+--- hint
+`prompt()` gives `string | null`. Convert each with `Number(prompt() ?? "0")`.
+--- solution ts
+const a: number = Number(prompt() ?? "0");    // string | null  ->  number
+const b: number = Number(prompt() ?? "0");
+const sum: number = a + b;
+console.log(sum);
+console.log((sum / 2).toFixed(1));
+--- walk
+**The bug TypeScript found.** In the starter, `a + b` with two strings is string concatenation: "3" + "4" = "34". Plain JavaScript would happily print 34. The checker refuses to store a string in `sum: number`, which points straight at the mistake.
+
+--- exercise
+title: Typed line reader
+level: easy
+--- prompt
+Write `function readAll(): string[]` that collects lines until `prompt()` returns null. Print the number of lines, then the longest line (the first one if tied), then the lines joined with ` | `.
+--- starter ts
+function readAll(): string[] {
+  const lines: string[] = [];
+  // ...
+  return lines;
+}
+--- test
+alpha
+be
+gamma
+~~~
+3
+alpha
+alpha | be | gamma
+--- solution ts
+function readAll(): string[] {
+  const lines: string[] = [];
+  let line: string | null;
+  // The loop ends exactly when prompt() returns null, so inside it line is a string
+  while ((line = prompt()) !== null) lines.push(line);
+  return lines;
+}
+const lines = readAll();
+console.log(lines.length);
+// reduce with an initial value has a clear type: string
+const longest = lines.reduce((best, l) => (l.length > best.length ? l : best), "");
+console.log(longest);
+console.log(lines.join(" | "));
+--- walk
+**Narrowing through a comparison.** After `(line = prompt()) !== null`, TypeScript knows `line` is `string` inside the loop body, so `lines.push(line)` type-checks.
+
+--- exercise
+title: Fix the null bugs
+level: easy
+--- prompt
+The starter crashes the type checker in three places. Fix it without using `!` or `as`: read a name and an optional nickname line; print `Hello, NAME` and then `aka NICK` only if a non-empty nickname was given.
+--- starter ts
+const name: string = prompt();
+const nick = prompt();
+console.log("Hello, " + name.toUpperCase());
+if (nick.length > 0) console.log("aka " + nick);
+--- test
+ada
+countess
+~~~
+Hello, ADA
+aka countess
+--- test hidden no-nick
+bob
+~~~
+Hello, BOB
+--- solution ts
+const name: string = prompt() ?? "";      // ?? supplies a fallback when the left is null
+const nick = prompt();                    // type: string | null
+console.log("Hello, " + name.toUpperCase());
+// Optional chaining: nick?.length is undefined when nick is null, and undefined > 0 is false.
+// TypeScript would reject comparing undefined with >, so check explicitly instead:
+if (nick !== null && nick.length > 0) console.log("aka " + nick);
+--- walk
+**Prefer narrowing to `!`.** The non-null assertion `prompt()!` silences the checker but crashes at run time if the input really is missing. `??` and explicit checks keep the program correct.
+
+=== lesson ts-basics
+title: Basic types and inference
+minutes: 18
+--- body
+```ts
+let count: number = 0;
+let name: string = "Ada";
+let done: boolean = false;
+let nums: number[] = [1, 2, 3];          // or Array<number>
+let pair: [string, number] = ["age", 36];   // tuple: fixed length and types
+let nothing: null = null;
+let big: bigint = 10n;
+```
+
+## Inference: you rarely need to write types
+
+```ts
+let total = 0;            // inferred: number
+const words = ["a", "b"]; // inferred: string[]
+total = "zero";           // error TS2322: Type 'string' is not assignable to type 'number'
+```
+
+Annotate function **parameters** (TypeScript can't guess what callers will pass) and let it infer most local variables.
+
+## Literal types and const
+
+```ts
+const dir = "left";       // type is the literal "left", since it can never change
+let d = "left";           // type is string
+let move: "left" | "right" = "left";   // only these two values allowed
+```
+
+## any, unknown and never
+
+| Type | Meaning | Use |
+|---|---|---|
+| `any` | turn checking off | avoid: it hides bugs |
+| `unknown` | "some value, type not known yet" | for input you must check before using |
+| `never` | no value can have this type | functions that never return; exhaustiveness checks |
+
+```ts
+const data: unknown = JSON.parse(text);
+data.name;               // error: 'data' is of type 'unknown'
+if (typeof data === "object" && data !== null && "name" in data) { /* now it's narrowed */ }
+```
+
+## Type aliases
+
+```ts
+type Point = { x: number; y: number };
+type Id = string | number;
+```
+--- quiz
+? `let x = 5; x = "five";` gives...
++ a type error: x was inferred as number
+- no error
+- a run-time error
+- x becomes a string
+> Inference fixes the variable's type from its first value.
+? Where should you usually write type annotations?
++ On function parameters
+- On every variable
+- Nowhere
+- Only on return values
+> Locals are inferred; parameters can't be.
+? What's the difference between any and unknown?
++ unknown must be checked before use; any switches checking off
+- None
+- any is safer
+- unknown can't hold objects
+> Prefer unknown for untrusted data.
+? `const d = "up";` has type...
++ "up" (a literal type)
+- string
+- any
+- const
+> A const string can never change, so its type is the literal.
+--- exercise
+title: Typed parsing
+level: easy
+--- prompt
+Each input line has a name followed by scores, like `ada 90 85 77`. Write a function `parseLine(line: string): [string, number[]]` returning a tuple, and print for each line `name: best=B avg=A` with the average to 1 decimal. Skip blank lines.
+--- test
+ada 90 85 77
+lin 60
+~~~
+ada: best=90 avg=84.0
+lin: best=60 avg=60.0
+--- test hidden negative
+z -1 -3
+~~~
+z: best=-1 avg=-2.0
+--- solution ts
+function parseLine(line: string): [string, number[]] {
+  const [name, ...rest] = line.trim().split(/\s+/);
+  return [name, rest.map(Number)];
+}
+
+let line: string | null;
+while ((line = prompt()) !== null) {
+  if (line.trim() === "") continue;
+  const [name, scores] = parseLine(line);
+  const best = Math.max(...scores);
+  const avg = scores.reduce((a, b) => a + b, 0) / scores.length;
+  console.log(`${name}: best=${best} avg=${avg.toFixed(1)}`);
+}
+--- walk
+**A tuple return type.** `[string, number[]]` says exactly what the function returns: a name, then a list of numbers. Destructuring the result gives `name: string` and `scores: number[]` with no annotations needed.
+--- walk
+**`let line: string | null`.** The loop variable must allow null, because that's how `prompt()` signals the end of input. Inside the loop body, after the `!== null` check, TypeScript knows it's a string.
+
+--- exercise
+title: Tuples and readonly
+level: easy
+--- prompt
+Each line is `x y` (numbers). Store points as `readonly [number, number]` tuples. Print the bounding box as `minX minY maxX maxY` and the centroid with 2 decimals.
+--- test
+1 2
+3 -4
+5 6
+~~~
+1 -4 5 6
+3.00 1.33
+--- solution ts
+type Point = readonly [number, number];     // a fixed-length, unchangeable pair
+
+function parsePoint(line: string): Point {
+  const [x, y] = line.split(" ").map(Number);
+  return [x ?? 0, y ?? 0];                   // array destructuring might be undefined under strict index checks
+}
+
+const pts: Point[] = [];
+let line: string | null;
+while ((line = prompt()) !== null) pts.push(parsePoint(line));
+
+const xs = pts.map((p) => p[0]);
+const ys = pts.map((p) => p[1]);
+console.log(`${Math.min(...xs)} ${Math.min(...ys)} ${Math.max(...xs)} ${Math.max(...ys)}`);
+const cx = xs.reduce((a, b) => a + b, 0) / pts.length;
+const cy = ys.reduce((a, b) => a + b, 0) / pts.length;
+console.log(`${cx.toFixed(2)} ${cy.toFixed(2)}`);
+--- walk
+**Tuples.** `[number, number]` is an array of exactly two numbers; `readonly` forbids `p[0] = 5` and `p.push(...)`. Good for small fixed records like coordinates.
+
+--- exercise
+title: Enums versus literal unions
+level: medium
+--- prompt
+Each line is a traffic light colour (`red`, `amber`, `green`) or something else. Using a literal union type `Light` and a type-guard function `isLight`, print the next colour in the cycle red → green → amber → red, or `invalid: TEXT`.
+--- test
+red
+green
+amber
+blue
+~~~
+green
+amber
+red
+invalid: blue
+--- solution ts
+const LIGHTS = ["red", "green", "amber"] as const;   // as const: a readonly tuple of literal types
+type Light = (typeof LIGHTS)[number];                 // "red" | "green" | "amber"
+
+// A type guard: returning true tells TypeScript that s is a Light
+function isLight(s: string): s is Light {
+  return (LIGHTS as readonly string[]).includes(s);
+}
+
+const next: Record<Light, Light> = { red: "green", green: "amber", amber: "red" };
+
+let line: string | null;
+while ((line = prompt()) !== null) {
+  if (isLight(line)) console.log(next[line]);   // line is Light here, so indexing is safe
+  else console.log(`invalid: ${line}`);
+}
+--- walk
+**Derive the type from the data.** `as const` plus `(typeof LIGHTS)[number]` gives the union from the array, so the list and the type can never drift apart. `Record<Light, Light>` makes TypeScript check that every colour has a next colour.
+
+=== lesson ts-unions
+title: Unions and narrowing
+minutes: 20
+--- body
+A **union** type is "one of these": `string | number`, or `"small" | "medium" | "large"`. Before you use a union value in a type-specific way, you **narrow** it with a check TypeScript understands:
+
+```ts
+function format(x: string | number): string {
+  if (typeof x === "number") {
+    return x.toFixed(2);        // here x is number
+  }
+  return x.toUpperCase();       // here x is string
+}
+```
+
+## Narrowing checks
+
+| Check | Narrows |
+|---|---|
+| `typeof x === "string"` | primitives |
+| `x === null`, `x !== undefined`, `if (x)` | removes null/undefined |
+| `Array.isArray(x)` | arrays |
+| `x instanceof Date` | class instances |
+| `"radius" in shape` | objects with that property |
+| `shape.kind === "circle"` | discriminated unions (below) |
+
+## Discriminated unions
+
+Give each variant a literal `kind` field. Checking it narrows to that variant:
+
+```ts
+type Shape =
+  | { kind: "circle"; r: number }
+  | { kind: "rect"; w: number; h: number };
+
+function area(s: Shape): number {
+  switch (s.kind) {
+    case "circle": return Math.PI * s.r ** 2;   // s is the circle variant here
+    case "rect":   return s.w * s.h;
+  }
+}
+```
+
+## Exhaustiveness with never
+
+If someone adds a `"triangle"` variant later, you want a compile error in every switch that forgot it:
+
+```ts
+default: {
+  const missing: never = s;     // error if any variant is unhandled
+  throw new Error("unhandled " + JSON.stringify(missing));
+}
+```
+
+## Optional values
+
+`x?: number` (an optional property) and `number | undefined` mean the value may be missing. Strict mode makes you check before using it: `x ?? 0`, `if (x !== undefined)`, or `x!` (the non-null assertion, which only silences the checker; use it sparingly).
+--- quiz
+? Inside `if (typeof x === "number") { ... }` with x: string | number, x is...
++ number
+- string | number
+- string
+- unknown
+> That's narrowing.
+? What makes a union "discriminated"?
++ Each variant has a common literal field like kind
+- It has exactly two members
+- It uses classes
+- It's declared with enum
+> Checking the field selects the variant.
+? Why assign the leftover value to a `never` variable in a switch's default?
++ So the compiler errors when a variant is not handled
+- To speed up the switch
+- To convert it to null
+- It's required syntax
+> If all cases are handled, the leftover type is never.
+? What does `x!` do?
++ Tells the checker x isn't null or undefined, without a run-time check
+- Throws if x is null
+- Negates x
+- Converts x to boolean
+> Use it only when you're sure.
+--- exercise
+title: Shape areas with a discriminated union
+level: medium
+--- prompt
+Define `type Shape` as a discriminated union of `circle` (r), `rect` (w, h) and `tri` (a, b, c: three sides). Write `area(s: Shape): number` with a switch over `kind` and an exhaustiveness check using `never`, and `parse(line: string): Shape | null` that returns null for unknown kinds.
+
+Each input line is like `circle 1`, `rect 2 3` or `tri 3 4 5`. Print each area with 2 decimals, or `unknown shape: KIND`. Finally print `total=T` (2 decimals).
+--- test
+circle 1
+rect 2 3
+tri 3 4 5
+hex 2
+~~~
+3.14
+6.00
+6.00
+unknown shape: hex
+total=15.14
+--- hint
+`const [kind, ...nums] = line.trim().split(/\s+/); const v = nums.map(Number);` then `if (kind === "circle") return { kind, r: v[0] };`.
+--- solution ts
+type Shape =
+  | { kind: "circle"; r: number }
+  | { kind: "rect"; w: number; h: number }
+  | { kind: "tri"; a: number; b: number; c: number };
+
+function area(s: Shape): number {
+  switch (s.kind) {
+    case "circle":
+      return Math.PI * s.r ** 2;
+    case "rect":
+      return s.w * s.h;
+    case "tri": {
+      const p = (s.a + s.b + s.c) / 2;               // Heron's formula
+      return Math.sqrt(p * (p - s.a) * (p - s.b) * (p - s.c));
+    }
+    default: {
+      const missing: never = s;                      // compile error if a kind is unhandled
+      throw new Error("unhandled shape " + JSON.stringify(missing));
+    }
+  }
+}
+
+function parse(line: string): Shape | null {
+  const [kind, ...rest] = line.trim().split(/\s+/);
+  const v = rest.map(Number);
+  if (kind === "circle") return { kind, r: v[0] };
+  if (kind === "rect") return { kind, w: v[0], h: v[1] };
+  if (kind === "tri") return { kind, a: v[0], b: v[1], c: v[2] };
+  return null;
+}
+
+let line: string | null;
+let total = 0;
+while ((line = prompt()) !== null) {
+  if (!line.trim()) continue;
+  const s = parse(line);
+  if (s === null) {
+    console.log(`unknown shape: ${line.trim().split(/\s+/)[0]}`);
+    continue;
+  }
+  const a = area(s);                                 // s is Shape here, not Shape | null
+  total += a;
+  console.log(a.toFixed(2));
+}
+console.log(`total=${total.toFixed(2)}`);
+--- walk
+**`{ kind, r: v[0] }`.** Inside `if (kind === "circle")`, kind has the literal type `"circle"`, so this object matches the circle variant exactly. TypeScript checks you supplied the right fields.
+--- walk
+**Try it:** add `| { kind: "square"; s: number }` to the union. The `never` line immediately reports that square isn't handled.
+
+--- exercise
+title: Parse results without exceptions
+level: medium
+--- prompt
+Define `type Result<T> = { ok: true; value: T } | { ok: false; error: string }`. Write `parseAge(s: string): Result<number>` (an integer 0–150). For each line print `age N` or `error: MESSAGE` (`not a number` or `out of range`).
+--- test
+42
+abc
+200
+0
+~~~
+age 42
+error: not a number
+error: out of range
+age 0
+--- solution ts
+type Result<T> = { ok: true; value: T } | { ok: false; error: string };
+
+function parseAge(s: string): Result<number> {
+  const n = Number(s);
+  if (s.trim() === "" || !Number.isInteger(n)) return { ok: false, error: "not a number" };
+  if (n < 0 || n > 150) return { ok: false, error: "out of range" };
+  return { ok: true, value: n };
+}
+
+let line: string | null;
+while ((line = prompt()) !== null) {
+  const r = parseAge(line);
+  // Checking the discriminant narrows r: value exists only in the ok branch
+  if (r.ok) console.log(`age ${r.value}`);
+  else console.log(`error: ${r.error}`);
+}
+--- walk
+**Errors as values.** The return type tells every caller that parsing can fail, and TypeScript won't let them read `value` without checking `ok` first. Exceptions don't appear in a function's type at all.
+
+--- exercise
+title: A typed command interpreter
+level: medium
+--- prompt
+Commands are `push N`, `pop`, `add`, `mul`, `print`. Parse each line into a discriminated union `Command`, rejecting bad lines with `bad command: LINE`, then run them on a stack. `pop`/`add`/`mul` on too few items print `stack underflow`. `print` prints the stack bottom-to-top (or `empty`). Use a `switch` with an exhaustiveness check.
+--- test
+push 3
+push 4
+add
+push 5
+mul
+print
+pop
+pop
+jump
+~~~
+35
+stack underflow
+bad command: jump
+--- solution ts
+type Command =
+  | { kind: "push"; value: number }
+  | { kind: "pop" }
+  | { kind: "add" }
+  | { kind: "mul" }
+  | { kind: "print" };
+
+function parse(line: string): Command | null {
+  const [word, arg] = line.split(" ");
+  if (word === "push" && arg !== undefined && !Number.isNaN(Number(arg))) return { kind: "push", value: Number(arg) };
+  if (word === "pop" || word === "add" || word === "mul" || word === "print") return { kind: word };
+  return null;
+}
+
+const stack: number[] = [];
+function run(c: Command): void {
+  switch (c.kind) {
+    case "push":
+      stack.push(c.value);
+      return;
+    case "pop":
+      if (stack.length < 1) console.log("stack underflow");
+      else stack.pop();
+      return;
+    case "add":
+    case "mul": {
+      if (stack.length < 2) { console.log("stack underflow"); return; }
+      const b = stack.pop() ?? 0, a = stack.pop() ?? 0;
+      stack.push(c.kind === "add" ? a + b : a * b);
+      return;
+    }
+    case "print":
+      console.log(stack.length ? stack.join(" ") : "empty");
+      return;
+    default: {
+      const unreachable: never = c;   // fails to compile if a kind is not handled above
+      return unreachable;
+    }
+  }
+}
+
+let line: string | null;
+while ((line = prompt()) !== null) {
+  const cmd = parse(line);
+  if (cmd === null) console.log(`bad command: ${line}`);
+  else run(cmd);
+}
+--- walk
+**The `never` check.** If you add `{ kind: "sub" }` to `Command` and forget a case, `c` in the default branch is no longer `never`, and the assignment becomes a compile error pointing at the missing case.
+
+=== lesson ts-interfaces
+title: Interfaces and object types
+minutes: 18
+--- body
+```ts
+interface User {
+  readonly id: number;        // can't be changed after creation
+  name: string;
+  email?: string;             // optional
+  tags: string[];
+}
+
+const u: User = { id: 1, name: "Ada", tags: [] };
+u.name = "Ada L.";            // fine
+u.id = 2;                     // error TS2540: Cannot assign to 'id' because it is a read-only property
+```
+
+## interface or type?
+
+Both describe object shapes. `interface` can be extended and merged; `type` can also name unions, tuples and other combinations. A common convention: `interface` for object shapes, `type` for everything else.
+
+```ts
+interface Admin extends User { permissions: string[] }
+type Response = { ok: true; data: User } | { ok: false; error: string };
+```
+
+## Structural typing
+
+TypeScript checks **shapes**, not names. Any object with the right properties fits, whatever it's called:
+
+```ts
+interface HasLength { length: number }
+function size(x: HasLength) { return x.length; }
+size("hello"); size([1, 2]); size({ length: 3 });   // all fine
+```
+
+## Index signatures and Record
+
+```ts
+const scores: Record<string, number> = {};   // any string key -> number
+scores["ada"] = 90;
+interface Dict { [key: string]: number }      // the same thing as an interface
+```
+
+With `noUncheckedIndexedAccess` turned on (not on here) `scores["x"]` would be `number | undefined`; use `Map` when keys come and go.
+
+## Functions in types
+
+```ts
+type Compare<T> = (a: T, b: T) => number;
+interface Button { label: string; onClick(): void }
+```
+--- quiz
+? What does `readonly` on a property do?
++ Makes assignment after creation a type error
+- Freezes the object at run time
+- Hides the property
+- Makes it optional
+> It's a compile-time check only.
+? TypeScript's typing is...
++ structural: shapes matter, not names
+- nominal: names must match
+- dynamic
+- optional everywhere
+> Any value with the right properties fits.
+? Which can describe a union of object shapes?
++ type
+- interface
+- both equally
+- neither
+> Interfaces describe single object shapes.
+? `email?: string` means...
++ the property may be absent (string | undefined)
+- the property is a nullable string
+- the property is required
+- the property is private
+> Check it before use in strict mode.
+--- exercise
+title: Inventory report
+level: medium
+--- prompt
+Define `interface Item { readonly sku: string; name: string; price: number; qty: number; tags?: string[] }`. Read lines `sku name price qty [tags,comma,separated]`. Print:
+
+1. items sorted by stock value (price × qty) descending, then sku, as `sku name value` (2 decimals);
+2. each tag alphabetically with the skus that have it, as `tag: sku1 sku2` (skus in input order); print `no tags` if none.
+--- test
+A1 pen 1.5 100 office,cheap
+B2 lamp 25 3 office
+C3 mug 4 10
+~~~
+A1 pen 150.00
+B2 lamp 75.00
+C3 mug 40.00
+cheap: A1
+office: A1 B2
+--- test hidden no tags
+X pen 1 1
+~~~
+X pen 1.00
+no tags
+--- solution ts
+interface Item {
+  readonly sku: string;
+  name: string;
+  price: number;
+  qty: number;
+  tags?: string[];                     // optional: may be missing
+}
+
+const items: Item[] = [];
+let line: string | null;
+while ((line = prompt()) !== null) {
+  const parts = line.trim().split(/\s+/);
+  if (parts.length < 4) continue;
+  const [sku, name, price, qty, tagText] = parts;
+  items.push({ sku, name, price: Number(price), qty: Number(qty), tags: tagText ? tagText.split(",") : undefined });
+}
+
+const value = (it: Item): number => it.price * it.qty;
+for (const it of [...items].sort((a, b) => value(b) - value(a) || a.sku.localeCompare(b.sku))) {
+  console.log(`${it.sku} ${it.name} ${value(it).toFixed(2)}`);
+}
+
+const byTag = new Map<string, string[]>();
+for (const it of items) {
+  for (const t of it.tags ?? []) {      // ?? [] handles the optional field
+    const list = byTag.get(t) ?? [];
+    list.push(it.sku);
+    byTag.set(t, list);
+  }
+}
+if (byTag.size === 0) console.log("no tags");
+for (const t of [...byTag.keys()].sort()) console.log(`${t}: ${(byTag.get(t) ?? []).join(" ")}`);
+--- walk
+**Optional fields must be handled.** `it.tags` has type `string[] | undefined`. Writing `for (const t of it.tags)` is an error in strict mode; `it.tags ?? []` makes the missing case explicit.
+
+--- exercise
+title: Optional and readonly properties
+level: easy
+--- prompt
+Define `interface User { readonly id: number; name: string; email?: string }`. Each line is `id name [email]`. Print each user as `#id name <email>` or `#id name (no email)`, then the number of users with an email.
+--- test
+1 ada ada@x.org
+2 bob
+3 cy cy@y.in
+~~~
+#1 ada <ada@x.org>
+#2 bob (no email)
+#3 cy <cy@y.in>
+with email: 2
+--- solution ts
+interface User {
+  readonly id: number;       // can be set when created, never changed afterwards
+  name: string;
+  email?: string;            // optional: type string | undefined when read
+}
+
+const users: User[] = [];
+let line: string | null;
+while ((line = prompt()) !== null) {
+  const [id, name, email] = line.split(" ");
+  const u: User = { id: Number(id), name: name ?? "" };
+  if (email !== undefined) u.email = email;     // only set it when present
+  users.push(u);
+}
+for (const u of users) {
+  console.log(`#${u.id} ${u.name} ${u.email !== undefined ? `<${u.email}>` : "(no email)"}`);
+}
+console.log(`with email: ${users.filter((u) => u.email !== undefined).length}`);
+--- walk
+**Optional means "may be undefined".** Under strict mode you must check `u.email` before using it as a string. `readonly id` turns `u.id = 5` into a compile error.
+
+--- exercise
+title: Extending interfaces
+level: medium
+--- prompt
+Define `interface Shape { name: string; area(): number }`, and `interface Solid extends Shape { volume(): number }`. Each line is `square s`, `circle r`, `cube s` or `cylinder r h` (cube and cylinder are Solids whose `area` is the surface area). Print `name area` and, for solids, ` volume`, all with 2 decimals.
+--- test
+square 2
+cube 2
+cylinder 1 2
+~~~
+square 4.00
+cube 24.00 8.00
+cylinder 18.85 6.28
+--- solution ts
+interface Shape { name: string; area(): number }
+interface Solid extends Shape { volume(): number }   // a Solid is a Shape with more
+
+function make(kind: string, a: number, b: number): Shape | Solid | null {
+  switch (kind) {
+    case "square": return { name: kind, area: () => a * a };
+    case "circle": return { name: kind, area: () => Math.PI * a * a };
+    case "cube": return { name: kind, area: () => 6 * a * a, volume: () => a ** 3 };
+    case "cylinder": return {
+      name: kind,
+      area: () => 2 * Math.PI * a * (a + b),
+      volume: () => Math.PI * a * a * b,
+    };
+    default: return null;
+  }
+}
+// A user-defined guard: an object with a volume method is a Solid
+const isSolid = (s: Shape): s is Solid => "volume" in s;
+
+let line: string | null;
+while ((line = prompt()) !== null) {
+  const [kind = "", a = "0", b = "0"] = line.split(" ");   // defaults make each a plain string
+  const s = make(kind, Number(a), Number(b));
+  if (s === null) continue;
+  let out = `${s.name} ${s.area().toFixed(2)}`;
+  if (isSolid(s)) out += ` ${s.volume().toFixed(2)}`;
+  console.log(out);
+}
+--- walk
+**`in` narrowing.** `"volume" in s` checks at run time whether the property exists; the `s is Solid` return type passes that knowledge to the checker.
+
+=== exam ts-exam-1
+title: TypeScript exam 1
+minutes: 25
+--- quiz
+? Which is a compile-time error?
++ const n: number = "5";
+- const n = Number("5");
+- let s: string | number = 5;
+- const a: number[] = [];
+> A string literal isn't a number.
+? After `if (x !== null)`, a `string | null` x is...
++ string
+- null
+- string | null
+- never
+> The check removes null.
+? `type T = "a" | "b"; const t: T = "c";` gives...
++ error TS2322
+- no error
+- a run-time error
+- t becomes string
+> "c" isn't one of the allowed literals.
+? Do TypeScript types exist at run time?
++ No, they're erased
+- Yes, as objects
+- Only interfaces
+- Only in strict mode
+> Check values with typeof/instanceof at run time.
+? `function f(x) { return x * 2 }` in strict mode gives...
++ error TS7006: x implicitly has an 'any' type
+- no error
+- x inferred as number
+- a syntax error
+> Parameters need annotations.
+
+=== group Generics and classes
+
+=== lesson ts-generics
+title: Generics
+minutes: 20
+--- body
+A generic function works for many types while keeping track of which type it was given, like C++ templates, but checked once rather than per use.
+
+```ts
+function first<T>(xs: T[]): T | undefined {
+  return xs[0];
+}
+const n = first([1, 2, 3]);     // T = number, so n: number | undefined
+const s = first(["a"]);         // T = string
+```
+
+Without generics you'd write `any[]` and lose the type of the result.
+
+## Constraints
+
+`T extends …` limits what T can be, so the body can rely on it:
+
+```ts
+function longest<T extends { length: number }>(a: T, b: T): T {
+  return a.length >= b.length ? a : b;
+}
+longest("abc", "de");    // string
+longest([1, 2], [3]);    // number[]
+longest(1, 2);           // error: number has no length
+```
+
+## Generic types and classes
+
+```ts
+type Result<T> = { ok: true; value: T } | { ok: false; error: string };
+
+class Stack<T> {
+  private items: T[] = [];
+  push(x: T): void { this.items.push(x); }
+  pop(): T | undefined { return this.items.pop(); }
+  get size(): number { return this.items.length; }
+}
+const st = new Stack<number>();
+st.push("x");   // error: string isn't number
+```
+
+## keyof and indexed access
+
+```ts
+function pluck<T, K extends keyof T>(objs: T[], key: K): T[K][] {
+  return objs.map(o => o[key]);
+}
+pluck([{ a: 1, b: "x" }], "b");   // string[]
+pluck([{ a: 1 }], "z");           // error: "z" isn't a key
+```
+
+## Built-in utility types
+
+`Partial<T>` (all optional), `Required<T>`, `Readonly<T>`, `Pick<T, "a" | "b">`, `Omit<T, "id">`, `Record<K, V>`, `ReturnType<typeof f>`. They're all written with generics.
+--- quiz
+? `first<T>(xs: T[]): T | undefined` called with `["a", "b"]` returns...
++ string | undefined
+- any
+- T
+- unknown
+> T is inferred as string.
+? What does `T extends { length: number }` do?
++ Only allows types that have a numeric length property
+- Makes T a subclass
+- Copies length into T
+- Nothing at compile time
+> It's a constraint on T.
+? `K extends keyof T` means K must be...
++ one of T's property names
+- a subtype of T
+- a string
+- a number
+> keyof T is the union of T's keys.
+? `Partial<User>` is...
++ User with every property optional
+- half of User's properties
+- User without methods
+- a readonly User
+> Handy for update functions.
+--- exercise
+title: A generic priority queue
+level: hard
+--- prompt
+Write `class PriorityQueue<T>` backed by a binary heap, taking a comparator `(a: T, b: T) => number` in its constructor (negative means a comes out first). Methods: `push(x: T)`, `pop(): T | undefined`, `peek(): T | undefined`, `get size(): number`.
+
+Use one queue of `number` (smallest first) and one of `{ name: string; pri: number }` (highest pri first, then name). Commands: `n push 5`, `n pop`, `t push name 3`, `t pop`. Pops print the value (for tasks, the name), or `empty`. At the end print `sizes A B`.
+--- test
+n push 5
+n push 1
+n push 3
+t push write 2
+t push read 9
+t push code 9
+n pop
+t pop
+t pop
+n pop
+t pop
+t pop
+~~~
+1
+code
+read
+3
+write
+empty
+sizes 1 0
+--- solution ts
+class PriorityQueue<T> {
+  private heap: T[] = [];
+  constructor(private cmp: (a: T, b: T) => number) {}   // parameter property: declares and assigns
+
+  get size(): number { return this.heap.length; }
+  peek(): T | undefined { return this.heap[0]; }
+
+  push(x: T): void {
+    const h = this.heap;
+    h.push(x);
+    let i = h.length - 1;
+    while (i > 0) {                                      // sift up
+      const p = (i - 1) >> 1;
+      if (this.cmp(h[i], h[p]) >= 0) break;
+      [h[i], h[p]] = [h[p], h[i]];
+      i = p;
+    }
+  }
+
+  pop(): T | undefined {
+    const h = this.heap;
+    if (h.length === 0) return undefined;
+    const top = h[0];
+    const last = h.pop() as T;                           // non-empty, so pop() returned a T
+    if (h.length > 0) {
+      h[0] = last;
+      let i = 0;
+      for (;;) {                                         // sift down
+        const l = 2 * i + 1, r = l + 1;
+        let m = i;
+        if (l < h.length && this.cmp(h[l], h[m]) < 0) m = l;
+        if (r < h.length && this.cmp(h[r], h[m]) < 0) m = r;
+        if (m === i) break;
+        [h[i], h[m]] = [h[m], h[i]];
+        i = m;
+      }
+    }
+    return top;
+  }
+}
+
+interface Task { name: string; pri: number }
+const nums = new PriorityQueue<number>((a, b) => a - b);
+const tasks = new PriorityQueue<Task>((a, b) => b.pri - a.pri || a.name.localeCompare(b.name));
+
+let line: string | null;
+while ((line = prompt()) !== null) {
+  const [which, cmd, x, y] = line.trim().split(/\s+/);
+  if (which === "n") {
+    if (cmd === "push") nums.push(Number(x));
+    else console.log(nums.pop() ?? "empty");
+  } else if (which === "t") {
+    if (cmd === "push") tasks.push({ name: x, pri: Number(y) });
+    else console.log(tasks.pop()?.name ?? "empty");
+  }
+}
+console.log(`sizes ${nums.size} ${tasks.size}`);
+--- walk
+**One implementation, checked for each use.** `PriorityQueue<number>` only accepts numbers; `PriorityQueue<Task>` only accepts objects with `name` and `pri`. The comparator's parameter types are inferred from T.
+--- walk
+**`tasks.pop()?.name ?? "empty"`.** `pop()` returns `Task | undefined`. Optional chaining reads `name` only if there is a task, and `??` supplies the text for the empty case.
+--- walk
+**`as T` after `h.pop()`.** Array `pop()` is typed `T | undefined`. We checked the length first, so it can't be undefined; the assertion tells the checker what we know. It's the one place an assertion is justified here.
+
+--- exercise
+title: Generic groupBy and maxBy
+level: medium
+--- prompt
+Write `groupBy<T, K>(xs: T[], key: (x: T) => K): Map<K, T[]>` and `maxBy<T>(xs: T[], score: (x: T) => number): T | undefined`. Each line is `name city score`. Print each city alphabetically with its best-scoring person: `city: name (score)`.
+--- test
+ann pune 70
+bob goa 90
+cid pune 85
+dee goa 60
+~~~
+goa: bob (90)
+pune: cid (85)
+--- solution ts
+function groupBy<T, K>(xs: readonly T[], key: (x: T) => K): Map<K, T[]> {
+  const out = new Map<K, T[]>();
+  for (const x of xs) {
+    const k = key(x);
+    const list = out.get(k);
+    if (list) list.push(x);
+    else out.set(k, [x]);
+  }
+  return out;
+}
+
+function maxBy<T>(xs: readonly T[], score: (x: T) => number): T | undefined {
+  let best: T | undefined;
+  for (const x of xs) if (best === undefined || score(x) > score(best)) best = x;
+  return best;                      // undefined for an empty array: the type says so
+}
+
+interface Row { name: string; city: string; score: number }
+const rows: Row[] = [];
+let line: string | null;
+while ((line = prompt()) !== null) {
+  const [name = "", city = "", score = "0"] = line.split(" ");
+  rows.push({ name, city, score: Number(score) });
+}
+const byCity = groupBy(rows, (r) => r.city);          // T = Row, K = string, inferred
+for (const city of [...byCity.keys()].sort()) {
+  const best = maxBy(byCity.get(city) ?? [], (r) => r.score);
+  if (best) console.log(`${city}: ${best.name} (${best.score})`);
+}
+--- walk
+**Inference does the work.** You never write `groupBy<Row, string>`: TypeScript infers both type parameters from the arguments, and `best` comes out as `Row | undefined`.
+
+--- exercise
+title: A typed LRU cache
+level: hard
+--- prompt
+Implement `class LRUCache<K, V>` with a capacity, `get(key): V | undefined` and `put(key, value)` (evicting the least recently used key), both O(1) using a `Map`'s insertion order. The first line is the capacity; commands are `put k v` and `get k` (print the value or `-1`).
+--- test
+2
+put a 1
+put b 2
+get a
+put c 3
+get b
+get a
+get c
+~~~
+1
+-1
+1
+3
+--- solution ts
+class LRUCache<K, V> {
+  private map = new Map<K, V>();          // Map remembers insertion order
+  constructor(private readonly capacity: number) {}   // parameter property: declares and sets this.capacity
+
+  get(key: K): V | undefined {
+    if (!this.map.has(key)) return undefined;
+    const value = this.map.get(key) as V;  // has() just confirmed it exists
+    this.map.delete(key);                  // re-insert to mark it as most recently used
+    this.map.set(key, value);
+    return value;
+  }
+
+  put(key: K, value: V): void {
+    this.map.delete(key);
+    this.map.set(key, value);
+    if (this.map.size > this.capacity) {
+      // keys().next() is the oldest entry: the least recently used
+      const oldest = this.map.keys().next();
+      if (!oldest.done) this.map.delete(oldest.value);
+    }
+  }
+}
+
+const cache = new LRUCache<string, string>(Number(prompt() ?? "0"));
+let line: string | null;
+while ((line = prompt()) !== null) {
+  const [cmd, k = "", v = ""] = line.split(" ");
+  if (cmd === "put") cache.put(k, v);
+  else if (cmd === "get") console.log(cache.get(k) ?? -1);
+}
+--- walk
+**Map as a linked hash map.** Deleting and re-inserting a key moves it to the end, and iteration starts from the oldest key. That gives an O(1) LRU without writing a doubly linked list.
+
+=== lesson ts-classes
+title: Classes, access modifiers and interfaces
+minutes: 18
+--- body
+TypeScript classes are JavaScript classes plus type checking and access modifiers:
+
+```ts
+interface Shape {
+  area(): number;
+  readonly name: string;
+}
+
+abstract class Base implements Shape {
+  abstract readonly name: string;
+  abstract area(): number;
+  describe(): string { return `${this.name}: ${this.area().toFixed(2)}`; }
+}
+
+class Circle extends Base {
+  readonly name = "circle";
+  constructor(private r: number) { super(); }   // declares and sets this.r
+  area(): number { return Math.PI * this.r ** 2; }
+}
+```
+
+## Access modifiers
+
+| Modifier | Accessible from | Enforced |
+|---|---|---|
+| `public` (default) | anywhere | |
+| `protected` | the class and subclasses | at compile time only |
+| `private` | the class only | at compile time only |
+| `#field` | the class only | at **run time** too (JavaScript feature) |
+
+## implements
+
+`class X implements Shape` makes the compiler check that X has everything Shape requires. Because typing is structural, any object with `area()` and `name` is a Shape anyway; `implements` just gets the error reported at the class rather than where it's used.
+
+## abstract
+
+An `abstract` class can't be instantiated, and its `abstract` members must be implemented by subclasses: the same idea as pure virtual functions in C++.
+
+## override
+
+With `noImplicitOverride`, methods that override a parent method must say `override`, catching typos in method names. (It's optional here, but a good habit.)
+--- quiz
+? Is TypeScript's `private` enforced at run time?
++ No, only by the type checker; #fields are enforced at run time
+- Yes, always
+- Only in strict mode
+- Only for methods
+> After compilation, private members are ordinary properties.
+? `constructor(private r: number) {}` does what?
++ Declares a private property r and assigns the argument to it
+- Declares a local variable only
+- Is a syntax error
+- Makes r a static property
+> A parameter property.
+? What does `implements Shape` add?
++ A check that the class has everything Shape requires
+- Inheritance of Shape's code
+- A run-time type tag
+- Nothing at all
+> Interfaces carry no code.
+? Can you write `new Base()` for an abstract class Base?
++ No, it's a compile error
+- Yes
+- Only without arguments
+- Only inside a subclass
+> Abstract classes exist to be extended.
+--- exercise
+title: Bank accounts with an abstract class
+level: medium
+--- prompt
+Write an abstract class `Account` (protected balance, readonly id, abstract `monthEnd(): void`, and `deposit`/`withdraw` that throw `Error` with message `invalid amount` for amounts ≤ 0 and `insufficient funds` when withdrawing more than the balance). Implement `Savings` (monthEnd adds 1 % interest) and `Checking` (monthEnd charges a fee of 5 if the balance is under 100, never going below 0).
+
+Commands: `open savings|checking ID amount`, `dep ID x`, `wd ID x`, `month` (run monthEnd on all), `show` (print `ID balance` per account in opening order, 2 decimals). Print `error: message` for errors, or `error: no account ID` for unknown ids.
+--- test
+open savings S1 1000
+open checking C1 50
+wd C1 60
+dep C1 -3
+month
+show
+wd S1 10
+show
+~~~
+error: insufficient funds
+error: invalid amount
+S1 1010.00
+C1 45.00
+S1 1000.00
+C1 45.00
+--- test hidden fee floor
+open checking C 3
+month
+show
+dep X 1
+~~~
+C 0.00
+error: no account X
+--- solution ts
+abstract class Account {
+  protected balance: number;
+  constructor(readonly id: string, opening: number) { this.balance = opening; }
+  abstract monthEnd(): void;
+  deposit(x: number): void {
+    if (!(x > 0)) throw new Error("invalid amount");
+    this.balance += x;
+  }
+  withdraw(x: number): void {
+    if (!(x > 0)) throw new Error("invalid amount");
+    if (x > this.balance) throw new Error("insufficient funds");
+    this.balance -= x;
+  }
+  get current(): number { return this.balance; }
+}
+
+class Savings extends Account {
+  monthEnd(): void { this.balance *= 1.01; }
+}
+
+class Checking extends Account {
+  monthEnd(): void {
+    if (this.balance < 100) this.balance = Math.max(0, this.balance - 5);
+  }
+}
+
+const accounts = new Map<string, Account>();        // Map keeps opening order
+let line: string | null;
+while ((line = prompt()) !== null) {
+  const [cmd, a, b, c] = line.trim().split(/\s+/);
+  try {
+    if (cmd === "open") {
+      accounts.set(b, a === "savings" ? new Savings(b, Number(c)) : new Checking(b, Number(c)));
+    } else if (cmd === "dep" || cmd === "wd") {
+      const acc = accounts.get(a);
+      if (!acc) throw new Error(`no account ${a}`);
+      if (cmd === "dep") acc.deposit(Number(b)); else acc.withdraw(Number(b));
+    } else if (cmd === "month") {
+      for (const acc of accounts.values()) acc.monthEnd();   // polymorphic call
+    } else if (cmd === "show") {
+      for (const acc of accounts.values()) console.log(`${acc.id} ${acc.current.toFixed(2)}`);
+    }
+  } catch (e) {
+    console.log(`error: ${e instanceof Error ? e.message : String(e)}`);
+  }
+}
+--- walk
+**`catch (e)` is `unknown`.** In strict TypeScript, anything can be thrown, so the caught value has type `unknown`. Checking `e instanceof Error` narrows it before reading `message`.
+--- walk
+**`!(x > 0)`.** This also rejects `NaN` (from bad input), because every comparison with NaN is false. `x <= 0` would let NaN through.
+
+--- exercise
+title: Interfaces for strategies
+level: medium
+--- prompt
+Define `interface Discount { describe(): string; apply(total: number): number }` and three classes: `NoDiscount`, `Percent(p)`, `Flat(amount)` (never below 0). The first line is the cart total; each following line is a discount (`none`, `percent 10`, `flat 50`). Print `description: new total` with 2 decimals, then the best discount's description.
+--- test
+200
+none
+percent 15
+flat 50
+~~~
+no discount: 200.00
+15% off: 170.00
+50 off: 150.00
+best: 50 off
+--- solution ts
+interface Discount {
+  describe(): string;
+  apply(total: number): number;
+}
+class NoDiscount implements Discount {
+  describe() { return "no discount"; }
+  apply(total: number) { return total; }
+}
+class Percent implements Discount {
+  constructor(private readonly p: number) {}
+  describe() { return `${this.p}% off`; }
+  apply(total: number) { return total * (1 - this.p / 100); }
+}
+class Flat implements Discount {
+  constructor(private readonly amount: number) {}
+  describe() { return `${this.amount} off`; }
+  apply(total: number) { return Math.max(0, total - this.amount); }
+}
+
+const total = Number(prompt() ?? "0");
+const discounts: Discount[] = [];
+let line: string | null;
+while ((line = prompt()) !== null) {
+  const [kind, arg = "0"] = line.split(" ");
+  if (kind === "percent") discounts.push(new Percent(Number(arg)));
+  else if (kind === "flat") discounts.push(new Flat(Number(arg)));
+  else discounts.push(new NoDiscount());
+}
+let best: Discount | undefined;
+for (const d of discounts) {
+  console.log(`${d.describe()}: ${d.apply(total).toFixed(2)}`);
+  if (best === undefined || d.apply(total) < best.apply(total)) best = d;
+}
+if (best) console.log(`best: ${best.describe()}`);
+--- walk
+**The strategy pattern.** The cart code only knows the `Discount` interface. A new kind of discount is a new class, with no change to the loop.
+
+--- exercise
+title: Generic event emitter
+level: hard
+--- prompt
+Write `class Emitter<Events extends Record<string, unknown[]>>` with `on(name, handler)` and `emit(name, ...args)`, so that handler arguments are type-checked per event. Declare events `login: [user: string]` and `purchase: [user: string, amount: number]`. Input lines are `login USER` or `purchase USER AMOUNT`. Handlers print `welcome USER` and `USER spent AMOUNT (total T)`, keeping a total per user.
+--- test
+login ada
+purchase ada 30
+purchase bob 5
+purchase ada 12
+~~~
+welcome ada
+ada spent 30 (total 30)
+bob spent 5 (total 5)
+ada spent 12 (total 42)
+--- solution ts
+class Emitter<Events extends Record<string, unknown[]>> {
+  // For each event name, a list of handlers taking exactly that event's arguments
+  private handlers: { [E in keyof Events]?: Array<(...args: Events[E]) => void> } = {};
+
+  on<E extends keyof Events>(name: E, handler: (...args: Events[E]) => void): void {
+    (this.handlers[name] ??= []).push(handler);
+  }
+
+  emit<E extends keyof Events>(name: E, ...args: Events[E]): void {
+    for (const h of this.handlers[name] ?? []) h(...args);
+  }
+}
+
+type ShopEvents = {
+  login: [user: string];
+  purchase: [user: string, amount: number];
+};
+
+const bus = new Emitter<ShopEvents>();
+const totals = new Map<string, number>();
+bus.on("login", (user) => console.log(`welcome ${user}`));   // user: string, inferred
+bus.on("purchase", (user, amount) => {                        // amount: number, inferred
+  const t = (totals.get(user) ?? 0) + amount;
+  totals.set(user, t);
+  console.log(`${user} spent ${amount} (total ${t})`);
+});
+
+let line: string | null;
+while ((line = prompt()) !== null) {
+  const [kind, user = "", amount = "0"] = line.split(" ");
+  if (kind === "login") bus.emit("login", user);
+  else if (kind === "purchase") bus.emit("purchase", user, Number(amount));
+  // bus.emit("purchase", user) would be a compile error: amount is missing
+}
+--- walk
+**Mapped types.** `{ [E in keyof Events]?: ... }` builds one property per event name, each with its own handler type. `Events[E]` looks up the argument tuple for that event, which is what makes `emit("purchase", user)` a compile error.
+
+
+=== group Advanced types
+
+=== lesson ts-advanced
+title: Mapped, conditional and template literal types
+minutes: 25
+--- body
+TypeScript's type system can compute types from other types. You'll mostly *use* these through built-in utilities, but knowing how they work lets you read library types and error messages.
+
+## Mapped types
+
+```ts
+type Readonly2<T> = { readonly [K in keyof T]: T[K] };
+type Flags<T> = { [K in keyof T]: boolean };
+```
+
+`keyof T` is the union of T's keys; `[K in ...]` loops over it.
+
+## Conditional types
+
+```ts
+type IsString<T> = T extends string ? true : false;
+type ElementOf<T> = T extends (infer U)[] ? U : never;   // infer pulls a type out
+type A = ElementOf<number[]>;   // number
+```
+
+Built-ins made this way: `Exclude<T, U>`, `Extract<T, U>`, `NonNullable<T>`, `ReturnType<F>`, `Parameters<F>`, `Awaited<P>`.
+
+## Template literal types
+
+```ts
+type Method = "get" | "post";
+type Route = `/${string}`;
+type Handler = `on${Capitalize<"click" | "hover">}`;   // "onClick" | "onHover"
+```
+
+## satisfies
+
+`const config = { port: 8080 } satisfies Record<string, number>;` checks the value against a type but keeps the more precise inferred type (`{ port: number }`), unlike an annotation.
+--- quiz
+? What is `keyof { a: number; b: string }`?
++ "a" | "b"
+- number | string
+- ["a", "b"]
+- string
+> keyof gives the union of the key names.
+? `Exclude<"a" | "b" | "c", "a">` is
++ "b" | "c"
+- "a"
+- never
+- "a" | "b" | "c"
+> Exclude removes the members assignable to the second type.
+? What does `infer U` do inside a conditional type?
++ Declares a type variable that TypeScript fills in from the match
+- Infers the type of a runtime value
+- Makes U optional
+- Converts U to unknown
+> Like a pattern-match capture, but for types.
+--- exercise
+title: Validate a config with mapped types
+level: medium
+--- prompt
+Define `type Schema = { port: "number"; host: "string"; debug: "boolean" }` and a mapped type `FromSchema<S>` turning it into `{ port: number; host: string; debug: boolean }`. Read `key=value` lines and build a typed config, printing `missing KEY`, `bad KEY` or finally the config as JSON with keys in schema order.
+--- test
+host=localhost
+port=8080
+debug=true
+~~~
+{"port":8080,"host":"localhost","debug":true}
+--- test hidden errors
+port=abc
+debug=yes
+~~~
+bad port
+missing host
+bad debug
+--- solution ts
+const schema = { port: "number", host: "string", debug: "boolean" } as const;
+type Schema = typeof schema;
+
+// Map each type name to the real type
+type TypeOf<N> = N extends "number" ? number : N extends "string" ? string : N extends "boolean" ? boolean : never;
+type FromSchema<S> = { -readonly [K in keyof S]: TypeOf<S[K]> };   // -readonly removes the as-const readonly
+type Config = FromSchema<Schema>;     // { port: number; host: string; debug: boolean }
+
+const raw = new Map<string, string>();
+let line: string | null;
+while ((line = prompt()) !== null) {
+  const eq = line.indexOf("=");
+  raw.set(line.slice(0, eq), line.slice(eq + 1));
+}
+
+function convert(kind: "number" | "string" | "boolean", text: string): number | string | boolean | undefined {
+  if (kind === "string") return text;
+  if (kind === "number") return text.trim() !== "" && !Number.isNaN(Number(text)) ? Number(text) : undefined;
+  return text === "true" ? true : text === "false" ? false : undefined;
+}
+
+const result: Partial<Record<keyof Config, unknown>> = {};
+let ok = true;
+for (const key of Object.keys(schema) as (keyof Schema)[]) {   // Object.keys returns string[]
+  const text = raw.get(key);
+  if (text === undefined) { console.log(`missing ${key}`); ok = false; continue; }
+  const value = convert(schema[key], text);
+  if (value === undefined) { console.log(`bad ${key}`); ok = false; continue; }
+  result[key] = value;
+}
+if (ok) {
+  const config = result as Config;     // every key was checked above
+  console.log(JSON.stringify(config));
+}
+--- walk
+**One source of truth.** The schema object exists at run time (to validate) and its type drives `Config` at compile time, so adding a key in one place updates both.
+--- walk
+**`as` only where you've proved it.** The single `as Config` comes after a loop that checked every key. That's the honest use of a type assertion.
+
+--- exercise
+title: Typed routes with template literals
+level: hard
+--- prompt
+Routes are written like `/users/:id/posts/:postId`. Write a type `Params<"/users/:id">` that gives `{ id: string }` using template literal types and `infer`, and a function `match(route, path)` returning the params object or null. The first lines are routes until `---`, then paths. For each path print the first matching route and its params as JSON, or `404`.
+--- test
+/users/:id
+/users/:id/posts/:postId
+/about
+---
+/users/7
+/users/7/posts/99
+/about
+/nope
+~~~
+/users/:id {"id":"7"}
+/users/:id/posts/:postId {"id":"7","postId":"99"}
+/about {}
+404
+--- solution ts
+// Recursively peel off one ":param" segment at a time
+type Params<R extends string> =
+  R extends `${string}:${infer P}/${infer Rest}` ? { [K in P]: string } & Params<`/${Rest}`>
+  : R extends `${string}:${infer P}` ? { [K in P]: string }
+  : {};
+
+// A compile-time check that the type works (no output at run time)
+const sample: Params<"/users/:id/posts/:postId"> = { id: "1", postId: "2" };
+void sample;
+
+function match(route: string, path: string): Record<string, string> | null {
+  const r = route.split("/"), p = path.split("/");
+  if (r.length !== p.length) return null;
+  const params: Record<string, string> = {};
+  for (let i = 0; i < r.length; i++) {
+    const seg = r[i] ?? "", part = p[i] ?? "";
+    if (seg.startsWith(":")) params[seg.slice(1)] = part;   // capture
+    else if (seg !== part) return null;                      // literal mismatch
+  }
+  return params;
+}
+
+const routes: string[] = [];
+let line: string | null;
+while ((line = prompt()) !== null && line !== "---") routes.push(line);
+while ((line = prompt()) !== null) {
+  let found = false;
+  for (const route of routes) {
+    const params = match(route, line);
+    if (params) {
+      console.log(`${route} ${JSON.stringify(params)}`);
+      found = true;
+      break;
+    }
+  }
+  if (!found) console.log("404");
+}
+--- walk
+**Types that parse strings.** `${string}:${infer P}/${infer Rest}` matches the text up to the first `:param/`, capturing the name and the rest. Recursion handles any number of parameters. Web frameworks use exactly this to type route handlers.
+
+=== exam ts-exam-final
+title: TypeScript final exam
+minutes: 30
+--- quiz
+? `function id<T>(x: T): T` called as `id(5)` returns type...
++ number
+- T
+- any
+- 5 always
+> T is inferred from the argument (TypeScript widens 5 to number for a let; here the call's T is number).
+? Which narrows `x: Date | string` to Date?
++ x instanceof Date
+- typeof x === "Date"
+- x is Date
+- Array.isArray(x)
+> typeof gives "object" for dates.
+? In a `catch (e)` block under strict mode, e has type...
++ unknown
+- Error
+- any
+- never
+> Narrow it before use.
+? `Omit<User, "password">` is...
++ User's type without the password property
+- a User with password set to undefined
+- a run-time function
+- the password's type
+> A utility type built from generics.
+? What does an abstract method require?
++ Every concrete subclass must implement it
+- It must be static
+- It must be private
+- Nothing
+> Like a pure virtual function.
+--- task
+title: Typed event log
+level: hard
+--- prompt
+Model events as a discriminated union: `login` (user), `logout` (user), `purchase` (user, amount), `error` (code, message: the rest of the line). Parse each line (`login ada`, `purchase ada 9.99`, `error 500 db down`), ignoring unknown kinds. Then print:
+
+1. `sessions: N` (logins minus logouts, never below 0 per user; a logout without a login doesn't count),
+2. per user with purchases, alphabetically: `user spent X` (2 decimals),
+3. each error as `E<code>: message`, in input order, or `no errors`.
+--- test
+login ada
+purchase ada 9.99
+login bob
+purchase ada 5
+error 500 db down
+logout ada
+logout zed
+purchase bob 1
+~~~
+sessions: 1
+ada spent 14.99
+bob spent 1.00
+E500: db down
+--- test hidden
+login x
+~~~
+sessions: 1
+no errors
+--- solution ts
+type Event =
+  | { kind: "login"; user: string }
+  | { kind: "logout"; user: string }
+  | { kind: "purchase"; user: string; amount: number }
+  | { kind: "error"; code: number; message: string };
+
+function parse(line: string): Event | null {
+  const [kind, a, ...rest] = line.trim().split(/\s+/);
+  switch (kind) {
+    case "login": return { kind, user: a };
+    case "logout": return { kind, user: a };
+    case "purchase": return { kind, user: a, amount: Number(rest[0]) };
+    case "error": return { kind, code: Number(a), message: rest.join(" ") };
+    default: return null;
+  }
+}
+
+const online = new Map<string, number>();
+const spent = new Map<string, number>();
+const errors: string[] = [];
+let line: string | null;
+while ((line = prompt()) !== null) {
+  const ev = parse(line);
+  if (!ev) continue;
+  switch (ev.kind) {
+    case "login": online.set(ev.user, (online.get(ev.user) ?? 0) + 1); break;
+    case "logout": {
+      const n = online.get(ev.user) ?? 0;
+      if (n > 0) online.set(ev.user, n - 1);
+      break;
+    }
+    case "purchase": spent.set(ev.user, (spent.get(ev.user) ?? 0) + ev.amount); break;
+    case "error": errors.push(`E${ev.code}: ${ev.message}`); break;
+    default: { const never: never = ev; throw new Error(String(never)); }
+  }
+}
+let sessions = 0;
+for (const n of online.values()) sessions += n;
+console.log(`sessions: ${sessions}`);
+for (const u of [...spent.keys()].sort()) console.log(`${u} spent ${(spent.get(u) ?? 0).toFixed(2)}`);
+console.log(errors.length ? errors.join("\n") : "no errors");

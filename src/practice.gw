@@ -1,0 +1,5247 @@
+=== track practice
+title: Practice: Striver's sheet and LeetCode
+short: A2Z
+lang: cpp
+langs: cpp c python java js ts rust
+blurb: Problems grouped by the steps of Striver's A2Z DSA sheet, each with a link to the original on LeetCode. Statements and tests here are our own, written for standard input and output so they run in the browser.
+--- intro
+The groups follow the order of the steps in [Striver's A2Z DSA sheet](https://takeuforward.org/strivers-a2z-dsa-course/strivers-a2z-dsa-course-sheet-2/), from basics to dynamic programming. Each problem links to the matching LeetCode problem, so you can also submit there. The statements on this site are written from scratch and the input and output use stdin and stdout, so your code here needs a `main` that reads input. On LeetCode you'd write only the function.
+
+Solve them in any language. Model solutions are in C++, the language most DSA tutorials use.
+
+=== group Step 1: Basics (maths and patterns)
+
+=== problem p-count-digits
+title: Count digits that divide the number
+level: easy
+tags: maths
+link: LeetCode 2520 Count the Digits That Divide a Number | https://leetcode.com/problems/count-the-digits-that-divide-a-number/
+--- prompt
+For each number n (1 ≤ n ≤ 10^18) in the input, one per line, print how many of its digits divide n exactly. Zero digits never count. Repeated digits count each time.
+--- test
+7
+1248
+121
+~~~
+1
+4
+2
+--- test hidden with zeros
+1012
+~~~
+3
+--- hint
+Peel digits off with `% 10` and `/ 10` on a copy of n, so the original stays available for the divisibility test.
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    long long n;
+    while (cin >> n) {
+        int count = 0;
+        for (long long m = n; m > 0; m /= 10) {      // last digit, then drop it
+            int d = m % 10;
+            if (d != 0 && n % d == 0) count++;
+        }
+        cout << count << "\n";
+    }
+    return 0;
+}
+--- walk
+**Digit extraction.** `m % 10` is the last digit and `m /= 10` removes it. The loop runs once per digit, so O(log₁₀ n).
+
+=== problem p-palindrome-number
+title: Palindrome number without strings
+level: easy
+tags: maths
+link: LeetCode 9 Palindrome Number | https://leetcode.com/problems/palindrome-number/
+--- prompt
+For each integer x (−2^31 ≤ x < 2^31), one per line, print `true` if it reads the same backwards, otherwise `false`. Don't convert it to a string: reverse it arithmetically. Negative numbers are never palindromes.
+--- test
+121
+-121
+10
+0
+~~~
+true
+false
+false
+true
+--- test hidden large
+2147447412
+1000000001
+~~~
+true
+true
+--- hint
+Build the reversed number with `rev = rev * 10 + x % 10`. Use `long long` so reversing a large int can't overflow.
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    long long x;
+    while (cin >> x) {
+        if (x < 0) { cout << "false\n"; continue; }
+        long long rev = 0;
+        for (long long m = x; m > 0; m /= 10) rev = rev * 10 + m % 10;
+        cout << (rev == x ? "true" : "false") << "\n";
+    }
+    return 0;
+}
+--- walk
+**Overflow.** Reversing 2147483647 gives 7463847412, which doesn't fit in an int. That's why the reversal uses long long.
+
+=== problem p-gcd-lcm
+title: GCD and LCM
+level: easy
+tags: maths
+link: LeetCode 1979 Find Greatest Common Divisor of Array | https://leetcode.com/problems/find-greatest-common-divisor-of-array/
+--- prompt
+Each line has two positive integers a and b (up to 10^9). Print their GCD and LCM. Use the Euclidean algorithm.
+--- test
+12 18
+7 13
+~~~
+6 36
+1 91
+--- test hidden large lcm
+1000000000 999999999
+~~~
+1 999999999000000000
+--- hint
+gcd(a, b) = gcd(b, a mod b), and gcd(a, 0) = a. Then lcm = a / gcd × b, dividing first to avoid overflow.
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+long long gcd_(long long a, long long b) { return b == 0 ? a : gcd_(b, a % b); }
+
+int main() {
+    long long a, b;
+    while (cin >> a >> b) {
+        long long g = gcd_(a, b);
+        cout << g << " " << a / g * b << "\n";   // divide first: a*b could overflow
+    }
+    return 0;
+}
+--- walk
+**Why Euclid works.** Any divisor of a and b also divides a − b, and therefore a mod b. So the pair can shrink without changing the GCD. It takes O(log min(a, b)) steps.
+
+=== problem p-primes-sieve
+title: Count primes below n
+level: medium
+tags: maths
+link: LeetCode 204 Count Primes | https://leetcode.com/problems/count-primes/
+--- prompt
+Given n (0 ≤ n ≤ 5 × 10^6), print how many prime numbers are **strictly less** than n.
+--- test
+10
+~~~
+4
+--- test
+0
+~~~
+0
+--- test hidden
+5000000
+~~~
+?
+--- hint
+The sieve of Eratosthenes: mark every multiple of each prime as composite, starting from p × p.
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n;
+    cin >> n;
+    if (n < 3) { cout << 0 << "\n"; return 0; }
+    vector<bool> composite(n, false);
+    int count = 0;
+    for (long long p = 2; p < n; p++) {
+        if (composite[p]) continue;
+        count++;                                       // p survived: it's prime
+        for (long long m = p * p; m < n; m += p) composite[m] = true;
+    }
+    cout << count << "\n";
+    return 0;
+}
+--- walk
+**Start at p × p.** Smaller multiples of p, like 2p or 3p, were already marked by the smaller primes 2 and 3. The sieve runs in O(n log log n).
+
+=== problem p-fizzbuzz
+title: Fizz Buzz
+level: easy
+tags: maths, loops
+link: LeetCode 412 Fizz Buzz | https://leetcode.com/problems/fizz-buzz/
+--- prompt
+Read n. For i = 1 to n print `FizzBuzz` if i is divisible by 3 and 5, `Fizz` if by 3, `Buzz` if by 5, otherwise i.
+--- test
+5
+~~~
+1
+2
+Fizz
+4
+Buzz
+--- test hidden
+15
+~~~
+?
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n;
+    cin >> n;
+    for (int i = 1; i <= n; i++) {
+        if (i % 15 == 0) cout << "FizzBuzz\n";      // check the combined case FIRST
+        else if (i % 3 == 0) cout << "Fizz\n";
+        else if (i % 5 == 0) cout << "Buzz\n";
+        else cout << i << "\n";
+    }
+    return 0;
+}
+--- walk
+**Order of the checks.** A multiple of 15 is also a multiple of 3, so testing `% 3` first would print `Fizz` for 15. Put the most specific condition first.
+
+=== problem p-reverse-integer
+title: Reverse integer
+level: medium
+tags: maths, overflow
+link: LeetCode 7 Reverse Integer | https://leetcode.com/problems/reverse-integer/
+--- prompt
+For each 32-bit signed integer x, print x with its digits reversed (keeping the sign), or `0` if the result doesn't fit in a 32-bit signed integer. Pretend you can't use 64-bit integers: detect overflow before it happens.
+--- test
+123
+-120
+1534236469
+~~~
+321
+-21
+0
+--- test hidden
+-2147483648
+2147483641
+~~~
+0
+1463847412
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int reverseInt(int x) {
+    int rev = 0;
+    while (x != 0) {
+        int d = x % 10;                       // keeps x's sign in C++: -123 % 10 == -3
+        x /= 10;
+        // Would rev * 10 + d go past INT_MAX or INT_MIN? Check before computing it.
+        if (rev > INT_MAX / 10 || (rev == INT_MAX / 10 && d > 7)) return 0;
+        if (rev < INT_MIN / 10 || (rev == INT_MIN / 10 && d < -8)) return 0;
+        rev = rev * 10 + d;
+    }
+    return rev;
+}
+
+int main() {
+    int x;
+    while (cin >> x) cout << reverseInt(x) << "\n";
+    return 0;
+}
+--- walk
+**Check before you multiply.** Signed overflow is undefined behaviour, so you can't compute `rev * 10 + d` and look at the result. INT_MAX is 2147483647: `rev * 10 + d` overflows exactly when rev > 214748364, or rev == 214748364 and d > 7.
+
+=== problem p-pow
+title: Pow(x, n)
+level: medium
+tags: maths, divide and conquer
+link: LeetCode 50 Pow(x, n) | https://leetcode.com/problems/powx-n/
+--- prompt
+Each line has a real x and an integer n (−2³¹ ≤ n < 2³¹). Print xⁿ with 5 decimals, in O(log |n|) multiplications.
+--- test
+2.0 10
+2.1 3
+2.0 -2
+~~~
+1024.00000
+9.26100
+0.25000
+--- test hidden
+1.0 -2147483648
+0.5 0
+~~~
+1.00000
+1.00000
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+double myPow(double x, long long n) {          // long long: -(-2^31) doesn't fit in int
+    if (n < 0) { x = 1 / x; n = -n; }
+    double r = 1;
+    while (n > 0) {
+        if (n & 1) r *= x;                     // this bit of n is set
+        x *= x;                                // x^1, x^2, x^4, ...
+        n >>= 1;
+    }
+    return r;
+}
+
+int main() {
+    double x; long long n;
+    cout << fixed << setprecision(5);
+    while (cin >> x >> n) cout << myPow(x, n) << "\n";
+    return 0;
+}
+--- walk
+**Binary exponentiation.** Write n in binary: x¹³ = x⁸ · x⁴ · x¹. Squaring x each step produces x¹, x², x⁴, x⁸…, and we multiply in the ones whose bit is set: about log₂ n steps.
+--- walk
+**The n = −2³¹ trap.** Negating INT_MIN overflows an int. Converting to `long long` first avoids it.
+
+=== group Step 2 and 3: Sorting and arrays
+
+=== problem p-two-sum
+title: Two sum
+level: easy
+tags: arrays, hashing
+link: LeetCode 1 Two Sum | https://leetcode.com/problems/two-sum/
+--- prompt
+Read n, the array, and a target. Print the indexes i < j of the two elements that add up to the target. Exactly one answer exists. Aim for O(n).
+--- test
+4
+2 7 11 15
+9
+~~~
+0 1
+--- test
+3
+3 2 4
+6
+~~~
+1 2
+--- test hidden duplicates
+2
+3 3
+6
+~~~
+0 1
+--- hint
+Scan once, remembering each value's index in a hash map. For each element x, check whether `target − x` has already been seen.
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n;
+    cin >> n;
+    vector<long long> a(n);
+    for (auto &x : a) cin >> x;
+    long long target;
+    cin >> target;
+    unordered_map<long long, int> seen;          // value -> index
+    for (int j = 0; j < n; j++) {
+        auto it = seen.find(target - a[j]);
+        if (it != seen.end()) { cout << it->second << " " << j << "\n"; return 0; }
+        seen[a[j]] = j;                           // add AFTER checking, so x isn't paired with itself
+    }
+    return 0;
+}
+--- walk
+**Trade memory for time.** Checking every pair is O(n²). The hash map answers "have I seen the complement?" in O(1), so one pass is enough.
+
+=== problem p-move-zeroes
+title: Move zeroes to the end
+level: easy
+tags: arrays, two pointers
+link: LeetCode 283 Move Zeroes | https://leetcode.com/problems/move-zeroes/
+--- prompt
+Read n and the array. Move all zeroes to the end, keeping the order of the other elements, **in place**. Print the array.
+--- test
+5
+0 1 0 3 12
+~~~
+1 3 12 0 0
+--- test hidden
+3
+0 0 0
+~~~
+0 0 0
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n;
+    cin >> n;
+    vector<int> a(n);
+    for (auto &x : a) cin >> x;
+    int w = 0;                                   // next position for a non-zero
+    for (int r = 0; r < n; r++)
+        if (a[r] != 0) swap(a[w++], a[r]);
+    for (int i = 0; i < n; i++) cout << (i ? " " : "") << a[i];
+    cout << "\n";
+    return 0;
+}
+--- walk
+**Read pointer and write pointer.** `r` scans everything, `w` marks where the next non-zero belongs. Swapping moves non-zeros forward in order, pushing zeros back.
+
+=== problem p-max-subarray
+title: Maximum subarray sum (Kadane)
+level: medium
+tags: arrays
+link: LeetCode 53 Maximum Subarray | https://leetcode.com/problems/maximum-subarray/
+--- prompt
+Read n and the array (values may be negative). Print the largest sum of a non-empty contiguous subarray, and then its start and end index (the earliest such subarray, shortest on ties at that start).
+--- test
+9
+-2 1 -3 4 -1 2 1 -5 4
+~~~
+6
+3 6
+--- test all negative
+3
+-3 -1 -2
+~~~
+-1
+1 1
+--- test hidden
+1
+5
+~~~
+5
+0 0
+--- hint
+Kadane: keep the best sum of a subarray **ending here**. Either extend the previous one, or start fresh at this element if the previous sum is negative.
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n;
+    cin >> n;
+    vector<long long> a(n);
+    for (auto &x : a) cin >> x;
+    long long cur = a[0], best = a[0];
+    int start = 0, bs = 0, be = 0;
+    for (int i = 1; i < n; i++) {
+        if (cur < 0) { cur = a[i]; start = i; }   // a negative prefix only hurts: drop it
+        else cur += a[i];
+        if (cur > best) { best = cur; bs = start; be = i; }
+    }
+    cout << best << "\n" << bs << " " << be << "\n";
+    return 0;
+}
+--- walk
+**Why drop negative prefixes.** If the best sum ending at i − 1 is negative, any subarray ending at i does better without it. That single decision per element makes it O(n).
+
+=== problem p-stock
+title: Best time to buy and sell
+level: easy
+tags: arrays
+link: LeetCode 121 Best Time to Buy and Sell Stock | https://leetcode.com/problems/best-time-to-buy-and-sell-stock/
+--- prompt
+Read n and n daily prices. Print the maximum profit from buying on one day and selling on a later day, or 0 if no profit is possible.
+--- test
+6
+7 1 5 3 6 4
+~~~
+5
+--- test
+5
+7 6 4 3 1
+~~~
+0
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n;
+    cin >> n;
+    long long lo = LLONG_MAX, best = 0, p;
+    for (int i = 0; i < n; i++) {
+        cin >> p;
+        best = max(best, p - lo);     // sell today at the cheapest earlier price
+        lo = min(lo, p);
+    }
+    cout << best << "\n";
+    return 0;
+}
+--- walk
+**Remember the cheapest day so far.** The best sale today is today's price minus the minimum before it. Update the answer first, then the minimum, so you never buy and sell on the same day. (Selling the same day would only ever give 0 anyway.)
+
+=== problem p-sort-colors
+title: Sort 0s, 1s and 2s
+level: medium
+tags: arrays, sorting
+link: LeetCode 75 Sort Colors | https://leetcode.com/problems/sort-colors/
+--- prompt
+Read n and an array of 0s, 1s and 2s. Sort it in one pass, in place, without counting (the Dutch national flag algorithm). Print it.
+--- test
+6
+2 0 2 1 1 0
+~~~
+0 0 1 1 2 2
+--- test hidden
+1
+1
+~~~
+1
+--- hint
+Three pointers: `low` (next place for a 0), `mid` (scanning) and `high` (next place for a 2, from the end). A 2 swapped in from `high` hasn't been checked yet, so don't advance `mid` then.
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n;
+    cin >> n;
+    vector<int> a(n);
+    for (auto &x : a) cin >> x;
+    int lo = 0, mid = 0, hi = n - 1;
+    // Invariant: a[0..lo-1] = 0, a[lo..mid-1] = 1, a[hi+1..] = 2, a[mid..hi] unknown
+    while (mid <= hi) {
+        if (a[mid] == 0) swap(a[lo++], a[mid++]);
+        else if (a[mid] == 1) mid++;
+        else swap(a[mid], a[hi--]);            // don't advance mid: the swapped-in value is unchecked
+    }
+    for (int i = 0; i < n; i++) cout << (i ? " " : "") << a[i];
+    cout << "\n";
+    return 0;
+}
+--- walk
+**Four regions.** Zeros, ones, unknown, twos. Each step shrinks the unknown region by one, so it's a single O(n) pass.
+
+=== problem p-next-permutation
+title: Next permutation
+level: medium
+tags: arrays
+link: LeetCode 31 Next Permutation | https://leetcode.com/problems/next-permutation/
+--- prompt
+Read n and a permutation (values may repeat). Print the next lexicographically greater arrangement, or the smallest arrangement if it's already the largest. Implement it yourself rather than calling `next_permutation`.
+--- test
+3
+1 2 3
+~~~
+1 3 2
+--- test
+3
+3 2 1
+~~~
+1 2 3
+--- test hidden repeats
+4
+1 5 1 1
+~~~
+5 1 1 1
+--- hint
+From the right, find the first i with a[i] < a[i+1]. Swap a[i] with the rightmost element larger than it, then reverse everything after i.
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n;
+    cin >> n;
+    vector<int> a(n);
+    for (auto &x : a) cin >> x;
+    int i = n - 2;
+    while (i >= 0 && a[i] >= a[i + 1]) i--;      // the suffix after i is non-increasing
+    if (i >= 0) {
+        int j = n - 1;
+        while (a[j] <= a[i]) j--;                // smallest bump: the rightmost element > a[i]
+        swap(a[i], a[j]);
+    }
+    reverse(a.begin() + i + 1, a.end());         // make the suffix as small as possible
+    for (int k = 0; k < n; k++) cout << (k ? " " : "") << a[k];
+    cout << "\n";
+    return 0;
+}
+--- walk
+**The longest non-increasing suffix is already at its maximum.** To get the next arrangement, bump the element just before it as little as possible, then reset the suffix to its smallest order (ascending), which is just a reversal.
+
+=== problem p-merge-intervals
+title: Merge overlapping intervals
+level: medium
+tags: arrays, sorting
+link: LeetCode 56 Merge Intervals | https://leetcode.com/problems/merge-intervals/
+--- prompt
+Read n intervals `start end`. Merge all overlapping intervals (touching ones like [1,4] and [4,5] count as overlapping) and print the result sorted by start, one per line.
+--- test
+4
+1 3
+2 6
+8 10
+15 18
+~~~
+1 6
+8 10
+15 18
+--- test
+2
+4 5
+1 4
+~~~
+1 5
+--- test hidden nested
+3
+1 10
+2 3
+4 5
+~~~
+1 10
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n;
+    cin >> n;
+    vector<pair<long long, long long>> v(n);
+    for (auto &[s, e] : v) cin >> s >> e;
+    sort(v.begin(), v.end());                       // by start, then end
+    vector<pair<long long, long long>> out;
+    for (auto [s, e] : v) {
+        if (!out.empty() && s <= out.back().second)
+            out.back().second = max(out.back().second, e);   // overlaps: extend
+        else out.push_back({s, e});
+    }
+    for (auto [s, e] : out) cout << s << " " << e << "\n";
+    return 0;
+}
+--- walk
+**Sort first.** Once sorted by start, an interval can only overlap the one most recently added. `max` handles nested intervals like [2,3] inside [1,10].
+
+=== problem p-longest-consecutive
+title: Longest consecutive sequence
+level: medium
+tags: arrays, hashing
+link: LeetCode 128 Longest Consecutive Sequence | https://leetcode.com/problems/longest-consecutive-sequence/
+--- prompt
+Read n and n integers (unsorted, possibly repeated). Print the length of the longest run of consecutive values, like 1 2 3 4, in O(n) expected time.
+--- test
+6
+100 4 200 1 3 2
+~~~
+4
+--- test
+0
+~~~
+0
+--- test hidden duplicates
+10
+0 3 7 2 5 8 4 6 0 1
+~~~
+9
+--- hint
+Put everything in a hash set. Only start counting from x if x − 1 isn't in the set: x is then the start of a run.
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n;
+    cin >> n;
+    unordered_set<long long> s;
+    for (int i = 0; i < n; i++) { long long x; cin >> x; s.insert(x); }
+    int best = 0;
+    for (long long x : s) {
+        if (s.count(x - 1)) continue;            // not the start of a run
+        int len = 1;
+        while (s.count(x + len)) len++;
+        best = max(best, len);
+    }
+    cout << best << "\n";
+    return 0;
+}
+--- walk
+**Why it's O(n).** The inner while loop only runs from the start of each run, so each value is visited by it at most once overall.
+
+=== problem p-subarray-sum-k
+title: Count subarrays with sum k
+level: medium
+tags: arrays, prefix sums
+link: LeetCode 560 Subarray Sum Equals K | https://leetcode.com/problems/subarray-sum-equals-k/
+--- prompt
+Read n, the array (values may be negative) and k. Print how many contiguous subarrays sum to exactly k.
+--- test
+3
+1 1 1
+2
+~~~
+2
+--- test
+3
+1 2 3
+3
+~~~
+2
+--- test hidden negatives
+5
+3 -3 3 -3 0
+0
+~~~
+?
+--- hint
+With prefix sums P, the subarray (i, j] sums to k when P[j] − P[i] = k. Count earlier prefixes equal to P[j] − k with a hash map. Start the map with {0: 1}.
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n;
+    cin >> n;
+    vector<long long> a(n);
+    for (auto &x : a) cin >> x;
+    long long k;
+    cin >> k;
+    unordered_map<long long, long long> seen{{0, 1}};   // the empty prefix
+    long long prefix = 0, count = 0;
+    for (long long x : a) {
+        prefix += x;
+        auto it = seen.find(prefix - k);
+        if (it != seen.end()) count += it->second;       // every such start works
+        seen[prefix]++;
+    }
+    cout << count << "\n";
+    return 0;
+}
+--- walk
+**Why not a sliding window?** With negative numbers, growing the window can decrease the sum, so the two-pointer trick fails. Prefix sums plus a hash map work for any values.
+
+=== problem p-remove-duplicates-sorted
+title: Remove duplicates from a sorted array
+level: easy
+tags: two pointers
+link: LeetCode 26 Remove Duplicates from Sorted Array | https://leetcode.com/problems/remove-duplicates-from-sorted-array/
+--- prompt
+Read n and a sorted array. Remove duplicates **in place** so each value appears once, keeping order, using O(1) extra memory. Print k (the number of unique values) and then the first k elements.
+--- test
+10
+0 0 1 1 1 2 2 3 3 4
+~~~
+5
+0 1 2 3 4
+--- test hidden
+1
+7
+~~~
+1
+7
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n;
+    cin >> n;
+    vector<int> a(n);
+    for (auto &x : a) cin >> x;
+    int k = 0;                                   // a[0..k) holds the unique values found so far
+    for (int i = 0; i < n; i++)
+        if (k == 0 || a[i] != a[k - 1]) a[k++] = a[i];   // new value: write it at position k
+    cout << k << "\n";
+    for (int i = 0; i < k; i++) cout << a[i] << (i + 1 == k ? "\n" : " ");
+    return 0;
+}
+--- walk
+**A slow and a fast pointer.** `i` reads every element; `k` marks where the next unique value goes. Because the array is sorted, a value is new exactly when it differs from the last one written.
+
+=== problem p-majority
+title: Majority element
+level: easy
+tags: arrays, voting
+link: LeetCode 169 Majority Element | https://leetcode.com/problems/majority-element/
+--- prompt
+Read n and n integers; one value appears more than n/2 times. Print it, using Boyer–Moore voting (O(n) time, O(1) memory).
+--- test
+7
+2 2 1 1 1 2 2
+~~~
+2
+--- test hidden
+1
+-5
+~~~
+-5
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n;
+    cin >> n;
+    int candidate = 0, votes = 0;
+    for (int i = 0; i < n; i++) {
+        int x;
+        cin >> x;
+        if (votes == 0) candidate = x;           // no current leader: x takes over
+        votes += (x == candidate) ? 1 : -1;      // a different value cancels one vote
+    }
+    cout << candidate << "\n";
+    return 0;
+}
+--- walk
+**Why it works.** Every non-majority element can cancel at most one majority element. The majority has more than half of all votes, so it can't be cancelled completely and is the candidate left at the end.
+
+=== problem p-rotate-array
+title: Rotate an array
+level: medium
+tags: arrays, reversal
+link: LeetCode 189 Rotate Array | https://leetcode.com/problems/rotate-array/
+--- prompt
+Read n, the array and k ≥ 0. Rotate the array to the right by k steps in place with O(1) extra memory, and print it.
+--- test
+7
+1 2 3 4 5 6 7
+3
+~~~
+5 6 7 1 2 3 4
+--- test hidden
+2
+1 2
+5
+~~~
+2 1
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n;
+    cin >> n;
+    vector<int> a(n);
+    for (auto &x : a) cin >> x;
+    long long k;
+    cin >> k;
+    k %= n;                                     // rotating by n changes nothing
+    reverse(a.begin(), a.end());                // 7 6 5 4 3 2 1
+    reverse(a.begin(), a.begin() + k);          // 5 6 7 | 4 3 2 1
+    reverse(a.begin() + k, a.end());            // 5 6 7 | 1 2 3 4
+    for (int i = 0; i < n; i++) cout << a[i] << (i + 1 == n ? "\n" : " ");
+    return 0;
+}
+--- walk
+**Three reversals.** Reversing everything puts the last k elements first, but backwards; reversing each part fixes their order. Each element moves a constant number of times: O(n), no extra array.
+
+=== problem p-missing-number
+title: Missing number
+level: easy
+tags: maths, XOR
+link: LeetCode 268 Missing Number | https://leetcode.com/problems/missing-number/
+--- prompt
+Read n and n distinct numbers from 0..n (one is missing). Print the missing one, using XOR.
+--- test
+3
+3 0 1
+~~~
+2
+--- test hidden
+1
+0
+~~~
+1
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n;
+    cin >> n;
+    int x = n;                                   // include n itself among 0..n
+    for (int i = 0; i < n; i++) {
+        int v;
+        cin >> v;
+        x ^= i ^ v;                              // pairs equal values: a ^ a = 0
+    }
+    cout << x << "\n";
+    return 0;
+}
+--- walk
+**XOR cancels pairs.** XOR-ing all of 0..n and all the given numbers, every present value appears twice and cancels to 0. Only the missing one survives. (The sum formula works too but can overflow for large n.)
+
+=== problem p-product-except-self
+title: Product of array except self
+level: medium
+tags: prefix products
+link: LeetCode 238 Product of Array Except Self | https://leetcode.com/problems/product-of-array-except-self/
+--- prompt
+Read n and the array. Print, for each i, the product of all elements except a[i], without using division, in O(n) time.
+--- test
+4
+1 2 3 4
+~~~
+24 12 8 6
+--- test hidden zeros
+5
+-1 1 0 -3 3
+~~~
+0 0 9 0 0
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n;
+    cin >> n;
+    vector<long long> a(n), ans(n);
+    for (auto &x : a) cin >> x;
+    long long left = 1;
+    for (int i = 0; i < n; i++) { ans[i] = left; left *= a[i]; }      // product of everything before i
+    long long right = 1;
+    for (int i = n - 1; i >= 0; i--) { ans[i] *= right; right *= a[i]; }   // times everything after i
+    for (int i = 0; i < n; i++) cout << ans[i] << (i + 1 == n ? "\n" : " ");
+    return 0;
+}
+--- walk
+**Prefix × suffix.** The answer for i is (product of a[0..i)) × (product of a(i..n)). One pass left to right builds the first factor, one pass right to left multiplies in the second.
+
+=== problem p-three-sum
+title: 3Sum
+level: medium
+tags: sorting, two pointers
+link: LeetCode 15 3Sum | https://leetcode.com/problems/3sum/
+--- prompt
+Read n and the array. Print every unique triple of values summing to 0, each sorted ascending, in lexicographic order, one per line, or `none`.
+--- test
+6
+-1 0 1 2 -1 -4
+~~~
+-1 -1 2
+-1 0 1
+--- test hidden
+3
+0 0 0
+~~~
+0 0 0
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n;
+    cin >> n;
+    vector<long long> a(n);
+    for (auto &x : a) cin >> x;
+    sort(a.begin(), a.end());
+    bool any = false;
+    for (int i = 0; i < n; i++) {
+        if (i > 0 && a[i] == a[i - 1]) continue;          // same first value: same triples
+        int l = i + 1, r = n - 1;
+        while (l < r) {
+            long long s = a[i] + a[l] + a[r];
+            if (s < 0) l++;                               // need a bigger sum
+            else if (s > 0) r--;                          // need a smaller sum
+            else {
+                cout << a[i] << " " << a[l] << " " << a[r] << "\n";
+                any = true;
+                while (l < r && a[l] == a[l + 1]) l++;    // skip duplicates of the second value
+                l++; r--;
+            }
+        }
+    }
+    if (!any) cout << "none\n";
+    return 0;
+}
+--- walk
+**Fix one, two-pointer the rest.** After sorting, for each first element the remaining pair can be found by moving l and r toward each other: O(n) per first element, O(n²) total instead of O(n³).
+--- walk
+**Skipping duplicates** at both the first and second positions is what makes every printed triple unique.
+
+=== problem p-set-matrix-zeroes
+title: Set matrix zeroes
+level: medium
+tags: matrix
+link: LeetCode 73 Set Matrix Zeroes | https://leetcode.com/problems/set-matrix-zeroes/
+--- prompt
+Read `r c` and a matrix. If an element is 0, set its whole row and column to 0. Use O(1) extra memory (use the first row and column as markers) and print the result.
+--- test
+3 3
+1 1 1
+1 0 1
+1 1 1
+~~~
+1 0 1
+0 0 0
+1 0 1
+--- test hidden
+3 4
+0 1 2 0
+3 4 5 2
+1 3 1 5
+~~~
+0 0 0 0
+0 4 5 0
+0 3 1 0
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int r, c;
+    cin >> r >> c;
+    vector<vector<int>> a(r, vector<int>(c));
+    for (auto &row : a) for (auto &x : row) cin >> x;
+    bool firstRow = false, firstCol = false;          // the markers' own row/col need separate flags
+    for (int j = 0; j < c; j++) if (a[0][j] == 0) firstRow = true;
+    for (int i = 0; i < r; i++) if (a[i][0] == 0) firstCol = true;
+    for (int i = 1; i < r; i++)
+        for (int j = 1; j < c; j++)
+            if (a[i][j] == 0) a[i][0] = a[0][j] = 0;   // mark the row and the column
+    for (int i = 1; i < r; i++)
+        for (int j = 1; j < c; j++)
+            if (a[i][0] == 0 || a[0][j] == 0) a[i][j] = 0;
+    if (firstRow) for (int j = 0; j < c; j++) a[0][j] = 0;
+    if (firstCol) for (int i = 0; i < r; i++) a[i][0] = 0;
+    for (auto &row : a) for (int j = 0; j < c; j++) cout << row[j] << (j + 1 == c ? "\n" : " ");
+    return 0;
+}
+--- walk
+**Reuse the matrix as notes.** Instead of separate row and column arrays, write the "zero this row/column" marks into the first column and first row. They'd be overwritten anyway; two booleans remember whether they themselves needed zeroing.
+
+=== problem p-spiral-matrix
+title: Spiral matrix
+level: medium
+tags: matrix, simulation
+link: LeetCode 54 Spiral Matrix | https://leetcode.com/problems/spiral-matrix/
+--- prompt
+Read `r c` and a matrix. Print its elements in clockwise spiral order on one line.
+--- test
+3 4
+1 2 3 4
+5 6 7 8
+9 10 11 12
+~~~
+1 2 3 4 8 12 11 10 9 5 6 7
+--- test hidden column
+3 1
+1
+2
+3
+~~~
+1 2 3
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int r, c;
+    cin >> r >> c;
+    vector<vector<int>> a(r, vector<int>(c));
+    for (auto &row : a) for (auto &x : row) cin >> x;
+    vector<int> out;
+    int top = 0, bottom = r - 1, left = 0, right = c - 1;
+    while (top <= bottom && left <= right) {
+        for (int j = left; j <= right; j++) out.push_back(a[top][j]);
+        top++;
+        for (int i = top; i <= bottom; i++) out.push_back(a[i][right]);
+        right--;
+        if (top <= bottom) { for (int j = right; j >= left; j--) out.push_back(a[bottom][j]); bottom--; }
+        if (left <= right) { for (int i = bottom; i >= top; i--) out.push_back(a[i][left]); left++; }
+    }
+    for (size_t i = 0; i < out.size(); i++) cout << out[i] << (i + 1 == out.size() ? "\n" : " ");
+    return 0;
+}
+--- walk
+**Shrinking borders.** Each lap prints one ring and moves all four borders inward. The `if`s guard the bottom row and left column when only one row or column is left, so nothing prints twice.
+
+=== problem p-pascal
+title: Pascal's triangle
+level: easy
+tags: arrays, combinatorics
+link: LeetCode 118 Pascal's Triangle | https://leetcode.com/problems/pascals-triangle/
+--- prompt
+Read n (1 to 30) and print the first n rows of Pascal's triangle, one row per line.
+--- test
+5
+~~~
+1
+1 1
+1 2 1
+1 3 3 1
+1 4 6 4 1
+--- test hidden
+30
+~~~
+?
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n;
+    cin >> n;
+    vector<long long> row{1};
+    for (int r = 0; r < n; r++) {
+        for (size_t i = 0; i < row.size(); i++) cout << row[i] << (i + 1 == row.size() ? "\n" : " ");
+        vector<long long> next(row.size() + 1, 1);       // ends are always 1
+        for (size_t i = 1; i < row.size(); i++) next[i] = row[i - 1] + row[i];   // sum of the two above
+        row = next;
+    }
+    return 0;
+}
+--- walk
+**Each number is the sum of the two above it.** Row r holds the binomial coefficients C(r, k), the number of ways to choose k items from r.
+
+=== problem p-rearrange-sign
+title: Rearrange array elements by sign
+level: medium
+tags: arrays
+link: LeetCode 2149 Rearrange Array Elements by Sign | https://leetcode.com/problems/rearrange-array-elements-by-sign/
+--- prompt
+Read n (even) and an array with equally many positive and negative numbers. Rearrange it so signs alternate starting with a positive, keeping the relative order of the positives and of the negatives. Print the result.
+--- test
+6
+3 1 -2 -5 2 -4
+~~~
+3 -2 1 -5 2 -4
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n;
+    cin >> n;
+    vector<int> a(n), ans(n);
+    for (auto &x : a) cin >> x;
+    int pos = 0, neg = 1;                        // next free even and odd index
+    for (int x : a) {
+        if (x > 0) { ans[pos] = x; pos += 2; }
+        else { ans[neg] = x; neg += 2; }
+    }
+    for (int i = 0; i < n; i++) cout << ans[i] << (i + 1 == n ? "\n" : " ");
+    return 0;
+}
+--- walk
+**Positives go to even indexes, negatives to odd ones.** Filling each in the order they appear keeps both relative orders, in one pass.
+
+=== group Step 4: Binary search
+
+=== problem p-search-insert
+title: Search insert position
+level: easy
+tags: binary search
+link: LeetCode 35 Search Insert Position | https://leetcode.com/problems/search-insert-position/
+--- prompt
+Read a sorted array of distinct integers and q queries. For each query x, print its index, or the index where it would be inserted to keep the order.
+--- test
+4
+1 3 5 6
+4
+5
+2
+7
+0
+~~~
+2
+1
+4
+0
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n, q;
+    cin >> n;
+    vector<int> a(n);
+    for (auto &x : a) cin >> x;
+    cin >> q;
+    while (q--) {
+        int x;
+        cin >> x;
+        int lo = 0, hi = n;                       // answer is in [lo, hi]
+        while (lo < hi) {
+            int mid = lo + (hi - lo) / 2;
+            if (a[mid] < x) lo = mid + 1; else hi = mid;
+        }
+        cout << lo << "\n";                       // first index with a[i] >= x
+    }
+    return 0;
+}
+--- walk
+**This is lower_bound.** The half-open search `[lo, hi)` finds the first element ≥ x, which is both "where it is" and "where it would go".
+
+=== problem p-sqrt
+title: Integer square root
+level: easy
+tags: binary search
+link: LeetCode 69 Sqrt(x) | https://leetcode.com/problems/sqrtx/
+--- prompt
+For each x (0 ≤ x ≤ 10^18), one per line, print ⌊√x⌋ using binary search on the answer (no `sqrt`).
+--- test
+8
+16
+0
+~~~
+2
+4
+0
+--- test hidden huge
+1000000000000000000
+999999999999999999
+~~~
+1000000000
+999999999
+--- hint
+Search for the largest m with m × m ≤ x. Compare `m <= x / m` instead of `m * m <= x` to avoid overflow.
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    long long x;
+    while (cin >> x) {
+        long long lo = 0, hi = 2000000000LL;       // sqrt(1e18) = 1e9 fits below hi
+        while (lo < hi) {
+            long long mid = lo + (hi - lo + 1) / 2;   // round up: we move lo = mid
+            if (mid <= x / mid) lo = mid; else hi = mid - 1;
+        }
+        cout << lo << "\n";
+    }
+    return 0;
+}
+--- walk
+**Binary search on the answer.** The predicate "m² ≤ x" is true up to the answer and false after it. Searching for the last true value works for any such monotonic predicate, a pattern Striver's sheet uses for many problems.
+--- walk
+**Round mid up.** With `lo = mid`, rounding down would loop forever when hi = lo + 1.
+
+=== problem p-koko
+title: Minimum eating speed
+level: medium
+tags: binary search
+link: LeetCode 875 Koko Eating Bananas | https://leetcode.com/problems/koko-eating-bananas/
+--- prompt
+There are n piles with p[i] items each, and h hours. Each hour you pick one pile and remove up to k items from it. Print the smallest k that empties every pile within h hours (h ≥ n).
+
+Input: n, the piles, h.
+--- test
+4
+3 6 7 11
+8
+~~~
+4
+--- test
+5
+30 11 23 4 20
+5
+~~~
+30
+--- test hidden
+5
+30 11 23 4 20
+6
+~~~
+23
+--- hint
+For a given k, the hours needed are the sum of ⌈p / k⌉. That's non-increasing in k, so binary search k between 1 and max(p).
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n;
+    cin >> n;
+    vector<long long> p(n);
+    for (auto &x : p) cin >> x;
+    long long h;
+    cin >> h;
+    long long lo = 1, hi = *max_element(p.begin(), p.end());
+    while (lo < hi) {
+        long long k = lo + (hi - lo) / 2;
+        long long hours = 0;
+        for (long long x : p) hours += (x + k - 1) / k;    // ceil(x / k) without floats
+        if (hours <= h) hi = k; else lo = k + 1;            // k works: try smaller
+    }
+    cout << lo << "\n";
+    return 0;
+}
+--- walk
+**Binary search over speeds, not over the array.** The answer lies between 1 and the biggest pile. Each guess is checked in O(n), giving O(n log max p).
+
+=== problem p-median-two-arrays
+title: Median of two sorted arrays
+level: hard
+tags: binary search
+link: LeetCode 4 Median of Two Sorted Arrays | https://leetcode.com/problems/median-of-two-sorted-arrays/
+--- prompt
+Read sorted arrays A (n) and B (m), with n + m ≥ 1. Print the median of all their elements with 1 decimal place, in O(log(min(n, m))).
+
+Input: n, A, m, B.
+--- test
+2
+1 3
+1
+2
+~~~
+2.0
+--- test
+2
+1 2
+2
+3 4
+~~~
+2.5
+--- test hidden one empty
+0
+1
+7
+~~~
+7.0
+--- hint
+Binary search how many elements of the shorter array go into the left half. A split is right when the largest on the left of each array is ≤ the smallest on the right of the other.
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n, m;
+    cin >> n;
+    vector<long long> A(n);
+    for (auto &x : A) cin >> x;
+    cin >> m;
+    vector<long long> B(m);
+    for (auto &x : B) cin >> x;
+    if (n > m) { swap(A, B); swap(n, m); }        // binary search the shorter array
+    const long long NEG = LLONG_MIN, POS = LLONG_MAX;
+    int half = (n + m + 1) / 2;                   // size of the left half
+    int lo = 0, hi = n;
+    while (lo <= hi) {
+        int i = (lo + hi) / 2, j = half - i;      // i from A, j from B on the left
+        long long aL = i ? A[i - 1] : NEG, aR = i < n ? A[i] : POS;
+        long long bL = j ? B[j - 1] : NEG, bR = j < m ? B[j] : POS;
+        if (aL <= bR && bL <= aR) {               // a valid split
+            double med = (n + m) % 2 ? max(aL, bL) : (max(aL, bL) + min(aR, bR)) / 2.0;
+            cout << fixed << setprecision(1) << med << "\n";
+            return 0;
+        }
+        if (aL > bR) hi = i - 1; else lo = i + 1;
+    }
+    return 0;
+}
+--- walk
+**Partition, don't merge.** The median splits the combined elements into two equal halves. Choosing i elements from A fixes j = half − i from B. Binary search finds the i where both cross-conditions hold.
+--- walk
+**Sentinels for empty sides.** When i = 0 there's nothing from A on the left, so −∞ stands in. That avoids a pile of special cases.
+
+=== problem p-first-last
+title: First and last position of an element
+level: medium
+tags: binary search
+link: LeetCode 34 Find First and Last Position of Element in Sorted Array | https://leetcode.com/problems/find-first-and-last-position-of-element-in-sorted-array/
+--- prompt
+Read n, a sorted array and a target. Print the first and last index of the target, or `-1 -1`, in O(log n).
+--- test
+6
+5 7 7 8 8 10
+8
+~~~
+3 4
+--- test hidden
+6
+5 7 7 8 8 10
+6
+~~~
+-1 -1
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n;
+    cin >> n;
+    vector<int> a(n);
+    for (auto &x : a) cin >> x;
+    int t;
+    cin >> t;
+    // lower_bound: first element >= t; upper_bound: first element > t. Both O(log n).
+    auto lo = lower_bound(a.begin(), a.end(), t), hi = upper_bound(a.begin(), a.end(), t);
+    if (lo == hi) cout << "-1 -1\n";                       // empty range: t isn't there
+    else cout << (lo - a.begin()) << " " << (hi - a.begin() - 1) << "\n";
+    return 0;
+}
+--- walk
+**The equal range.** All copies of t sit between lower_bound and upper_bound. If the two are the same position, there are none.
+
+=== problem p-rotated-search
+title: Search in a rotated sorted array
+level: medium
+tags: binary search
+link: LeetCode 33 Search in Rotated Sorted Array | https://leetcode.com/problems/search-in-rotated-sorted-array/
+--- prompt
+A sorted array of distinct values was rotated at an unknown point (e.g. `4 5 6 7 0 1 2`). Read n, the array and queries until the input ends; print each query's index or -1, in O(log n) per query.
+--- test
+7
+4 5 6 7 0 1 2
+0
+3
+4
+~~~
+4
+-1
+0
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int search(const vector<int>& a, int t) {
+    int lo = 0, hi = (int)a.size() - 1;
+    while (lo <= hi) {
+        int mid = lo + (hi - lo) / 2;
+        if (a[mid] == t) return mid;
+        if (a[lo] <= a[mid]) {                         // the left half is sorted
+            if (a[lo] <= t && t < a[mid]) hi = mid - 1;
+            else lo = mid + 1;
+        } else {                                       // the right half is sorted
+            if (a[mid] < t && t <= a[hi]) lo = mid + 1;
+            else hi = mid - 1;
+        }
+    }
+    return -1;
+}
+
+int main() {
+    int n;
+    cin >> n;
+    vector<int> a(n);
+    for (auto &x : a) cin >> x;
+    int t;
+    while (cin >> t) cout << search(a, t) << "\n";
+    return 0;
+}
+--- walk
+**One half is always sorted.** Comparing a[lo] with a[mid] tells you which. If the target lies within the sorted half's range, search there; otherwise it must be in the other half.
+
+=== problem p-min-rotated
+title: Minimum in a rotated sorted array
+level: medium
+tags: binary search
+link: LeetCode 153 Find Minimum in Rotated Sorted Array | https://leetcode.com/problems/find-minimum-in-rotated-sorted-array/
+--- prompt
+Read n and a rotated sorted array of distinct values. Print the minimum and how many times the array was rotated (the minimum's index), in O(log n).
+--- test
+5
+3 4 5 1 2
+~~~
+1 3
+--- test hidden
+3
+1 2 3
+~~~
+1 0
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n;
+    cin >> n;
+    vector<int> a(n);
+    for (auto &x : a) cin >> x;
+    int lo = 0, hi = n - 1;
+    while (lo < hi) {
+        int mid = lo + (hi - lo) / 2;
+        if (a[mid] > a[hi]) lo = mid + 1;     // the drop is to the right of mid
+        else hi = mid;                        // mid could be the minimum
+    }
+    cout << a[lo] << " " << lo << "\n";
+    return 0;
+}
+--- walk
+**Compare with the right end.** If a[mid] > a[hi], the rotation point (the minimum) is after mid. Otherwise mid..hi is sorted and the minimum is at mid or to its left.
+
+=== problem p-peak
+title: Find a peak element
+level: medium
+tags: binary search
+link: LeetCode 162 Find Peak Element | https://leetcode.com/problems/find-peak-element/
+--- prompt
+Read n and an array where neighbours are never equal. A peak is greater than its neighbours (outside the array counts as −∞). Print the index found by binary search that moves toward the larger neighbour (O(log n)).
+--- test
+7
+1 2 1 3 5 6 4
+~~~
+5
+--- test hidden
+1
+9
+~~~
+0
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n;
+    cin >> n;
+    vector<int> a(n);
+    for (auto &x : a) cin >> x;
+    int lo = 0, hi = n - 1;
+    while (lo < hi) {
+        int mid = lo + (hi - lo) / 2;
+        if (a[mid] < a[mid + 1]) lo = mid + 1;   // uphill to the right: a peak must be there
+        else hi = mid;                            // downhill: mid or something left of it is a peak
+    }
+    cout << lo << "\n";
+    return 0;
+}
+--- walk
+**Walk uphill.** If the right neighbour is bigger, keep climbing right: since the array ends at −∞, the climb must stop at a peak. Binary search just takes big jumps along that idea.
+
+=== problem p-ship-capacity
+title: Capacity to ship packages within D days
+level: medium
+tags: binary search on the answer
+link: LeetCode 1011 Capacity To Ship Packages Within D Days | https://leetcode.com/problems/capacity-to-ship-packages-within-d-days/
+--- prompt
+Read n, the package weights (shipped in order) and D. Print the least ship capacity that ships everything within D days.
+--- test
+10
+1 2 3 4 5 6 7 8 9 10
+5
+~~~
+15
+--- test hidden
+6
+3 2 2 4 1 4
+3
+~~~
+6
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int n, D;
+vector<long long> w;
+
+// Can a ship of capacity cap do it in D days? Greedily fill each day.
+bool feasible(long long cap) {
+    int days = 1;
+    long long load = 0;
+    for (long long x : w) {
+        if (load + x > cap) { days++; load = 0; }
+        load += x;
+    }
+    return days <= D;
+}
+
+int main() {
+    cin >> n;
+    w.resize(n);
+    for (auto &x : w) cin >> x;
+    cin >> D;
+    long long lo = *max_element(w.begin(), w.end());           // must fit the heaviest package
+    long long hi = accumulate(w.begin(), w.end(), 0LL);        // everything in one day
+    while (lo < hi) {
+        long long mid = lo + (hi - lo) / 2;
+        if (feasible(mid)) hi = mid; else lo = mid + 1;        // smallest feasible capacity
+    }
+    cout << lo << "\n";
+    return 0;
+}
+--- walk
+**Binary search on the answer.** If capacity c works, every bigger capacity works too. That monotonic yes/no lets you binary-search the smallest c that works, checking each guess greedily in O(n).
+
+=== problem p-search-2d
+title: Search a 2D matrix
+level: medium
+tags: binary search, matrix
+link: LeetCode 74 Search a 2D Matrix | https://leetcode.com/problems/search-a-2d-matrix/
+--- prompt
+Read `r c` and a matrix where each row is sorted and each row starts after the previous row ends. Then read queries; print `true` or `false` for each, in O(log(r·c)).
+--- test
+3 4
+1 3 5 7
+10 11 16 20
+23 30 34 60
+3
+13
+60
+~~~
+true
+false
+true
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int r, c;
+    cin >> r >> c;
+    vector<vector<int>> a(r, vector<int>(c));
+    for (auto &row : a) for (auto &x : row) cin >> x;
+    int t;
+    while (cin >> t) {
+        int lo = 0, hi = r * c - 1;
+        bool found = false;
+        while (lo <= hi) {                         // treat the matrix as one sorted array
+            int mid = lo + (hi - lo) / 2;
+            int v = a[mid / c][mid % c];           // index -> (row, column)
+            if (v == t) { found = true; break; }
+            if (v < t) lo = mid + 1; else hi = mid - 1;
+        }
+        cout << (found ? "true" : "false") << "\n";
+    }
+    return 0;
+}
+--- walk
+**Flatten without copying.** Position k in the virtual sorted array is row k / c, column k % c, so ordinary binary search works directly on the matrix.
+
+=== group Step 5: Strings
+
+=== problem p-valid-anagram
+title: Valid anagram
+level: easy
+tags: strings, hashing
+link: LeetCode 242 Valid Anagram | https://leetcode.com/problems/valid-anagram/
+--- prompt
+Each line has two lowercase words. Print `true` if they're anagrams (the same letters, the same number of times), otherwise `false`.
+--- test
+anagram nagaram
+rat car
+~~~
+true
+false
+--- test hidden lengths
+ab abb
+~~~
+false
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    string s, t;
+    while (cin >> s >> t) {
+        int cnt[26] = {0};
+        for (char c : s) cnt[c - 'a']++;
+        for (char c : t) cnt[c - 'a']--;
+        bool ok = all_of(cnt, cnt + 26, [](int x) { return x == 0; });
+        cout << (ok ? "true" : "false") << "\n";
+    }
+    return 0;
+}
+--- walk
+**Counting beats sorting.** Sorting both words is O(n log n). A 26-slot count array is O(n): add for one word, subtract for the other, and check everything is back to zero.
+
+=== problem p-longest-common-prefix
+title: Longest common prefix
+level: easy
+tags: strings
+link: LeetCode 14 Longest Common Prefix | https://leetcode.com/problems/longest-common-prefix/
+--- prompt
+Read n and n words. Print their longest common prefix, or `-` if there is none.
+--- test
+3
+flower flow flight
+~~~
+fl
+--- test
+3
+dog racecar car
+~~~
+-
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n;
+    cin >> n;
+    vector<string> w(n);
+    for (auto &x : w) cin >> x;
+    string p = w[0];
+    for (const string &x : w) {
+        size_t k = 0;
+        while (k < p.size() && k < x.size() && p[k] == x[k]) k++;
+        p.resize(k);                         // shrink the prefix to what still matches
+    }
+    cout << (p.empty() ? "-" : p) << "\n";
+    return 0;
+}
+--- walk
+**The prefix only shrinks.** Start with the first word and cut it down against each other word. The total work is bounded by the total length of the input.
+
+=== problem p-longest-palindrome-substring
+title: Longest palindromic substring
+level: medium
+tags: strings
+link: LeetCode 5 Longest Palindromic Substring | https://leetcode.com/problems/longest-palindromic-substring/
+--- prompt
+Read a string s (length ≤ 2000). Print its longest palindromic substring. If several have the same length, print the one that starts first.
+--- test
+babad
+~~~
+bab
+--- test
+cbbd
+~~~
+bb
+--- test hidden
+a
+~~~
+a
+--- hint
+Expand around each centre. There are 2n − 1 centres: each character (odd lengths) and each gap between characters (even lengths).
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    string s;
+    cin >> s;
+    int n = s.size(), bestL = 0, bestLen = 1;
+    for (int c = 0; c < n; c++) {
+        for (int odd = 1; odd >= 0; odd--) {        // centre on c, or between c and c+1
+            int l = c, r = odd ? c : c + 1;
+            while (l >= 0 && r < n && s[l] == s[r]) { l--; r++; }
+            int len = r - l - 1;                    // the last successful window
+            if (len > bestLen || (len == bestLen && l + 1 < bestL)) { bestLen = len; bestL = l + 1; }
+        }
+    }
+    cout << s.substr(bestL, bestLen) << "\n";
+    return 0;
+}
+--- walk
+**Every palindrome has a centre.** Expanding outwards from each centre while the ends match finds the longest palindrome there. That's O(n²) time with O(1) memory.
+
+=== problem p-valid-palindrome
+title: Valid palindrome
+level: easy
+tags: strings, two pointers
+link: LeetCode 125 Valid Palindrome | https://leetcode.com/problems/valid-palindrome/
+--- prompt
+For each input line, print `true` if it reads the same forwards and backwards after lowercasing and ignoring everything except letters and digits, else `false`.
+--- test
+A man, a plan, a canal: Panama
+race a car
+~~~
+true
+false
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    string s;
+    while (getline(cin, s)) {
+        int l = 0, r = (int)s.size() - 1;
+        bool ok = true;
+        while (l < r) {
+            if (!isalnum((unsigned char)s[l])) { l++; continue; }   // skip punctuation and spaces
+            if (!isalnum((unsigned char)s[r])) { r--; continue; }
+            if (tolower((unsigned char)s[l]) != tolower((unsigned char)s[r])) { ok = false; break; }
+            l++; r--;
+        }
+        cout << (ok ? "true" : "false") << "\n";
+    }
+    return 0;
+}
+--- walk
+**Two pointers, no copy.** Move inward from both ends, skipping characters that don't count. No cleaned-up copy of the string is needed.
+
+=== problem p-reverse-words
+title: Reverse words in a string
+level: medium
+tags: strings
+link: LeetCode 151 Reverse Words in a String | https://leetcode.com/problems/reverse-words-in-a-string/
+--- prompt
+For each input line, print its words in reverse order separated by single spaces (extra spaces in the input are dropped).
+--- test
+the sky is blue
+  hello world
+a good   example
+~~~
+blue is sky the
+world hello
+example good a
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    string line;
+    while (getline(cin, line)) {
+        istringstream in(line);                    // >> skips any amount of whitespace
+        vector<string> w;
+        string word;
+        while (in >> word) w.push_back(word);
+        for (int i = (int)w.size() - 1; i >= 0; i--) cout << w[i] << (i ? " " : "");
+        cout << "\n";
+    }
+    return 0;
+}
+--- walk
+**Let the stream split.** Reading with `>>` collapses runs of spaces for free. (The in-place O(1)-memory version reverses the whole string, then each word: see the C strings lesson.)
+
+=== problem p-roman-to-int
+title: Roman to integer
+level: easy
+tags: strings, maps
+link: LeetCode 13 Roman to Integer | https://leetcode.com/problems/roman-to-integer/
+--- prompt
+Convert each Roman numeral (1 to 3999) to an integer.
+--- test
+III
+LVIII
+MCMXCIV
+~~~
+3
+58
+1994
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    map<char, int> v{{'I', 1}, {'V', 5}, {'X', 10}, {'L', 50}, {'C', 100}, {'D', 500}, {'M', 1000}};
+    string s;
+    while (cin >> s) {
+        int total = 0;
+        for (size_t i = 0; i < s.size(); i++) {
+            int cur = v[s[i]];
+            if (i + 1 < s.size() && cur < v[s[i + 1]]) total -= cur;   // IV, IX, XL...: subtract
+            else total += cur;
+        }
+        cout << total << "\n";
+    }
+    return 0;
+}
+--- walk
+**Smaller before larger means subtract.** In `MCMXCIV`, C before M and X before C and I before V are subtracted; every other symbol is added.
+
+=== problem p-atoi
+title: String to integer (atoi)
+level: medium
+tags: strings, overflow
+link: LeetCode 8 String to Integer (atoi) | https://leetcode.com/problems/string-to-integer-atoi/
+--- prompt
+For each input line: skip leading spaces, read an optional sign, then digits until a non-digit. Clamp to the 32-bit range [−2³¹, 2³¹−1]. Print the result (0 if there are no digits).
+--- test
+42
+   -42
+4193 with words
+words and 987
+-91283472332
++-12
+~~~
+42
+-42
+4193
+0
+-2147483648
+0
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    string s;
+    while (getline(cin, s)) {
+        size_t i = 0;
+        while (i < s.size() && s[i] == ' ') i++;
+        int sign = 1;
+        if (i < s.size() && (s[i] == '+' || s[i] == '-')) { sign = s[i] == '-' ? -1 : 1; i++; }
+        long long v = 0;
+        while (i < s.size() && isdigit((unsigned char)s[i])) {
+            v = v * 10 + (s[i++] - '0');
+            if (v > (long long)INT_MAX + 1) break;          // stop early: already out of range
+        }
+        v *= sign;
+        v = max<long long>(INT_MIN, min<long long>(INT_MAX, v));   // clamp
+        cout << v << "\n";
+    }
+    return 0;
+}
+--- walk
+**Stop as soon as it's too big.** A string can have hundreds of digits; once the value passes 2³¹ it will be clamped anyway, so stopping prevents even `long long` from overflowing.
+
+=== problem p-isomorphic
+title: Isomorphic strings
+level: easy
+tags: strings, hashing
+link: LeetCode 205 Isomorphic Strings | https://leetcode.com/problems/isomorphic-strings/
+--- prompt
+Each line has two words s and t of equal length. Print `true` if the characters of s can be replaced (consistently, one-to-one) to get t.
+--- test
+egg add
+foo bar
+paper title
+badc baba
+~~~
+true
+false
+true
+false
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    string s, t;
+    while (cin >> s >> t) {
+        int fwd[256] = {0}, back[256] = {0};       // 0 = unmapped; store char + 1 otherwise
+        bool ok = s.size() == t.size();
+        for (size_t i = 0; ok && i < s.size(); i++) {
+            unsigned char a = s[i], b = t[i];
+            if (!fwd[a] && !back[b]) { fwd[a] = b + 1; back[b] = a + 1; }   // new pair
+            else if (fwd[a] != b + 1 || back[b] != a + 1) ok = false;      // conflicts with an earlier pair
+        }
+        cout << (ok ? "true" : "false") << "\n";
+    }
+    return 0;
+}
+--- walk
+**Check both directions.** `badc`/`baba` maps b→b, a→a, d→b: the forward map is fine, but b is now the target of both b and d. Keeping the reverse map catches that.
+
+=== problem p-group-anagrams
+title: Group anagrams
+level: medium
+tags: strings, hashing
+link: LeetCode 49 Group Anagrams | https://leetcode.com/problems/group-anagrams/
+--- prompt
+Read words until the input ends. Group anagrams together; print each group on one line with words in input order, groups ordered by the first appearance of their first word.
+--- test
+eat tea tan ate nat bat
+~~~
+eat tea ate
+tan nat
+bat
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    unordered_map<string, int> groupOf;           // sorted letters -> group index
+    vector<vector<string>> groups;
+    string w;
+    while (cin >> w) {
+        string key = w;
+        sort(key.begin(), key.end());             // anagrams share the same sorted form
+        auto it = groupOf.find(key);
+        if (it == groupOf.end()) { groupOf[key] = groups.size(); groups.push_back({w}); }
+        else groups[it->second].push_back(w);
+    }
+    for (auto &g : groups)
+        for (size_t i = 0; i < g.size(); i++) cout << g[i] << (i + 1 == g.size() ? "\n" : " ");
+    return 0;
+}
+--- walk
+**A canonical key.** Sorting a word's letters gives the same string for all its anagrams, so it works as a hash-map key for the group.
+
+=== group Step 6: Linked lists
+
+=== problem p-remove-nth
+title: Remove the n-th node from the end
+level: medium
+tags: linked list, two pointers
+link: LeetCode 19 Remove Nth Node From End of List | https://leetcode.com/problems/remove-nth-node-from-end-of-list/
+--- prompt
+Read the list length L, the L values, and k (1 ≤ k ≤ L). Build a linked list, remove the k-th node from the end in **one pass**, and print the remaining list (or `empty`).
+--- test
+5
+1 2 3 4 5
+2
+~~~
+1 2 3 5
+--- test
+1
+1
+1
+~~~
+empty
+--- test hidden remove head
+2
+1 2
+2
+~~~
+2
+--- hint
+Move a `fast` pointer k steps ahead, then move `fast` and `slow` together until fast reaches the last node. Starting both at a dummy node handles removing the head.
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+struct Node { int val; Node *next; };
+
+int main() {
+    int L, k;
+    cin >> L;
+    Node dummy{0, nullptr}, *tail = &dummy;
+    for (int i = 0; i < L; i++) { int v; cin >> v; tail->next = new Node{v, nullptr}; tail = tail->next; }
+    cin >> k;
+    Node *fast = &dummy, *slow = &dummy;
+    for (int i = 0; i < k; i++) fast = fast->next;     // a gap of k nodes
+    while (fast->next) { fast = fast->next; slow = slow->next; }
+    Node *dead = slow->next;                           // slow is just before the target
+    slow->next = dead->next;
+    delete dead;
+    if (!dummy.next) cout << "empty";
+    for (Node *p = dummy.next; p; p = p->next) cout << (p == dummy.next ? "" : " ") << p->val;
+    cout << "\n";
+    for (Node *p = dummy.next; p; ) { Node *n = p->next; delete p; p = n; }
+    return 0;
+}
+--- walk
+**A fixed gap.** When `fast` is on the last node, `slow` is k nodes behind, which is exactly the node before the one to remove.
+
+=== problem p-merge-two-lists
+title: Merge two sorted lists
+level: easy
+tags: linked list
+link: LeetCode 21 Merge Two Sorted Lists | https://leetcode.com/problems/merge-two-sorted-lists/
+--- prompt
+Read two sorted lists (each as a length then values; lengths may be 0). Merge them by relinking nodes (no new nodes) and print the result, or `empty`.
+--- test
+3
+1 2 4
+3
+1 3 4
+~~~
+1 1 2 3 4 4
+--- test hidden both empty
+0
+0
+~~~
+empty
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+struct Node { int val; Node *next; };
+
+Node *readList() {
+    int n;
+    cin >> n;
+    Node dummy{0, nullptr}, *t = &dummy;
+    while (n--) { int v; cin >> v; t->next = new Node{v, nullptr}; t = t->next; }
+    return dummy.next;
+}
+
+int main() {
+    Node *a = readList(), *b = readList();
+    Node dummy{0, nullptr}, *t = &dummy;
+    while (a && b) {
+        Node *&smaller = (a->val <= b->val) ? a : b;   // a reference to whichever head is smaller
+        t->next = smaller;
+        t = t->next;
+        smaller = smaller->next;                       // advance THAT list
+    }
+    t->next = a ? a : b;                               // attach what's left
+    if (!dummy.next) cout << "empty";
+    for (Node *p = dummy.next; p; p = p->next) cout << (p == dummy.next ? "" : " ") << p->val;
+    cout << "\n";
+    for (Node *p = dummy.next; p; ) { Node *n = p->next; delete p; p = n; }
+    return 0;
+}
+--- walk
+**Relinking, not copying.** The merged list reuses the original nodes: each step points `t->next` at the smaller head. The leftover tail is attached in one go.
+
+=== problem p-palindrome-list
+title: Palindrome linked list
+level: medium
+tags: linked list
+link: LeetCode 234 Palindrome Linked List | https://leetcode.com/problems/palindrome-linked-list/
+--- prompt
+Read L and L values forming a list. Print `true` if it reads the same in both directions, using O(1) extra memory (find the middle, reverse the second half, compare).
+--- test
+4
+1 2 2 1
+~~~
+true
+--- test
+2
+1 2
+~~~
+false
+--- test hidden odd
+5
+1 2 3 2 1
+~~~
+true
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+struct Node { int val; Node *next; };
+
+int main() {
+    int L;
+    cin >> L;
+    Node dummy{0, nullptr}, *t = &dummy;
+    for (int i = 0; i < L; i++) { int v; cin >> v; t->next = new Node{v, nullptr}; t = t->next; }
+    Node *head = dummy.next;
+
+    Node *slow = head, *fast = head;              // slow ends at the middle
+    while (fast && fast->next) { slow = slow->next; fast = fast->next->next; }
+    Node *prev = nullptr;                          // reverse from the middle on
+    while (slow) { Node *n = slow->next; slow->next = prev; prev = slow; slow = n; }
+
+    bool ok = true;
+    for (Node *p = head, *q = prev; q; p = p->next, q = q->next)
+        if (p->val != q->val) { ok = false; break; }
+    cout << (ok ? "true" : "false") << "\n";
+
+    // The list is now split in two chains; free both (the middle node is in the second)
+    unordered_set<Node *> freed;
+    for (Node *p = prev; p; ) { Node *n = p->next; freed.insert(p); delete p; p = n; }
+    for (Node *p = head; p && !freed.count(p); ) { Node *n = p->next; delete p; p = n; }
+    return 0;
+}
+--- walk
+**Compare from both ends.** A singly linked list can't be walked backwards, so reverse its second half. Then walk the first half and the reversed half side by side.
+
+=== problem p-reverse-list
+title: Reverse a linked list
+level: easy
+tags: linked list
+link: LeetCode 206 Reverse Linked List | https://leetcode.com/problems/reverse-linked-list/
+--- prompt
+Read the values of a singly linked list (possibly none). Reverse it in place by relinking (iteratively) and print it, or `empty`.
+--- test
+1 2 3 4 5
+~~~
+5 4 3 2 1
+--- test hidden
+~~~
+empty
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+struct Node { int val; Node* next; };
+
+int main() {
+    Node* head = nullptr;
+    Node** tail = &head;
+    int x;
+    while (cin >> x) { *tail = new Node{x, nullptr}; tail = &(*tail)->next; }   // append
+
+    Node* prev = nullptr;
+    while (head) {
+        Node* next = head->next;     // save the rest
+        head->next = prev;           // point backwards
+        prev = head;
+        head = next;
+    }
+    head = prev;
+
+    if (!head) cout << "empty\n";
+    for (Node* p = head; p; p = p->next) cout << p->val << (p->next ? " " : "\n");
+    while (head) { Node* n = head->next; delete head; head = n; }
+    return 0;
+}
+--- walk
+**Three pointers.** `prev` is the already-reversed part, `head` the current node, `next` the rest. Save `next` before overwriting the link, or the rest of the list is lost.
+
+=== problem p-middle-list
+title: Middle of a linked list
+level: easy
+tags: linked list, fast and slow pointers
+link: LeetCode 876 Middle of the Linked List | https://leetcode.com/problems/middle-of-the-linked-list/
+--- prompt
+Read the values of a non-empty linked list. Print the list from the middle node on (for an even length, the second middle), using slow and fast pointers.
+--- test
+1 2 3 4 5
+~~~
+3 4 5
+--- test hidden
+1 2 3 4 5 6
+~~~
+4 5 6
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+struct Node { int val; Node* next; };
+
+int main() {
+    Node* head = nullptr;
+    Node** tail = &head;
+    int x;
+    while (cin >> x) { *tail = new Node{x, nullptr}; tail = &(*tail)->next; }
+    Node *slow = head, *fast = head;
+    while (fast && fast->next) { slow = slow->next; fast = fast->next->next; }   // fast moves twice as far
+    for (Node* p = slow; p; p = p->next) cout << p->val << (p->next ? " " : "\n");
+    while (head) { Node* n = head->next; delete head; head = n; }
+    return 0;
+}
+--- walk
+**Half speed finds half way.** When fast falls off the end, slow has taken half as many steps: it's at the middle, found in one pass without counting the length first.
+
+=== problem p-list-cycle
+title: Linked list cycle start
+level: medium
+tags: linked list, Floyd's algorithm
+link: LeetCode 142 Linked List Cycle II | https://leetcode.com/problems/linked-list-cycle-ii/
+--- prompt
+Read n, n values and an index pos: the last node links back to node pos (−1 means no cycle). Print the 0-based index of the node where the cycle starts, or `no cycle`, using Floyd's tortoise and hare with O(1) memory.
+--- test
+4
+3 2 0 -4
+1
+~~~
+1
+--- test hidden
+2
+1 2
+-1
+~~~
+no cycle
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+struct Node { int val; Node* next; int idx; };
+
+int main() {
+    int n, pos;
+    cin >> n;
+    vector<Node> nodes(n);                       // a vector owns the nodes: no leaks even with a cycle
+    for (int i = 0; i < n; i++) { cin >> nodes[i].val; nodes[i].idx = i; nodes[i].next = i + 1 < n ? &nodes[i + 1] : nullptr; }
+    cin >> pos;
+    if (pos >= 0) nodes[n - 1].next = &nodes[pos];
+    Node* head = &nodes[0];
+
+    Node *slow = head, *fast = head;
+    while (fast && fast->next) {
+        slow = slow->next;
+        fast = fast->next->next;
+        if (slow == fast) {                      // they met inside the cycle
+            Node* p = head;
+            while (p != slow) { p = p->next; slow = slow->next; }   // move both one step at a time
+            cout << p->idx << "\n";
+            return 0;
+        }
+    }
+    cout << "no cycle\n";
+    return 0;
+}
+--- walk
+**Why the second phase works.** If the cycle starts after L steps and they meet k steps into the cycle, the distance from the meeting point forward to the cycle start equals L (modulo the cycle length). So a pointer from the head and one from the meeting point, both moving one step at a time, meet exactly at the start.
+
+=== problem p-add-two-numbers
+title: Add two numbers as lists
+level: medium
+tags: linked list, carries
+link: LeetCode 2 Add Two Numbers | https://leetcode.com/problems/add-two-numbers/
+--- prompt
+Two lines each hold the digits of a non-negative number in **reverse** order (`2 4 3` is 342). Print the digits of their sum, also in reverse order, by walking both lists with a carry.
+--- test
+2 4 3
+5 6 4
+~~~
+7 0 8
+--- test hidden
+9 9 9 9
+1
+~~~
+0 0 0 0 1
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+struct Node { int val; Node* next; };
+
+Node* readList(const string& line) {
+    istringstream in(line);
+    Node* head = nullptr; Node** tail = &head; int d;
+    while (in >> d) { *tail = new Node{d, nullptr}; tail = &(*tail)->next; }
+    return head;
+}
+void freeList(Node* h) { while (h) { Node* n = h->next; delete h; h = n; } }
+
+int main() {
+    string l1, l2;
+    getline(cin, l1); getline(cin, l2);
+    Node *a = readList(l1), *b = readList(l2);
+    Node* sum = nullptr; Node** tail = &sum;
+    int carry = 0;
+    for (Node *p = a, *q = b; p || q || carry; ) {     // keep going while anything is left
+        int s = carry + (p ? p->val : 0) + (q ? q->val : 0);
+        *tail = new Node{s % 10, nullptr};
+        tail = &(*tail)->next;
+        carry = s / 10;
+        if (p) p = p->next;
+        if (q) q = q->next;
+    }
+    for (Node* p = sum; p; p = p->next) cout << p->val << (p->next ? " " : "\n");
+    freeList(a); freeList(b); freeList(sum);
+    return 0;
+}
+--- walk
+**Schoolbook addition.** Reverse order puts the ones digit first, which is exactly the order you add in by hand. The loop runs while either list or the carry remains, so 9999 + 1 grows a new digit.
+
+=== problem p-odd-even-list
+title: Odd even linked list
+level: medium
+tags: linked list
+link: LeetCode 328 Odd Even Linked List | https://leetcode.com/problems/odd-even-linked-list/
+--- prompt
+Read a linked list. Regroup it so all nodes at odd positions (1st, 3rd, …) come first, then all at even positions, keeping relative order, by relinking in O(1) extra memory. Print the result.
+--- test
+1 2 3 4 5
+~~~
+1 3 5 2 4
+--- test hidden
+2 1 3 5 6 4 7
+~~~
+2 3 6 7 1 5 4
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+struct Node { int val; Node* next; };
+
+int main() {
+    Node* head = nullptr; Node** tail = &head; int x;
+    while (cin >> x) { *tail = new Node{x, nullptr}; tail = &(*tail)->next; }
+    if (head) {
+        Node *odd = head, *even = head->next, *evenHead = even;
+        while (even && even->next) {
+            odd->next = even->next;      // skip over the even node
+            odd = odd->next;
+            even->next = odd->next;      // skip over the odd node
+            even = even->next;
+        }
+        odd->next = evenHead;            // attach the even chain after the odd chain
+    }
+    for (Node* p = head; p; p = p->next) cout << p->val << (p->next ? " " : "\n");
+    while (head) { Node* n = head->next; delete head; head = n; }
+    return 0;
+}
+--- walk
+**Two chains woven apart.** `odd` and `even` each hop over the other's nodes, building two separate lists in place. Remember the even chain's head so it can be attached at the end.
+
+=== group Step 7 and 8: Recursion, backtracking and bits
+
+=== problem p-subsets
+title: All subsets
+level: medium
+tags: recursion, bits
+link: LeetCode 78 Subsets | https://leetcode.com/problems/subsets/
+--- prompt
+Read n (≤ 15) distinct integers. Print every subset, one per line, in the order of the bitmasks 0 to 2^n − 1 (bit i means element i is included). Print an empty subset as an empty line.
+--- test
+3
+1 2 3
+~~~
+
+1
+2
+1 2
+3
+1 3
+2 3
+1 2 3
+--- hint
+For mask from 0 to (1 << n) − 1: element i is included when `mask >> i & 1`.
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n;
+    cin >> n;
+    vector<int> a(n);
+    for (auto &x : a) cin >> x;
+    for (int mask = 0; mask < (1 << n); mask++) {      // each mask is one subset
+        bool first = true;
+        for (int i = 0; i < n; i++)
+            if (mask >> i & 1) { cout << (first ? "" : " ") << a[i]; first = false; }
+        cout << "\n";
+    }
+    return 0;
+}
+--- walk
+**Each subset is a binary number.** n elements give 2^n choices of "in or out", which are exactly the numbers 0 to 2^n − 1. The recursive version (include, then exclude) produces the same subsets in a different order.
+
+=== problem p-permutations
+title: All permutations (backtracking)
+level: medium
+tags: recursion, backtracking
+link: LeetCode 46 Permutations | https://leetcode.com/problems/permutations/
+--- prompt
+Read n (≤ 8) distinct integers. Print all permutations in **lexicographic** order of the positions chosen (i.e. sort the input first, then generate by picking the smallest unused element first).
+--- test
+3
+3 1 2
+~~~
+1 2 3
+1 3 2
+2 1 3
+2 3 1
+3 1 2
+3 2 1
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int n;
+vector<int> a, cur;
+vector<bool> used;
+
+void go() {
+    if ((int)cur.size() == n) {
+        for (int i = 0; i < n; i++) cout << (i ? " " : "") << cur[i];
+        cout << "\n";
+        return;
+    }
+    for (int i = 0; i < n; i++) {
+        if (used[i]) continue;
+        used[i] = true; cur.push_back(a[i]);     // choose
+        go();                                    // explore
+        cur.pop_back(); used[i] = false;         // un-choose (backtrack)
+    }
+}
+
+int main() {
+    cin >> n;
+    a.resize(n);
+    used.assign(n, false);
+    for (auto &x : a) cin >> x;
+    sort(a.begin(), a.end());
+    go();
+    return 0;
+}
+--- walk
+**Choose, explore, un-choose.** That three-step shape is every backtracking algorithm. Undoing the choice after the recursive call restores the state for the next option.
+
+=== problem p-n-queens
+title: N-Queens count
+level: hard
+tags: backtracking
+link: LeetCode 52 N-Queens II | https://leetcode.com/problems/n-queens-ii/
+--- prompt
+Read n (1 ≤ n ≤ 10). Print the number of ways to place n queens on an n × n board so that none attack each other, then the **first** solution found when trying columns left to right in each row, as n lines of `.` and `Q` (print nothing more if there are no solutions).
+--- test
+4
+~~~
+2
+.Q..
+...Q
+Q...
+..Q.
+--- test
+3
+~~~
+0
+--- test hidden
+8
+~~~
+?
+--- hint
+Place one queen per row. Track used columns and both diagonals: cells on the same "\" diagonal share `r - c`, and on the same "/" diagonal share `r + c`.
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int n, total = 0;
+vector<int> col;                       // col[r] = column of the queen in row r
+vector<bool> usedC, diag1, diag2;      // diag1 index r-c+n-1, diag2 index r+c
+vector<int> firstSol;
+
+void place(int r) {
+    if (r == n) {
+        if (total++ == 0) firstSol = col;
+        return;
+    }
+    for (int c = 0; c < n; c++) {
+        if (usedC[c] || diag1[r - c + n - 1] || diag2[r + c]) continue;   // attacked
+        usedC[c] = diag1[r - c + n - 1] = diag2[r + c] = true;
+        col[r] = c;
+        place(r + 1);
+        usedC[c] = diag1[r - c + n - 1] = diag2[r + c] = false;          // backtrack
+    }
+}
+
+int main() {
+    cin >> n;
+    col.assign(n, 0);
+    usedC.assign(n, false);
+    diag1.assign(2 * n, false);
+    diag2.assign(2 * n, false);
+    place(0);
+    cout << total << "\n";
+    for (int r = 0; r < (int)firstSol.size(); r++) {
+        string row(n, '.');
+        row[firstSol[r]] = 'Q';
+        cout << row << "\n";
+    }
+    return 0;
+}
+--- walk
+**O(1) attack checks.** Instead of scanning the board, three boolean arrays record which columns and diagonals are taken. The diagonal formulas are the key insight.
+
+=== problem p-single-number
+title: The number that appears once
+level: easy
+tags: bits
+link: LeetCode 136 Single Number | https://leetcode.com/problems/single-number/
+--- prompt
+Read n and n integers where every value appears exactly twice except one. Print that one, in O(n) time and O(1) memory.
+--- test
+5
+4 1 2 1 2
+~~~
+4
+--- test hidden negative
+3
+-7 3 3
+~~~
+-7
+--- hint
+XOR: x ^ x = 0 and x ^ 0 = x, and the order doesn't matter.
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n;
+    cin >> n;
+    int x = 0, v;
+    for (int i = 0; i < n; i++) { cin >> v; x ^= v; }   // pairs cancel out
+    cout << x << "\n";
+    return 0;
+}
+--- walk
+**Pairs cancel under XOR.** XOR-ing everything together, each duplicated value meets its twin and becomes 0, leaving the single value.
+
+=== problem p-combination-sum
+title: Combination sum
+level: medium
+tags: backtracking
+link: LeetCode 39 Combination Sum | https://leetcode.com/problems/combination-sum/
+--- prompt
+Read k distinct positive candidates and a target. Print every combination (candidates may be reused) that sums to the target, each in non-decreasing order, combinations in lexicographic order; or `none`.
+--- test
+4
+2 3 6 7
+7
+~~~
+2 2 3
+7
+--- test hidden
+3
+2 3 5
+8
+~~~
+2 2 2 2
+2 3 3
+3 5
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+vector<int> c, cur;
+int printed = 0;
+
+void go(int start, int remaining) {
+    if (remaining == 0) {                                   // found one
+        for (size_t i = 0; i < cur.size(); i++) cout << cur[i] << (i + 1 == cur.size() ? "\n" : " ");
+        printed++;
+        return;
+    }
+    for (int i = start; i < (int)c.size() && c[i] <= remaining; i++) {   // sorted: stop early
+        cur.push_back(c[i]);                                // choose
+        go(i, remaining - c[i]);                            // i, not i + 1: reuse allowed
+        cur.pop_back();                                     // un-choose
+    }
+}
+
+int main() {
+    int k, t;
+    cin >> k;
+    c.resize(k);
+    for (auto &x : c) cin >> x;
+    cin >> t;
+    sort(c.begin(), c.end());
+    go(0, t);
+    if (!printed) cout << "none\n";
+    return 0;
+}
+--- walk
+**`start` prevents duplicates.** Each combination is generated in non-decreasing order, so `2 3 2` is never tried: once you've moved past a candidate you can't go back to it.
+
+=== problem p-generate-parentheses
+title: Generate parentheses
+level: medium
+tags: backtracking
+link: LeetCode 22 Generate Parentheses | https://leetcode.com/problems/generate-parentheses/
+--- prompt
+Read n (1 to 8). Print every balanced string of n pairs of parentheses in lexicographic order (`(` before `)`).
+--- test
+3
+~~~
+((()))
+(()())
+(())()
+()(())
+()()()
+--- test hidden
+1
+~~~
+()
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int n;
+string cur;
+
+void go(int open, int close) {
+    if ((int)cur.size() == 2 * n) { cout << cur << "\n"; return; }
+    if (open < n) { cur += '('; go(open + 1, close); cur.pop_back(); }       // can always open more, up to n
+    if (close < open) { cur += ')'; go(open, close + 1); cur.pop_back(); }   // close only what's open
+}
+
+int main() {
+    cin >> n;
+    go(0, 0);
+    return 0;
+}
+--- walk
+**Only build valid prefixes.** Never close more than you've opened, never open more than n. Every string that reaches length 2n is then balanced, with no checking at the end.
+
+=== problem p-letter-combinations
+title: Letter combinations of a phone number
+level: medium
+tags: backtracking
+link: LeetCode 17 Letter Combinations of a Phone Number | https://leetcode.com/problems/letter-combinations-of-a-phone-number/
+--- prompt
+Read a string of digits 2–9. Print every letter combination it could represent on a phone keypad (2 = abc, …, 9 = wxyz), in lexicographic order, separated by spaces.
+--- test
+23
+~~~
+ad ae af bd be bf cd ce cf
+--- test hidden
+7
+~~~
+p q r s
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+const string keys[] = {"", "", "abc", "def", "ghi", "jkl", "mno", "pqrs", "tuv", "wxyz"};
+string digits, cur;
+vector<string> out;
+
+void go(size_t i) {
+    if (i == digits.size()) { out.push_back(cur); return; }
+    for (char ch : keys[digits[i] - '0']) {     // try each letter for this digit
+        cur.push_back(ch);
+        go(i + 1);
+        cur.pop_back();
+    }
+}
+
+int main() {
+    cin >> digits;
+    go(0);
+    for (size_t i = 0; i < out.size(); i++) cout << out[i] << (i + 1 == out.size() ? "\n" : " ");
+    return 0;
+}
+--- walk
+**One level per digit.** The recursion depth equals the number of digits, and each level branches 3 or 4 ways: up to 4ⁿ results, which is why n is small.
+
+=== problem p-word-search
+title: Word search
+level: medium
+tags: backtracking, grid
+link: LeetCode 79 Word Search | https://leetcode.com/problems/word-search/
+--- prompt
+Read `r c`, a grid of letters, and words until the input ends. For each word print `true` if it can be traced through adjacent (up/down/left/right) cells without reusing a cell, else `false`.
+--- test
+3 4
+ABCE
+SFCS
+ADEE
+ABCCED
+SEE
+ABCB
+~~~
+true
+true
+false
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int R, C;
+vector<string> g;
+
+bool dfs(int r, int c, const string& w, size_t i) {
+    if (i == w.size()) return true;
+    if (r < 0 || r >= R || c < 0 || c >= C || g[r][c] != w[i]) return false;
+    char saved = g[r][c];
+    g[r][c] = '#';                                   // mark as used on this path
+    bool ok = dfs(r + 1, c, w, i + 1) || dfs(r - 1, c, w, i + 1) ||
+              dfs(r, c + 1, w, i + 1) || dfs(r, c - 1, w, i + 1);
+    g[r][c] = saved;                                 // restore for other paths
+    return ok;
+}
+
+int main() {
+    cin >> R >> C;
+    g.resize(R);
+    for (auto &row : g) cin >> row;
+    string w;
+    while (cin >> w) {
+        bool found = false;
+        for (int r = 0; r < R && !found; r++)
+            for (int c = 0; c < C && !found; c++) found = dfs(r, c, w, 0);
+        cout << (found ? "true" : "false") << "\n";
+    }
+    return 0;
+}
+--- walk
+**Mark, explore, restore.** Overwriting the cell with `#` stops the path from reusing it; putting the letter back afterwards lets other paths use it.
+
+=== problem p-counting-bits
+title: Counting bits
+level: easy
+tags: bits, DP
+link: LeetCode 338 Counting Bits | https://leetcode.com/problems/counting-bits/
+--- prompt
+Read n. Print, for every i from 0 to n, the number of 1 bits in i, in O(n) total.
+--- test
+5
+~~~
+0 1 1 2 1 2
+--- test hidden
+0
+~~~
+0
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n;
+    cin >> n;
+    vector<int> bits(n + 1, 0);
+    for (int i = 1; i <= n; i++) bits[i] = bits[i >> 1] + (i & 1);   // i = (i/2 shifted left) + last bit
+    for (int i = 0; i <= n; i++) cout << bits[i] << (i == n ? "\n" : " ");
+    return 0;
+}
+--- walk
+**Reuse the answer for i / 2.** Shifting i right drops its last bit, so i has the same 1s as i >> 1, plus one if its last bit is 1. That's a one-line DP.
+
+=== group Step 9 and 10: Stacks, queues and sliding windows
+
+=== problem p-valid-parentheses
+title: Valid brackets
+level: easy
+tags: stack
+link: LeetCode 20 Valid Parentheses | https://leetcode.com/problems/valid-parentheses/
+--- prompt
+Each line is a string of `()[]{}`. Print `true` if the brackets are balanced and properly nested, otherwise `false`.
+--- test
+()[]{}
+([)]
+{[]}
+(
+~~~
+true
+false
+true
+false
+--- test hidden closing first
+)(
+~~~
+false
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    string s;
+    while (cin >> s) {
+        stack<char> st;
+        bool ok = true;
+        for (char c : s) {
+            if (c == '(' || c == '[' || c == '{') { st.push(c); continue; }
+            char want = c == ')' ? '(' : c == ']' ? '[' : '{';
+            if (st.empty() || st.top() != want) { ok = false; break; }
+            st.pop();
+        }
+        cout << (ok && st.empty() ? "true" : "false") << "\n";   // leftovers = unclosed
+    }
+    return 0;
+}
+--- walk
+**The most recent opener must close first.** That's last in, first out, which is exactly a stack.
+
+=== problem p-next-greater
+title: Next greater element
+level: medium
+tags: stack, monotonic stack
+link: LeetCode 503 Next Greater Element II | https://leetcode.com/problems/next-greater-element-ii/
+--- prompt
+Read n and an array. For each element, print the first element to its right that is strictly greater, or -1. This is the non-circular version; LeetCode's linked variant is circular.
+--- test
+5
+4 5 2 10 8
+~~~
+5 10 10 -1 -1
+--- test hidden decreasing
+3
+3 2 1
+~~~
+-1 -1 -1
+--- hint
+Go right to left with a stack of candidates. Pop everything ≤ the current element (they're hidden behind it), then the top is the answer, then push the current element.
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n;
+    cin >> n;
+    vector<long long> a(n), ans(n);
+    for (auto &x : a) cin >> x;
+    vector<long long> st;                          // decreasing from bottom to top
+    for (int i = n - 1; i >= 0; i--) {
+        while (!st.empty() && st.back() <= a[i]) st.pop_back();
+        ans[i] = st.empty() ? -1 : st.back();
+        st.push_back(a[i]);
+    }
+    for (int i = 0; i < n; i++) cout << (i ? " " : "") << ans[i];
+    cout << "\n";
+    return 0;
+}
+--- walk
+**A monotonic stack.** An element smaller than a[i], and to its right, can never be anyone's "next greater" for elements left of i, because a[i] blocks it. Each element is pushed and popped at most once: O(n).
+
+=== problem p-largest-rectangle
+title: Largest rectangle in a histogram
+level: hard
+tags: stack, monotonic stack
+link: LeetCode 84 Largest Rectangle in Histogram | https://leetcode.com/problems/largest-rectangle-in-histogram/
+--- prompt
+Read n bar heights (each of width 1). Print the area of the largest rectangle that fits inside the histogram.
+--- test
+6
+2 1 5 6 2 3
+~~~
+10
+--- test
+2
+2 4
+~~~
+4
+--- test hidden equal
+4
+3 3 3 3
+~~~
+12
+--- hint
+For each bar, the widest rectangle of its height extends to the nearest shorter bar on each side. One monotonic stack pass finds both: when a bar is popped, the current index is its right boundary and the new top is its left boundary.
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n;
+    cin >> n;
+    vector<long long> h(n);
+    for (auto &x : h) cin >> x;
+    vector<int> st;                       // indexes, heights increasing
+    long long best = 0;
+    for (int i = 0; i <= n; i++) {
+        long long cur = i == n ? 0 : h[i];          // a 0-height bar at the end flushes the stack
+        while (!st.empty() && h[st.back()] >= cur) {
+            long long height = h[st.back()];
+            st.pop_back();
+            int left = st.empty() ? -1 : st.back();  // nearest shorter bar on the left
+            best = max(best, height * (i - left - 1));
+        }
+        st.push_back(i);
+    }
+    cout << best << "\n";
+    return 0;
+}
+--- walk
+**When a bar is popped, its rectangle is known.** Bar i is shorter, so the rectangle can't extend right past it; the new stack top is shorter, so it can't extend left past that. Everything in between is at least as tall.
+
+=== problem p-longest-unique-substring
+title: Longest substring without repeats
+level: medium
+tags: sliding window
+link: LeetCode 3 Longest Substring Without Repeating Characters | https://leetcode.com/problems/longest-substring-without-repeating-characters/
+--- prompt
+Each line has a string (printable ASCII, no spaces). Print the length of the longest substring with no repeated character.
+--- test
+abcabcbb
+bbbbb
+pwwkew
+~~~
+3
+1
+3
+--- test hidden
+abba
+~~~
+2
+--- hint
+Keep a window [l, r]. Remember the last index of every character; when s[r] was seen inside the window, move l just past that position.
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    string s;
+    while (cin >> s) {
+        vector<int> last(256, -1);
+        int l = 0, best = 0;
+        for (int r = 0; r < (int)s.size(); r++) {
+            unsigned char c = s[r];
+            if (last[c] >= l) l = last[c] + 1;      // repeat inside the window: jump past it
+            last[c] = r;
+            best = max(best, r - l + 1);
+        }
+        cout << best << "\n";
+    }
+    return 0;
+}
+--- walk
+**The window only moves forward.** `l` never moves left (the `>= l` check makes sure of it, which is what "abba" tests), so the whole scan is O(n).
+
+=== problem p-min-window
+title: Minimum window containing all characters
+level: hard
+tags: sliding window
+link: LeetCode 76 Minimum Window Substring | https://leetcode.com/problems/minimum-window-substring/
+--- prompt
+Read strings s and t. Print the shortest substring of s that contains every character of t (with multiplicity), or `-` if none. If several shortest windows exist, print the leftmost.
+--- test
+ADOBECODEBANC ABC
+~~~
+BANC
+--- test
+a aa
+~~~
+-
+--- test hidden
+aa aa
+~~~
+aa
+--- hint
+Expand r until the window covers t (track how many characters are still missing), then shrink l while it still covers t, recording the best.
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    string s, t;
+    cin >> s >> t;
+    vector<int> need(256, 0);
+    for (unsigned char c : t) need[c]++;
+    int missing = t.size(), bestL = 0, bestLen = INT_MAX, l = 0;
+    for (int r = 0; r < (int)s.size(); r++) {
+        if (need[(unsigned char)s[r]]-- > 0) missing--;   // s[r] was still needed
+        while (missing == 0) {                          // window covers t: try to shrink
+            if (r - l + 1 < bestLen) { bestLen = r - l + 1; bestL = l; }
+            if (++need[(unsigned char)s[l]] > 0) missing++;   // removing s[l] breaks coverage
+            l++;
+        }
+    }
+    cout << (bestLen == INT_MAX ? "-" : s.substr(bestL, bestLen)) << "\n";
+    return 0;
+}
+--- walk
+**`need` can go negative.** A negative count means the window has extra copies of that character. Only when a count rises back above 0 does removing a character cost coverage.
+
+=== problem p-min-stack
+title: Min stack
+level: medium
+tags: stack, design
+link: LeetCode 155 Min Stack | https://leetcode.com/problems/min-stack/
+--- prompt
+Commands: `push X`, `pop`, `top`, `getMin`. Every operation must be O(1). Print the results of `top` and `getMin`.
+--- test
+push -2
+push 0
+push -3
+getMin
+pop
+top
+getMin
+~~~
+-3
+0
+-2
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    stack<pair<long long, long long>> st;      // (value, minimum of the stack up to here)
+    string cmd;
+    while (cin >> cmd) {
+        if (cmd == "push") {
+            long long x; cin >> x;
+            long long m = st.empty() ? x : min(x, st.top().second);
+            st.push({x, m});
+        } else if (cmd == "pop") st.pop();
+        else if (cmd == "top") cout << st.top().first << "\n";
+        else if (cmd == "getMin") cout << st.top().second << "\n";
+    }
+    return 0;
+}
+--- walk
+**Store the minimum with each element.** The minimum of a stack only changes when you push or pop, so remembering "the minimum at this height" next to each value makes getMin O(1), even after pops.
+
+=== problem p-daily-temperatures
+title: Daily temperatures
+level: medium
+tags: monotonic stack
+link: LeetCode 739 Daily Temperatures | https://leetcode.com/problems/daily-temperatures/
+--- prompt
+Read n temperatures. For each day print how many days until a warmer one, or 0 if none, in O(n).
+--- test
+8
+73 74 75 71 69 72 76 73
+~~~
+1 1 4 2 1 1 0 0
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n;
+    cin >> n;
+    vector<int> t(n), ans(n, 0);
+    for (auto &x : t) cin >> x;
+    stack<int> waiting;                          // indexes still waiting for a warmer day; temps decrease upward
+    for (int i = 0; i < n; i++) {
+        while (!waiting.empty() && t[waiting.top()] < t[i]) {   // today answers them
+            ans[waiting.top()] = i - waiting.top();
+            waiting.pop();
+        }
+        waiting.push(i);
+    }
+    for (int i = 0; i < n; i++) cout << ans[i] << (i + 1 == n ? "\n" : " ");
+    return 0;
+}
+--- walk
+**Monotonic stack.** The stack holds days that haven't found a warmer day yet, coldest on top. A warmer day pops (answers) all colder ones. Each index is pushed and popped once: O(n).
+
+=== problem p-eval-rpn
+title: Evaluate reverse Polish notation
+level: medium
+tags: stack
+link: LeetCode 150 Evaluate Reverse Polish Notation | https://leetcode.com/problems/evaluate-reverse-polish-notation/
+--- prompt
+Each line is a valid RPN expression with integers and `+ - * /` (division truncates toward zero). Print its value.
+--- test
+2 1 + 3 *
+4 13 5 / +
+10 6 9 3 + -11 * / * 17 + 5 +
+~~~
+9
+6
+22
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    string line;
+    while (getline(cin, line)) {
+        istringstream in(line);
+        vector<long long> st;
+        string tok;
+        while (in >> tok) {
+            if (tok.size() == 1 && string("+-*/").find(tok[0]) != string::npos) {
+                long long b = st.back(); st.pop_back();       // the right operand is on top
+                long long a = st.back(); st.pop_back();
+                st.push_back(tok == "+" ? a + b : tok == "-" ? a - b : tok == "*" ? a * b : a / b);
+            } else st.push_back(stoll(tok));                  // "-11" is a number, not an operator
+        }
+        if (!st.empty()) cout << st.back() << "\n";
+    }
+    return 0;
+}
+--- walk
+**Operand order matters.** For `a b -`, b is pushed last, so it's popped first. Popping into b, then a, keeps subtraction and division the right way round.
+
+=== problem p-asteroid-collision
+title: Asteroid collision
+level: medium
+tags: stack, simulation
+link: LeetCode 735 Asteroid Collision | https://leetcode.com/problems/asteroid-collision/
+--- prompt
+Read n asteroids: the absolute value is size, the sign is direction (+ right, − left). When a right-mover meets a left-mover, the smaller explodes (both if equal). Print the survivors, or `none`.
+--- test
+3
+5 10 -5
+~~~
+5 10
+--- test hidden
+4
+10 2 -5 -12
+~~~
+-12
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n;
+    cin >> n;
+    vector<int> st;                              // survivors so far, used as a stack
+    for (int i = 0; i < n; i++) {
+        int a;
+        cin >> a;
+        bool alive = true;
+        while (alive && a < 0 && !st.empty() && st.back() > 0) {   // only right-then-left collide
+            if (st.back() < -a) st.pop_back();                     // the top explodes; keep checking
+            else {
+                if (st.back() == -a) st.pop_back();                // both explode
+                alive = false;                                     // a explodes
+            }
+        }
+        if (alive) st.push_back(a);
+    }
+    if (st.empty()) cout << "none\n";
+    for (size_t i = 0; i < st.size(); i++) cout << st[i] << (i + 1 == st.size() ? "\n" : " ");
+    return 0;
+}
+--- walk
+**Only the newest right-mover can be hit.** A left-moving asteroid meets the right-movers in reverse order of arrival: exactly a stack.
+
+=== problem p-sliding-window-max
+title: Sliding window maximum
+level: hard
+tags: deque, sliding window
+link: LeetCode 239 Sliding Window Maximum | https://leetcode.com/problems/sliding-window-maximum/
+--- prompt
+Read n, the array and k. Print the maximum of every window of k consecutive elements, in O(n).
+--- test
+8
+1 3 -1 -3 5 3 6 7
+3
+~~~
+3 3 5 5 6 7
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n, k;
+    cin >> n;
+    vector<int> a(n);
+    for (auto &x : a) cin >> x;
+    cin >> k;
+    deque<int> dq;                                  // indexes; their values decrease from front to back
+    vector<int> out;
+    for (int i = 0; i < n; i++) {
+        if (!dq.empty() && dq.front() <= i - k) dq.pop_front();          // left the window
+        while (!dq.empty() && a[dq.back()] <= a[i]) dq.pop_back();       // can never be a max again
+        dq.push_back(i);
+        if (i >= k - 1) out.push_back(a[dq.front()]);                    // front = current max
+    }
+    for (size_t i = 0; i < out.size(); i++) cout << out[i] << (i + 1 == out.size() ? "\n" : " ");
+    return 0;
+}
+--- walk
+**Drop elements that can't win.** If a newer element is at least as big, an older smaller one will never be a window maximum again (the newer one outlives it). Removing those keeps the deque decreasing, so the front is always the max.
+
+=== problem p-char-replacement
+title: Longest repeating character replacement
+level: medium
+tags: sliding window
+link: LeetCode 424 Longest Repeating Character Replacement | https://leetcode.com/problems/longest-repeating-character-replacement/
+--- prompt
+Each line has an uppercase string s and k. Print the length of the longest substring that can be made of one repeated letter by changing at most k characters.
+--- test
+ABAB 2
+AABABBA 1
+~~~
+4
+4
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    string s;
+    int k;
+    while (cin >> s >> k) {
+        int cnt[26] = {0}, best = 0, maxf = 0, l = 0;
+        for (int r = 0; r < (int)s.size(); r++) {
+            maxf = max(maxf, ++cnt[s[r] - 'A']);         // most frequent letter in the window
+            while (r - l + 1 - maxf > k) cnt[s[l++] - 'A']--;   // too many changes needed: shrink
+            best = max(best, r - l + 1);
+        }
+        cout << best << "\n";
+    }
+    return 0;
+}
+--- walk
+**Changes needed = window length − most frequent count.** Grow the window to the right; when that exceeds k, move the left end. (maxf is allowed to be stale: it only matters when it grows, which is when the answer can improve.)
+
+=== group Step 11 and 12: Heaps and greedy
+
+=== problem p-kth-largest
+title: K-th largest element
+level: medium
+tags: heap
+link: LeetCode 215 Kth Largest Element in an Array | https://leetcode.com/problems/kth-largest-element-in-an-array/
+--- prompt
+Read n, the array, and k. Print the k-th largest element (counting duplicates), using a min-heap of size k.
+--- test
+6
+3 2 1 5 6 4
+2
+~~~
+5
+--- test
+9
+3 2 3 1 2 4 5 5 6
+4
+~~~
+4
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n, k;
+    cin >> n;
+    vector<int> a(n);
+    for (auto &x : a) cin >> x;
+    cin >> k;
+    priority_queue<int, vector<int>, greater<int>> pq;   // min-heap of the k largest so far
+    for (int x : a) {
+        pq.push(x);
+        if ((int)pq.size() > k) pq.pop();                // drop the smallest
+    }
+    cout << pq.top() << "\n";
+    return 0;
+}
+--- walk
+**The heap keeps the top k.** Its smallest member, on top, is the k-th largest overall. O(n log k).
+
+=== problem p-merge-k-sorted
+title: Merge k sorted lists
+level: hard
+tags: heap
+link: LeetCode 23 Merge k Sorted Lists | https://leetcode.com/problems/merge-k-sorted-lists/
+--- prompt
+Read k, then k sorted lists (each a length followed by values). Print all values merged in sorted order, or `empty`, in O(N log k) for N values in total.
+--- test
+3
+3 1 4 5
+3 1 3 4
+2 2 6
+~~~
+1 1 2 3 4 4 5 6
+--- test hidden empty lists
+2
+0
+0
+~~~
+empty
+--- hint
+Put the first element of each list in a min-heap as (value, list, index). Pop the smallest, print it, and push the next element from the same list.
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int k;
+    cin >> k;
+    vector<vector<int>> lists(k);
+    for (auto &l : lists) { int n; cin >> n; l.resize(n); for (auto &x : l) cin >> x; }
+    using T = tuple<int, int, int>;                         // value, list, index
+    priority_queue<T, vector<T>, greater<T>> pq;
+    for (int i = 0; i < k; i++) if (!lists[i].empty()) pq.push({lists[i][0], i, 0});
+    bool first = true;
+    while (!pq.empty()) {
+        auto [v, li, idx] = pq.top();
+        pq.pop();
+        cout << (first ? "" : " ") << v;
+        first = false;
+        if (idx + 1 < (int)lists[li].size()) pq.push({lists[li][idx + 1], li, idx + 1});
+    }
+    cout << (first ? "empty\n" : "\n");
+    return 0;
+}
+--- walk
+**The heap only holds k candidates.** At any time it has at most one element per list, the smallest not yet printed. Each of the N values goes in and out once at O(log k).
+
+=== problem p-jump-game
+title: Jump game
+level: medium
+tags: greedy
+link: LeetCode 55 Jump Game | https://leetcode.com/problems/jump-game/
+--- prompt
+Read n and an array where a[i] is the maximum jump length from index i. Print `true` if the last index can be reached from index 0.
+--- test
+5
+2 3 1 1 4
+~~~
+true
+--- test
+5
+3 2 1 0 4
+~~~
+false
+--- test hidden single
+1
+0
+~~~
+true
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n;
+    cin >> n;
+    vector<int> a(n);
+    for (auto &x : a) cin >> x;
+    long long reach = 0;                          // furthest index reachable so far
+    for (int i = 0; i < n && i <= reach; i++) reach = max(reach, (long long)i + a[i]);
+    cout << (reach >= n - 1 ? "true" : "false") << "\n";
+    return 0;
+}
+--- walk
+**Greedy: track the furthest reach.** Any index up to `reach` is reachable. If the scan gets stuck behind `reach` (like at the 0 in the second example), the end can't be reached.
+
+=== problem p-meeting-rooms
+title: Maximum meetings in one room
+level: medium
+tags: greedy
+link: LeetCode 435 Non-overlapping Intervals | https://leetcode.com/problems/non-overlapping-intervals/
+--- prompt
+Read n meetings `start end`. A room holds one meeting at a time; a meeting may start exactly when the previous ends. Print the maximum number of meetings that fit. (LeetCode 435 asks for the number to **remove**, which is n minus this.)
+--- test
+6
+1 2
+3 4
+0 6
+5 7
+8 9
+5 9
+~~~
+4
+--- test hidden touching
+3
+1 2
+2 3
+3 4
+~~~
+3
+--- hint
+Sort by end time and always take the meeting that ends earliest among those that start after the last chosen one ends.
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n;
+    cin >> n;
+    vector<pair<long long, long long>> m(n);          // stored as (end, start) to sort by end
+    for (auto &[e, s] : m) cin >> s >> e;
+    sort(m.begin(), m.end());
+    long long lastEnd = LLONG_MIN;
+    int count = 0;
+    for (auto [e, s] : m)
+        if (s >= lastEnd) { count++; lastEnd = e; }   // fits after the last chosen meeting
+    cout << count << "\n";
+    return 0;
+}
+--- walk
+**Why earliest end is safe.** Swapping any optimal schedule's first meeting for the one that ends earliest can't cause a clash, and leaves at least as much time for the rest. Repeating the argument proves the greedy choice optimal.
+
+=== problem p-top-k-frequent
+title: Top K frequent elements
+level: medium
+tags: heap, hashing
+link: LeetCode 347 Top K Frequent Elements | https://leetcode.com/problems/top-k-frequent-elements/
+--- prompt
+Read n, the array and k. Print the k most frequent values, most frequent first (ties: smaller value first), using a hash map and a min-heap of size k.
+--- test
+6
+1 1 1 2 2 3
+2
+~~~
+1 2
+--- test hidden
+7
+4 4 5 5 6 6 6
+2
+~~~
+6 4
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n, k;
+    cin >> n;
+    unordered_map<int, int> freq;
+    for (int i = 0; i < n; i++) { int x; cin >> x; freq[x]++; }
+    cin >> k;
+    // "Better" = higher count, then smaller value. The heap's top is the WORST of the kept ones.
+    auto worse = [](pair<int, int> a, pair<int, int> b) {          // (count, value)
+        return a.first != b.first ? a.first > b.first : a.second < b.second;
+    };
+    priority_queue<pair<int, int>, vector<pair<int, int>>, decltype(worse)> pq(worse);
+    for (auto [v, c] : freq) {
+        pq.push({c, v});
+        if ((int)pq.size() > k) pq.pop();                          // drop the worst
+    }
+    vector<int> out;
+    while (!pq.empty()) { out.push_back(pq.top().second); pq.pop(); }
+    reverse(out.begin(), out.end());                               // best first
+    for (size_t i = 0; i < out.size(); i++) cout << out[i] << (i + 1 == out.size() ? "\n" : " ");
+    return 0;
+}
+--- walk
+**The comparator decides which end is the top.** priority_queue puts the "largest" element (by the comparator) on top. Defining "larger" as "worse" keeps the weakest candidate on top, ready to be dropped: O(n log k).
+
+=== problem p-assign-cookies
+title: Assign cookies
+level: easy
+tags: greedy, sorting
+link: LeetCode 455 Assign Cookies | https://leetcode.com/problems/assign-cookies/
+--- prompt
+The first line has children's greed factors, the second the cookie sizes. A child is content with a cookie at least as big as its greed. Each child gets at most one cookie. Print the most content children.
+--- test
+1 2 3
+1 1
+~~~
+1
+--- test hidden
+1 2
+1 2 3
+~~~
+2
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+vector<int> readLine() {
+    string line; getline(cin, line);
+    istringstream in(line); vector<int> v; int x;
+    while (in >> x) v.push_back(x);
+    return v;
+}
+
+int main() {
+    vector<int> g = readLine(), s = readLine();
+    sort(g.begin(), g.end());
+    sort(s.begin(), s.end());
+    size_t child = 0;
+    for (size_t c = 0; c < s.size() && child < g.size(); c++)
+        if (s[c] >= g[child]) child++;       // smallest cookie that satisfies the least greedy child
+    cout << child << "\n";
+    return 0;
+}
+--- walk
+**Don't waste big cookies.** Serving the least greedy child with the smallest cookie that works leaves the bigger cookies for greedier children. An exchange argument shows no other assignment does better.
+
+=== problem p-insert-interval
+title: Insert interval
+level: medium
+tags: intervals
+link: LeetCode 57 Insert Interval | https://leetcode.com/problems/insert-interval/
+--- prompt
+Read n sorted, non-overlapping intervals `a b`, then a new interval. Insert it, merging overlaps, and print the result as `a b` per line.
+--- test
+2
+1 3
+6 9
+2 5
+~~~
+1 5
+6 9
+--- test hidden
+5
+1 2
+3 5
+6 7
+8 10
+12 16
+4 8
+~~~
+1 2
+3 10
+12 16
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n;
+    cin >> n;
+    vector<pair<int, int>> v(n), out;
+    for (auto &[a, b] : v) cin >> a >> b;
+    int s, e;
+    cin >> s >> e;
+    int i = 0;
+    while (i < n && v[i].second < s) out.push_back(v[i++]);          // entirely before the new one
+    while (i < n && v[i].first <= e) {                               // overlapping: absorb
+        s = min(s, v[i].first);
+        e = max(e, v[i].second);
+        i++;
+    }
+    out.push_back({s, e});
+    while (i < n) out.push_back(v[i++]);                             // entirely after
+    for (auto [a, b] : out) cout << a << " " << b << "\n";
+    return 0;
+}
+--- walk
+**Three phases.** Intervals ending before the new one starts are copied; those overlapping it are merged into it; the rest are copied. One pass, O(n).
+
+=== problem p-non-overlapping
+title: Non-overlapping intervals
+level: medium
+tags: greedy, intervals
+link: LeetCode 435 Non-overlapping Intervals | https://leetcode.com/problems/non-overlapping-intervals/
+--- prompt
+Read n intervals. Print the fewest intervals to remove so the rest don't overlap (touching at an endpoint is fine).
+--- test
+4
+1 2
+2 3
+3 4
+1 3
+~~~
+1
+--- test hidden
+3
+1 2
+1 2
+1 2
+~~~
+2
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n;
+    cin >> n;
+    vector<pair<int, int>> v(n);
+    for (auto &[a, b] : v) cin >> a >> b;
+    sort(v.begin(), v.end(), [](auto &x, auto &y) { return x.second < y.second; });   // by end
+    int kept = 0, end = INT_MIN;
+    for (auto [a, b] : v)
+        if (a >= end) { kept++; end = b; }       // activity selection: keep what ends earliest
+    cout << n - kept << "\n";
+    return 0;
+}
+--- walk
+**Remove the fewest = keep the most.** Keeping the maximum number of non-overlapping intervals is activity selection, solved greedily by earliest end time.
+
+=== group Step 13 and 14: Trees and BSTs
+
+=== problem p-tree-level-order
+title: Level order traversal
+level: medium
+tags: binary tree, BFS
+link: LeetCode 102 Binary Tree Level Order Traversal | https://leetcode.com/problems/binary-tree-level-order-traversal/
+--- prompt
+A binary tree is given in level order with `null` for missing children (as on LeetCode: missing nodes don't list children). Input: the count of tokens, then the tokens. Print each level on its own line.
+--- test
+7
+3 9 20 null null 15 7
+~~~
+3
+9 20
+15 7
+--- test hidden empty
+1
+null
+~~~
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+struct Node { int val; Node *left = nullptr, *right = nullptr; Node(int v) : val(v) {} };
+
+int main() {
+    int n;
+    cin >> n;
+    vector<string> tok(n);
+    for (auto &t : tok) cin >> t;
+    vector<unique_ptr<Node>> pool;                      // owns every node
+    auto make = [&](const string &t) -> Node * {
+        if (t == "null") return nullptr;
+        pool.push_back(make_unique<Node>(stoi(t)));
+        return pool.back().get();
+    };
+    Node *root = n ? make(tok[0]) : nullptr;
+    queue<Node *> q;
+    if (root) q.push(root);
+    for (int i = 1; !q.empty() && i < n; ) {            // build: two tokens per node
+        Node *cur = q.front(); q.pop();
+        if (i < n) { cur->left = make(tok[i++]); if (cur->left) q.push(cur->left); }
+        if (i < n) { cur->right = make(tok[i++]); if (cur->right) q.push(cur->right); }
+    }
+    queue<Node *> bfs;
+    if (root) bfs.push(root);
+    while (!bfs.empty()) {
+        int width = bfs.size();                         // everything in the queue is one level
+        for (int j = 0; j < width; j++) {
+            Node *cur = bfs.front(); bfs.pop();
+            cout << (j ? " " : "") << cur->val;
+            if (cur->left) bfs.push(cur->left);
+            if (cur->right) bfs.push(cur->right);
+        }
+        cout << "\n";
+    }
+    return 0;
+}
+--- walk
+**Levels from queue size.** At the start of each round, the queue holds exactly one level. Processing exactly that many nodes, while pushing their children, separates the levels.
+
+=== problem p-validate-bst
+title: Validate a BST
+level: medium
+tags: BST
+link: LeetCode 98 Validate Binary Search Tree | https://leetcode.com/problems/validate-binary-search-tree/
+--- prompt
+A binary tree is given in LeetCode-style level order (count of tokens, then tokens, `null` for missing). Print `true` if it's a valid BST: every node's left subtree has only smaller values and its right subtree only larger values (no duplicates).
+--- test
+3
+2 1 3
+~~~
+true
+--- test
+7
+5 1 4 null null 3 6
+~~~
+false
+--- test hidden grandchild trap
+7
+5 4 6 null null 3 7
+~~~
+false
+--- hint
+Checking each node against its children isn't enough: the 3 in the last test is less than 5 but sits in 5's right subtree. Pass down the allowed range (low, high) instead.
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+struct Node { long long val; Node *left = nullptr, *right = nullptr; Node(long long v) : val(v) {} };
+
+bool valid(Node *t, long long lo, long long hi) {      // every value must be in (lo, hi)
+    if (!t) return true;
+    if (t->val <= lo || t->val >= hi) return false;
+    return valid(t->left, lo, t->val) && valid(t->right, t->val, hi);
+}
+
+int main() {
+    int n;
+    cin >> n;
+    vector<string> tok(n);
+    for (auto &t : tok) cin >> t;
+    vector<unique_ptr<Node>> pool;
+    auto make = [&](const string &t) -> Node * {
+        if (t == "null") return nullptr;
+        pool.push_back(make_unique<Node>(stoll(t)));
+        return pool.back().get();
+    };
+    Node *root = n ? make(tok[0]) : nullptr;
+    queue<Node *> q;
+    if (root) q.push(root);
+    for (int i = 1; !q.empty() && i < n; ) {
+        Node *cur = q.front(); q.pop();
+        if (i < n) { cur->left = make(tok[i++]); if (cur->left) q.push(cur->left); }
+        if (i < n) { cur->right = make(tok[i++]); if (cur->right) q.push(cur->right); }
+    }
+    cout << (valid(root, LLONG_MIN, LLONG_MAX) ? "true" : "false") << "\n";
+    return 0;
+}
+--- walk
+**Ranges, not parents.** Going left tightens the upper bound; going right tightens the lower bound. A node must satisfy every ancestor's constraint, not just its parent's.
+
+=== problem p-kth-smallest-bst
+title: K-th smallest in a BST
+level: medium
+tags: BST
+link: LeetCode 230 Kth Smallest Element in a BST | https://leetcode.com/problems/kth-smallest-element-in-a-bst/
+--- prompt
+Insert n distinct values into a BST in the given order, then answer q queries k (1 ≤ k ≤ n) with the k-th smallest value. Use an iterative inorder traversal that stops after k nodes.
+--- test
+6
+5 3 6 2 4 1
+3
+1
+3
+6
+~~~
+1
+3
+6
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+struct Node { int val; Node *l = nullptr, *r = nullptr; Node(int v) : val(v) {} };
+
+Node *ins(Node *t, int v) {
+    if (!t) return new Node(v);
+    if (v < t->val) t->l = ins(t->l, v); else t->r = ins(t->r, v);
+    return t;
+}
+void destroy(Node *t) { if (t) { destroy(t->l); destroy(t->r); delete t; } }
+
+int kth(Node *root, int k) {
+    stack<Node *> st;
+    Node *cur = root;
+    while (cur || !st.empty()) {
+        while (cur) { st.push(cur); cur = cur->l; }   // go as far left as possible
+        cur = st.top(); st.pop();
+        if (--k == 0) return cur->val;                 // the k-th visited in sorted order
+        cur = cur->r;
+    }
+    return -1;
+}
+
+int main() {
+    int n, q;
+    cin >> n;
+    Node *root = nullptr;
+    for (int i = 0; i < n; i++) { int v; cin >> v; root = ins(root, v); }
+    cin >> q;
+    while (q--) { int k; cin >> k; cout << kth(root, k) << "\n"; }
+    destroy(root);
+    return 0;
+}
+--- walk
+**Inorder of a BST is sorted.** So the k-th node visited is the k-th smallest. The explicit stack lets the traversal stop early, after O(h + k) steps.
+
+=== problem p-max-depth
+title: Maximum depth and diameter
+level: easy
+tags: binary tree, recursion
+link: LeetCode 104 Maximum Depth of Binary Tree | https://leetcode.com/problems/maximum-depth-of-binary-tree/
+link: LeetCode 543 Diameter of Binary Tree | https://leetcode.com/problems/diameter-of-binary-tree/
+--- prompt
+A binary tree is given as the count of tokens, then the tokens in level order with `null` for missing children. Print the maximum depth (number of nodes on the longest root-to-leaf path) and the diameter (edges on the longest path between any two nodes).
+--- test
+7
+3 9 20 null null 15 7
+~~~
+3 3
+--- test hidden
+5
+1 2 3 4 5
+~~~
+3 3
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+struct Node { int val; Node *left = nullptr, *right = nullptr; Node(int v) : val(v) {} };
+vector<unique_ptr<Node>> pool;                         // owns every node
+
+Node* build(const vector<string>& t) {                 // LeetCode level-order format
+    if (t.empty() || t[0] == "null") return nullptr;
+    pool.push_back(make_unique<Node>(stoi(t[0])));
+    Node* root = pool.back().get();
+    queue<Node*> q; q.push(root);
+    for (size_t i = 1; i < t.size(); ) {
+        Node* cur = q.front(); q.pop();
+        for (Node** child : {&cur->left, &cur->right}) {
+            if (i < t.size() && t[i] != "null") { pool.push_back(make_unique<Node>(stoi(t[i]))); *child = pool.back().get(); q.push(*child); }
+            i++;
+        }
+    }
+    return root;
+}
+
+int diameter = 0;
+int depth(Node* t) {                                   // depth in nodes
+    if (!t) return 0;
+    int l = depth(t->left), r = depth(t->right);
+    diameter = max(diameter, l + r);                   // longest path bending at t, in edges
+    return 1 + max(l, r);
+}
+
+int main() {
+    int n; cin >> n;
+    vector<string> t(n);
+    for (auto &s : t) cin >> s;
+    Node* root = build(t);
+    int d = depth(root);
+    cout << d << " " << diameter << "\n";
+    return 0;
+}
+--- walk
+**Two answers, one traversal.** The depth function already knows each node's left and right depths; their sum is the longest path that bends at that node. Recording the best one along the way gives the diameter in O(n).
+
+=== problem p-right-view
+title: Binary tree right side view
+level: medium
+tags: binary tree, BFS
+link: LeetCode 199 Binary Tree Right Side View | https://leetcode.com/problems/binary-tree-right-side-view/
+--- prompt
+Same tree input format. Print the values visible from the right side, top to bottom (the last node of each level).
+--- test
+7
+1 2 3 null 5 null 4
+~~~
+1 3 4
+--- test hidden
+4
+1 2 null 3
+~~~
+1 2 3
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+struct Node { int val; Node *left = nullptr, *right = nullptr; Node(int v) : val(v) {} };
+vector<unique_ptr<Node>> pool;
+
+Node* build(const vector<string>& t) {
+    if (t.empty() || t[0] == "null") return nullptr;
+    pool.push_back(make_unique<Node>(stoi(t[0])));
+    Node* root = pool.back().get();
+    queue<Node*> q; q.push(root);
+    for (size_t i = 1; i < t.size(); ) {
+        Node* cur = q.front(); q.pop();
+        for (Node** child : {&cur->left, &cur->right}) {
+            if (i < t.size() && t[i] != "null") { pool.push_back(make_unique<Node>(stoi(t[i]))); *child = pool.back().get(); q.push(*child); }
+            i++;
+        }
+    }
+    return root;
+}
+
+int main() {
+    int n; cin >> n;
+    vector<string> t(n);
+    for (auto &s : t) cin >> s;
+    Node* root = build(t);
+    vector<int> view;
+    queue<Node*> q;
+    if (root) q.push(root);
+    while (!q.empty()) {
+        int sz = q.size();                       // exactly the nodes of the current level
+        for (int i = 0; i < sz; i++) {
+            Node* cur = q.front(); q.pop();
+            if (i == sz - 1) view.push_back(cur->val);   // last in the level = visible from the right
+            if (cur->left) q.push(cur->left);
+            if (cur->right) q.push(cur->right);
+        }
+    }
+    for (size_t i = 0; i < view.size(); i++) cout << view[i] << (i + 1 == view.size() ? "\n" : " ");
+    return 0;
+}
+--- walk
+**Level-by-level BFS.** Recording the queue size before processing a level separates the levels; the last node of each is the one you'd see from the right.
+
+=== problem p-lca
+title: Lowest common ancestor
+level: medium
+tags: binary tree, recursion
+link: LeetCode 236 Lowest Common Ancestor of a Binary Tree | https://leetcode.com/problems/lowest-common-ancestor-of-a-binary-tree/
+--- prompt
+Same tree input format (values are distinct), followed by two values p and q that are in the tree. Print their lowest common ancestor's value.
+--- test
+11
+3 5 1 6 2 0 8 null null 7 4
+5 1
+~~~
+3
+--- test hidden
+11
+3 5 1 6 2 0 8 null null 7 4
+5 4
+~~~
+5
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+struct Node { int val; Node *left = nullptr, *right = nullptr; Node(int v) : val(v) {} };
+vector<unique_ptr<Node>> pool;
+
+Node* build(const vector<string>& t) {
+    if (t.empty() || t[0] == "null") return nullptr;
+    pool.push_back(make_unique<Node>(stoi(t[0])));
+    Node* root = pool.back().get();
+    queue<Node*> q; q.push(root);
+    for (size_t i = 1; i < t.size(); ) {
+        Node* cur = q.front(); q.pop();
+        for (Node** child : {&cur->left, &cur->right}) {
+            if (i < t.size() && t[i] != "null") { pool.push_back(make_unique<Node>(stoi(t[i]))); *child = pool.back().get(); q.push(*child); }
+            i++;
+        }
+    }
+    return root;
+}
+
+// Returns p or q if found in this subtree, their LCA if both are, or nullptr.
+Node* lca(Node* t, int p, int q) {
+    if (!t || t->val == p || t->val == q) return t;
+    Node* l = lca(t->left, p, q);
+    Node* r = lca(t->right, p, q);
+    if (l && r) return t;                  // one on each side: t is where they meet
+    return l ? l : r;                      // both on one side (or neither)
+}
+
+int main() {
+    int n; cin >> n;
+    vector<string> t(n);
+    for (auto &s : t) cin >> s;
+    int p, q; cin >> p >> q;
+    cout << lca(build(t), p, q)->val << "\n";
+    return 0;
+}
+--- walk
+**Report upward.** Each call reports whether it found p or q below it. The first node that gets a report from both sides is the lowest common ancestor. If p is an ancestor of q, the search stops at p, which is also the right answer.
+
+=== problem p-max-path-sum
+title: Binary tree maximum path sum
+level: hard
+tags: binary tree, DP on trees
+link: LeetCode 124 Binary Tree Maximum Path Sum | https://leetcode.com/problems/binary-tree-maximum-path-sum/
+--- prompt
+Same tree input format (values may be negative). A path is any sequence of connected nodes with no repeats; it doesn't have to pass through the root. Print the largest path sum.
+--- test
+7
+-10 9 20 null null 15 7
+~~~
+42
+--- test hidden
+1
+-3
+~~~
+-3
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+struct Node { int val; Node *left = nullptr, *right = nullptr; Node(int v) : val(v) {} };
+vector<unique_ptr<Node>> pool;
+
+Node* build(const vector<string>& t) {
+    if (t.empty() || t[0] == "null") return nullptr;
+    pool.push_back(make_unique<Node>(stoi(t[0])));
+    Node* root = pool.back().get();
+    queue<Node*> q; q.push(root);
+    for (size_t i = 1; i < t.size(); ) {
+        Node* cur = q.front(); q.pop();
+        for (Node** child : {&cur->left, &cur->right}) {
+            if (i < t.size() && t[i] != "null") { pool.push_back(make_unique<Node>(stoi(t[i]))); *child = pool.back().get(); q.push(*child); }
+            i++;
+        }
+    }
+    return root;
+}
+
+long long best = LLONG_MIN;
+// Best sum of a path that starts at t and goes down one side.
+long long down(Node* t) {
+    if (!t) return 0;
+    long long l = max(0LL, down(t->left));     // a negative branch is better left out
+    long long r = max(0LL, down(t->right));
+    best = max(best, t->val + l + r);          // a path that bends at t uses both sides
+    return t->val + max(l, r);                 // a path continuing to the parent can use only one
+}
+
+int main() {
+    int n; cin >> n;
+    vector<string> t(n);
+    for (auto &s : t) cin >> s;
+    down(build(t));
+    cout << best << "\n";
+    return 0;
+}
+--- walk
+**Two different quantities.** What a node returns to its parent must be a single downward chain (a path can't fork). What it records as a candidate answer may use both children. Mixing those up is the classic bug in this problem.
+
+=== problem p-zigzag
+title: Zigzag level order
+level: medium
+tags: binary tree, BFS
+link: LeetCode 103 Binary Tree Zigzag Level Order Traversal | https://leetcode.com/problems/binary-tree-zigzag-level-order-traversal/
+--- prompt
+Same tree input format. Print the levels, alternating left-to-right and right-to-left, one level per line.
+--- test
+7
+3 9 20 null null 15 7
+~~~
+3
+20 9
+15 7
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+struct Node { int val; Node *left = nullptr, *right = nullptr; Node(int v) : val(v) {} };
+vector<unique_ptr<Node>> pool;
+
+Node* build(const vector<string>& t) {
+    if (t.empty() || t[0] == "null") return nullptr;
+    pool.push_back(make_unique<Node>(stoi(t[0])));
+    Node* root = pool.back().get();
+    queue<Node*> q; q.push(root);
+    for (size_t i = 1; i < t.size(); ) {
+        Node* cur = q.front(); q.pop();
+        for (Node** child : {&cur->left, &cur->right}) {
+            if (i < t.size() && t[i] != "null") { pool.push_back(make_unique<Node>(stoi(t[i]))); *child = pool.back().get(); q.push(*child); }
+            i++;
+        }
+    }
+    return root;
+}
+
+int main() {
+    int n; cin >> n;
+    vector<string> t(n);
+    for (auto &s : t) cin >> s;
+    Node* root = build(t);
+    queue<Node*> q;
+    if (root) q.push(root);
+    bool leftToRight = true;
+    while (!q.empty()) {
+        int sz = q.size();
+        vector<int> level(sz);
+        for (int i = 0; i < sz; i++) {
+            Node* cur = q.front(); q.pop();
+            level[leftToRight ? i : sz - 1 - i] = cur->val;   // fill from the other end on odd levels
+            if (cur->left) q.push(cur->left);
+            if (cur->right) q.push(cur->right);
+        }
+        for (int i = 0; i < sz; i++) cout << level[i] << (i + 1 == sz ? "\n" : " ");
+        leftToRight = !leftToRight;
+    }
+    return 0;
+}
+--- walk
+**Same BFS, different write position.** The queue still visits each level left to right; only where each value is written in the level's array alternates.
+
+=== group Step 15: Graphs
+
+=== problem p-number-of-islands
+title: Number of islands
+level: medium
+tags: graph, BFS, DFS
+link: LeetCode 200 Number of Islands | https://leetcode.com/problems/number-of-islands/
+--- prompt
+Read r and c, then r rows of `1` (land) and `0` (water) as strings. Islands are groups of land connected up, down, left or right. Print how many islands there are, then the size of the largest (0 if none).
+--- test
+4 5
+11000
+11000
+00100
+00011
+~~~
+3
+4
+--- test hidden no land
+1 3
+000
+~~~
+0
+0
+--- hint
+For each unvisited land cell, start a BFS or DFS that marks its whole island. Count the starts. An explicit queue avoids deep recursion on big grids.
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int r, c;
+    cin >> r >> c;
+    vector<string> g(r);
+    for (auto &row : g) cin >> row;
+    int islands = 0, biggest = 0;
+    int dr[] = {1, -1, 0, 0}, dc[] = {0, 0, 1, -1};
+    for (int i = 0; i < r; i++)
+        for (int j = 0; j < c; j++) {
+            if (g[i][j] != '1') continue;
+            islands++;
+            int size = 0;
+            queue<pair<int, int>> q;
+            q.push({i, j});
+            g[i][j] = '0';                                  // sink it: marks visited
+            while (!q.empty()) {
+                auto [x, y] = q.front(); q.pop();
+                size++;
+                for (int d = 0; d < 4; d++) {
+                    int nx = x + dr[d], ny = y + dc[d];
+                    if (nx >= 0 && nx < r && ny >= 0 && ny < c && g[nx][ny] == '1') {
+                        g[nx][ny] = '0';
+                        q.push({nx, ny});
+                    }
+                }
+            }
+            biggest = max(biggest, size);
+        }
+    cout << islands << "\n" << biggest << "\n";
+    return 0;
+}
+--- walk
+**A grid is a graph.** Each cell is a vertex and neighbouring cells share an edge. Counting islands is counting connected components.
+
+=== problem p-rotting-oranges
+title: Rotting oranges (multi-source BFS)
+level: medium
+tags: graph, BFS
+link: LeetCode 994 Rotting Oranges | https://leetcode.com/problems/rotting-oranges/
+--- prompt
+Read r, c and a grid of digits: 0 empty, 1 fresh orange, 2 rotten orange (as r rows of c space-separated numbers). Each minute, fresh oranges next to a rotten one (up, down, left, right) rot. Print the minutes until no fresh orange remains, or -1 if that never happens.
+--- test
+3 3
+2 1 1
+1 1 0
+0 1 1
+~~~
+4
+--- test
+3 3
+2 1 1
+0 1 1
+1 0 1
+~~~
+-1
+--- test hidden nothing fresh
+1 2
+0 2
+~~~
+0
+--- hint
+Put **every** rotten orange in the queue at the start (time 0) and run one BFS. The BFS distance of the last orange reached is the answer.
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int r, c;
+    cin >> r >> c;
+    vector<vector<int>> g(r, vector<int>(c));
+    queue<tuple<int, int, int>> q;                 // row, col, minute
+    int fresh = 0;
+    for (int i = 0; i < r; i++)
+        for (int j = 0; j < c; j++) {
+            cin >> g[i][j];
+            if (g[i][j] == 2) q.push({i, j, 0});    // all sources start together
+            if (g[i][j] == 1) fresh++;
+        }
+    int minutes = 0, dr[] = {1, -1, 0, 0}, dc[] = {0, 0, 1, -1};
+    while (!q.empty()) {
+        auto [x, y, t] = q.front(); q.pop();
+        minutes = max(minutes, t);
+        for (int d = 0; d < 4; d++) {
+            int nx = x + dr[d], ny = y + dc[d];
+            if (nx >= 0 && nx < r && ny >= 0 && ny < c && g[nx][ny] == 1) {
+                g[nx][ny] = 2;
+                fresh--;
+                q.push({nx, ny, t + 1});
+            }
+        }
+    }
+    cout << (fresh ? -1 : minutes) << "\n";
+    return 0;
+}
+--- walk
+**Multi-source BFS.** Starting BFS from all rotten oranges at once simulates them spreading simultaneously. Each orange's BFS distance is the minute it rots.
+
+=== problem p-course-schedule-order
+title: Course schedule order
+level: medium
+tags: graph, topological sort
+link: LeetCode 210 Course Schedule II | https://leetcode.com/problems/course-schedule-ii/
+--- prompt
+Read n courses (0..n−1) and m pairs `a b` meaning course b must be taken before a. Print an order in which all courses can be taken, choosing the smallest available course each time, or `impossible`.
+--- test
+4 4
+1 0
+2 0
+3 1
+3 2
+~~~
+0 1 2 3
+--- test
+2 2
+1 0
+0 1
+~~~
+impossible
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n, m;
+    cin >> n >> m;
+    vector<vector<int>> adj(n);
+    vector<int> indeg(n, 0);
+    for (int i = 0; i < m; i++) { int a, b; cin >> a >> b; adj[b].push_back(a); indeg[a]++; }
+    priority_queue<int, vector<int>, greater<int>> ready;      // smallest available first
+    for (int i = 0; i < n; i++) if (!indeg[i]) ready.push(i);
+    vector<int> order;
+    while (!ready.empty()) {
+        int u = ready.top(); ready.pop();
+        order.push_back(u);
+        for (int v : adj[u]) if (--indeg[v] == 0) ready.push(v);
+    }
+    if ((int)order.size() < n) { cout << "impossible\n"; return 0; }
+    for (int i = 0; i < n; i++) cout << (i ? " " : "") << order[i];
+    cout << "\n";
+    return 0;
+}
+--- walk
+**Kahn's algorithm with a min-heap.** The heap replaces the plain queue so the smallest ready course goes first: O((V + E) log V).
+
+=== problem p-network-delay
+title: Network delay time
+level: medium
+tags: graph, Dijkstra
+link: LeetCode 743 Network Delay Time | https://leetcode.com/problems/network-delay-time/
+--- prompt
+Read n nodes (1..n), m directed edges `u v w` (travel time w ≥ 0) and a source k. A signal starts at k. Print the time until every node has received it, or -1 if some node never does. Use Dijkstra's algorithm with a priority queue.
+--- test
+4 3 2
+2 1 1
+2 3 1
+3 4 1
+~~~
+2
+--- test
+2 1 2
+1 2 1
+~~~
+-1
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n, m, k;
+    cin >> n >> m >> k;
+    vector<vector<pair<int, long long>>> adj(n + 1);
+    for (int i = 0; i < m; i++) { int u, v; long long w; cin >> u >> v >> w; adj[u].push_back({v, w}); }
+    vector<long long> dist(n + 1, LLONG_MAX);
+    priority_queue<pair<long long, int>, vector<pair<long long, int>>, greater<>> pq;
+    dist[k] = 0;
+    pq.push({0, k});
+    while (!pq.empty()) {
+        auto [d, u] = pq.top(); pq.pop();
+        if (d > dist[u]) continue;                    // a stale entry: u was improved later
+        for (auto [v, w] : adj[u])
+            if (d + w < dist[v]) { dist[v] = d + w; pq.push({dist[v], v}); }
+    }
+    long long ans = 0;
+    for (int i = 1; i <= n; i++) {
+        if (dist[i] == LLONG_MAX) { cout << -1 << "\n"; return 0; }
+        ans = max(ans, dist[i]);
+    }
+    cout << ans << "\n";
+    return 0;
+}
+--- walk
+**Lazy deletion.** `priority_queue` can't decrease a key, so we push a new entry when a distance improves and skip stale ones when popped. That keeps it O((V + E) log V).
+
+=== problem p-redundant-connection
+title: Redundant connection (union–find)
+level: medium
+tags: graph, disjoint set
+link: LeetCode 684 Redundant Connection | https://leetcode.com/problems/redundant-connection/
+--- prompt
+A tree with n nodes (1..n) had one extra edge added, so the input has n edges `u v`. Print the edge that, if removed, leaves a tree. If several work, print the one that appears **last** in the input.
+--- test
+3
+1 2
+1 3
+2 3
+~~~
+2 3
+--- test
+5
+1 2
+2 3
+3 4
+1 4
+1 5
+~~~
+1 4
+--- hint
+Disjoint set union: process edges in order; the first edge whose endpoints are already connected closes the cycle, and it's the last cycle edge in the input.
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+vector<int> parent, rnk;
+
+int find(int x) {                                // path compression
+    while (parent[x] != x) { parent[x] = parent[parent[x]]; x = parent[x]; }
+    return x;
+}
+bool unite(int a, int b) {                       // false if already connected
+    a = find(a); b = find(b);
+    if (a == b) return false;
+    if (rnk[a] < rnk[b]) swap(a, b);
+    parent[b] = a;
+    if (rnk[a] == rnk[b]) rnk[a]++;
+    return true;
+}
+
+int main() {
+    int n;
+    cin >> n;
+    parent.resize(n + 1);
+    rnk.assign(n + 1, 0);
+    iota(parent.begin(), parent.end(), 0);
+    int au = 0, av = 0;
+    for (int i = 0; i < n; i++) {
+        int u, v;
+        cin >> u >> v;
+        if (!unite(u, v)) { au = u; av = v; }    // closes a cycle
+    }
+    cout << au << " " << av << "\n";
+    return 0;
+}
+--- walk
+**Why the first failing edge is the answer.** There's exactly one cycle. Every edge before the one that closes it joined two separate components, so the closing edge is the cycle edge that comes last.
+--- walk
+**Union by rank plus path compression** makes each operation almost O(1) (inverse Ackermann).
+
+=== problem p-provinces
+title: Number of provinces
+level: medium
+tags: graphs, union-find
+link: LeetCode 547 Number of Provinces | https://leetcode.com/problems/number-of-provinces/
+--- prompt
+Read n and an n×n 0/1 adjacency matrix of cities. Print the number of connected groups (provinces), using union-find.
+--- test
+3
+1 1 0
+1 1 0
+0 0 1
+~~~
+2
+--- test hidden
+3
+1 0 0
+0 1 0
+0 0 1
+~~~
+3
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+vector<int> parent;
+int find(int x) { return parent[x] == x ? x : parent[x] = find(parent[x]); }   // path compression
+
+int main() {
+    int n;
+    cin >> n;
+    parent.resize(n);
+    iota(parent.begin(), parent.end(), 0);          // everyone starts alone
+    int groups = n;
+    for (int i = 0; i < n; i++)
+        for (int j = 0; j < n; j++) {
+            int x; cin >> x;
+            if (x && i < j) {
+                int a = find(i), b = find(j);
+                if (a != b) { parent[a] = b; groups--; }   // each successful union merges two groups
+            }
+        }
+    cout << groups << "\n";
+    return 0;
+}
+--- walk
+**Count merges.** Start with n groups; every union of two different groups reduces the count by one. No traversal is needed.
+
+=== problem p-bipartite
+title: Is the graph bipartite?
+level: medium
+tags: graphs, BFS colouring
+link: LeetCode 785 Is Graph Bipartite? | https://leetcode.com/problems/is-graph-bipartite/
+--- prompt
+Read `n m` and m undirected edges (vertices 0…n−1). Print `true` if the vertices can be split into two groups with every edge going between the groups.
+--- test
+4 4
+0 1
+1 2
+2 3
+3 0
+~~~
+true
+--- test hidden
+3 3
+0 1
+1 2
+2 0
+~~~
+false
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n, m;
+    cin >> n >> m;
+    vector<vector<int>> adj(n);
+    for (int i = 0; i < m; i++) { int u, v; cin >> u >> v; adj[u].push_back(v); adj[v].push_back(u); }
+    vector<int> color(n, -1);
+    bool ok = true;
+    for (int s = 0; s < n && ok; s++) {
+        if (color[s] != -1) continue;               // every component separately
+        color[s] = 0;
+        queue<int> q; q.push(s);
+        while (!q.empty() && ok) {
+            int u = q.front(); q.pop();
+            for (int v : adj[u]) {
+                if (color[v] == -1) { color[v] = 1 - color[u]; q.push(v); }   // opposite colour
+                else if (color[v] == color[u]) ok = false;                     // same colour on both ends
+            }
+        }
+    }
+    cout << (ok ? "true" : "false") << "\n";
+    return 0;
+}
+--- walk
+**Two-colouring.** Colour the start 0 and each neighbour the opposite colour. The graph is bipartite exactly when this never forces an edge to join two same-coloured vertices, which happens precisely when there's an odd cycle.
+
+=== problem p-cheapest-flights
+title: Cheapest flights within K stops
+level: medium
+tags: graphs, Bellman-Ford
+link: LeetCode 787 Cheapest Flights Within K Stops | https://leetcode.com/problems/cheapest-flights-within-k-stops/
+--- prompt
+Read `n m`, m directed flights `from to price`, then `src dst k`. Print the cheapest price from src to dst using at most k stops (k + 1 flights), or -1.
+--- test
+4 5
+0 1 100
+1 2 100
+2 0 100
+1 3 600
+2 3 200
+0 3 1
+~~~
+700
+--- test hidden
+3 3
+0 1 100
+1 2 100
+0 2 500
+0 2 0
+~~~
+500
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n, m;
+    cin >> n >> m;
+    vector<array<int, 3>> e(m);
+    for (auto &[u, v, w] : e) cin >> u >> v >> w;
+    int src, dst, k;
+    cin >> src >> dst >> k;
+    const long long INF = LLONG_MAX / 4;
+    vector<long long> dist(n, INF);
+    dist[src] = 0;
+    for (int round = 0; round <= k; round++) {      // round r allows r + 1 flights
+        vector<long long> next = dist;              // relax from the PREVIOUS round only
+        for (auto [u, v, w] : e)
+            if (dist[u] < INF && dist[u] + w < next[v]) next[v] = dist[u] + w;
+        dist = next;
+    }
+    cout << (dist[dst] >= INF ? -1 : dist[dst]) << "\n";
+    return 0;
+}
+--- walk
+**Bellman-Ford with a copy.** Each round relaxes every edge once, extending paths by one flight. Relaxing from a copy of the previous round stops a single round from chaining several flights, which would break the stop limit. (Plain Dijkstra ignores the limit.)
+
+=== problem p-min-cost-points
+title: Min cost to connect all points
+level: medium
+tags: graphs, minimum spanning tree
+link: LeetCode 1584 Min Cost to Connect All Points | https://leetcode.com/problems/min-cost-to-connect-all-points/
+--- prompt
+Read n points `x y`. Connecting two points costs their Manhattan distance |x1−x2| + |y1−y2|. Print the minimum total cost to connect all points (Prim's algorithm on the complete graph, O(n²)).
+--- test
+5
+0 0
+2 2
+3 10
+5 2
+7 0
+~~~
+20
+--- test hidden
+1
+0 0
+~~~
+0
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n;
+    cin >> n;
+    vector<long long> x(n), y(n);
+    for (int i = 0; i < n; i++) cin >> x[i] >> y[i];
+    vector<long long> best(n, LLONG_MAX);      // cheapest edge from the tree to each point
+    vector<bool> in(n, false);
+    best[0] = 0;
+    long long total = 0;
+    for (int step = 0; step < n; step++) {
+        int u = -1;
+        for (int i = 0; i < n; i++) if (!in[i] && (u < 0 || best[i] < best[u])) u = i;   // closest outside point
+        in[u] = true;
+        total += best[u];
+        for (int v = 0; v < n; v++)
+            if (!in[v]) best[v] = min(best[v], llabs(x[u] - x[v]) + llabs(y[u] - y[v]));
+    }
+    cout << total << "\n";
+    return 0;
+}
+--- walk
+**Prim without a heap.** On a complete graph there are n² edges anyway, so scanning an array for the closest point (O(n) per step, O(n²) total) beats a heap, which would need O(n² log n).
+
+=== problem p-word-ladder
+title: Word ladder
+level: hard
+tags: graphs, BFS
+link: LeetCode 127 Word Ladder | https://leetcode.com/problems/word-ladder/
+--- prompt
+The first line has beginWord and endWord; the second the word list. Each step changes one letter and must produce a word in the list. Print the number of words in the shortest sequence from beginWord to endWord (including both), or 0.
+--- test
+hit cog
+hot dot dog lot log cog
+~~~
+5
+--- test hidden
+hit cog
+hot dot dog lot log
+~~~
+0
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    string begin, end, line, w;
+    cin >> begin >> end;
+    getline(cin, line);                       // rest of the first line
+    getline(cin, line);
+    istringstream in(line);
+    unordered_set<string> dict;
+    while (in >> w) dict.insert(w);
+    if (!dict.count(end)) { cout << 0 << "\n"; return 0; }
+
+    queue<pair<string, int>> q;
+    q.push({begin, 1});
+    dict.erase(begin);
+    while (!q.empty()) {
+        auto [word, steps] = q.front(); q.pop();
+        if (word == end) { cout << steps << "\n"; return 0; }
+        for (size_t i = 0; i < word.size(); i++) {
+            string next = word;
+            for (char c = 'a'; c <= 'z'; c++) {       // all one-letter changes
+                next[i] = c;
+                if (dict.count(next)) { dict.erase(next); q.push({next, steps + 1}); }   // erase = visited
+            }
+        }
+    }
+    cout << 0 << "\n";
+    return 0;
+}
+--- walk
+**An implicit graph.** Words are vertices and one-letter changes are edges, but we never build the edge list: we generate neighbours on the fly (26 × length candidates) and look them up. BFS gives the fewest steps.
+
+=== group Step 16: Dynamic programming
+
+=== problem p-climbing-stairs
+title: Climbing stairs
+level: easy
+tags: DP
+link: LeetCode 70 Climbing Stairs | https://leetcode.com/problems/climbing-stairs/
+--- prompt
+For each n (1 ≤ n ≤ 90), one per line, print the number of ways to climb n steps taking 1 or 2 steps at a time.
+--- test
+2
+3
+5
+~~~
+2
+3
+8
+--- test hidden large
+90
+~~~
+?
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n;
+    while (cin >> n) {
+        long long a = 1, b = 1;          // ways(0), ways(1)
+        for (int i = 2; i <= n; i++) {
+            long long c = a + b;         // last move was a 1-step or a 2-step
+            a = b;
+            b = c;
+        }
+        cout << b << "\n";
+    }
+    return 0;
+}
+--- walk
+**The recurrence.** To stand on step n, the last move came from n − 1 or n − 2, so ways(n) = ways(n−1) + ways(n−2): the Fibonacci numbers. Keeping only the last two values makes it O(1) memory.
+
+=== problem p-house-robber
+title: House robber
+level: medium
+tags: DP
+link: LeetCode 198 House Robber | https://leetcode.com/problems/house-robber/
+--- prompt
+Read n and the money in each house on a street. You can't take from two adjacent houses. Print the maximum total.
+--- test
+4
+1 2 3 1
+~~~
+4
+--- test
+5
+2 7 9 3 1
+~~~
+12
+--- test hidden
+1
+5
+~~~
+5
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n;
+    cin >> n;
+    long long take = 0, skip = 0;              // best so far if the last house was taken / skipped
+    for (int i = 0; i < n; i++) {
+        long long x;
+        cin >> x;
+        long long nt = skip + x;               // take this one: the previous must be skipped
+        skip = max(skip, take);
+        take = nt;
+    }
+    cout << max(take, skip) << "\n";
+    return 0;
+}
+--- walk
+**Two states per house.** The best total either takes this house (so it skipped the previous one) or skips it (so the previous one may be either). That's the DP idea: define states, write transitions, keep only what's needed.
+
+=== problem p-coin-change
+title: Coin change (fewest coins)
+level: medium
+tags: DP
+link: LeetCode 322 Coin Change | https://leetcode.com/problems/coin-change/
+--- prompt
+Read n coin denominations and an amount (≤ 10^4). Print the fewest coins that make the amount exactly (unlimited coins of each kind), or -1.
+--- test
+3
+1 2 5
+11
+~~~
+3
+--- test
+1
+2
+3
+~~~
+-1
+--- test hidden zero
+1
+1
+0
+~~~
+0
+--- hint
+dp[a] = fewest coins for amount a. dp[0] = 0, and dp[a] = 1 + min over coins c ≤ a of dp[a − c].
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n;
+    cin >> n;
+    vector<int> coins(n);
+    for (auto &c : coins) cin >> c;
+    int amount;
+    cin >> amount;
+    const int INF = INT_MAX / 2;
+    vector<int> dp(amount + 1, INF);
+    dp[0] = 0;
+    for (int a = 1; a <= amount; a++)
+        for (int c : coins)
+            if (c <= a) dp[a] = min(dp[a], dp[a - c] + 1);   // use one coin c last
+    cout << (dp[amount] >= INF ? -1 : dp[amount]) << "\n";
+    return 0;
+}
+--- walk
+**Greedy fails here.** With coins {1, 3, 4} and amount 6, greedy takes 4 + 1 + 1 (3 coins), but 3 + 3 uses 2. DP tries every last coin, so it always finds the best.
+
+=== problem p-lcs
+title: Longest common subsequence
+level: medium
+tags: DP, strings
+link: LeetCode 1143 Longest Common Subsequence | https://leetcode.com/problems/longest-common-subsequence/
+--- prompt
+Read two strings (length ≤ 2000). Print the length of their longest common subsequence, then one such subsequence (when reconstructing, prefer moving up over moving left on ties), or `-` if it's empty.
+--- test
+abcde ace
+~~~
+3
+ace
+--- test
+abc def
+~~~
+0
+-
+--- test hidden
+AGGTAB GXTXAYB
+~~~
+4
+GTAB
+--- hint
+dp[i][j] = LCS of the first i characters of a and the first j of b. If a[i−1] == b[j−1], it's dp[i−1][j−1] + 1; otherwise max(dp[i−1][j], dp[i][j−1]).
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    string a, b;
+    cin >> a >> b;
+    int n = a.size(), m = b.size();
+    vector<vector<int>> dp(n + 1, vector<int>(m + 1, 0));
+    for (int i = 1; i <= n; i++)
+        for (int j = 1; j <= m; j++)
+            dp[i][j] = a[i - 1] == b[j - 1] ? dp[i - 1][j - 1] + 1 : max(dp[i - 1][j], dp[i][j - 1]);
+    // Walk back from the corner to rebuild one LCS
+    string s;
+    for (int i = n, j = m; i > 0 && j > 0; ) {
+        if (a[i - 1] == b[j - 1]) { s += a[i - 1]; i--; j--; }
+        else if (dp[i - 1][j] >= dp[i][j - 1]) i--;
+        else j--;
+    }
+    reverse(s.begin(), s.end());
+    cout << dp[n][m] << "\n" << (s.empty() ? "-" : s) << "\n";
+    return 0;
+}
+--- walk
+**The table holds answers to smaller problems.** Each cell needs only its three neighbours above and to the left, so filling row by row is O(n·m).
+--- walk
+**Reconstruction follows the choices back.** A diagonal step means the characters matched and are part of the LCS.
+
+=== problem p-knapsack
+title: 0/1 knapsack
+level: medium
+tags: DP
+link: LeetCode 416 Partition Equal Subset Sum (a knapsack variant) | https://leetcode.com/problems/partition-equal-subset-sum/
+--- prompt
+Read n items (`weight value`) and a capacity W (≤ 10^4). Each item can be taken at most once. Print the maximum total value that fits.
+--- test
+3
+1 1
+3 4
+4 5
+7
+~~~
+9
+--- test
+3
+5 10
+4 40
+6 30
+10
+~~~
+70
+--- test hidden nothing fits
+1
+5 100
+4
+~~~
+0
+--- hint
+A 1D array dp[w] = best value with capacity w. Loop the capacity **downwards** for each item, so each item is used at most once.
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n;
+    cin >> n;
+    vector<int> wt(n);
+    vector<long long> val(n);
+    for (int i = 0; i < n; i++) cin >> wt[i] >> val[i];
+    int W;
+    cin >> W;
+    vector<long long> dp(W + 1, 0);
+    for (int i = 0; i < n; i++)
+        for (int w = W; w >= wt[i]; w--)          // downwards: dp[w - wt] is still "without item i"
+            dp[w] = max(dp[w], dp[w - wt[i]] + val[i]);
+    cout << dp[W] << "\n";
+    return 0;
+}
+--- walk
+**Why downwards.** Going upwards, `dp[w - wt[i]]` might already include item i from this same round, letting it be taken twice. That's the **unbounded** knapsack, which is a different problem.
+
+=== problem p-lis
+title: Longest increasing subsequence
+level: hard
+tags: DP, binary search
+link: LeetCode 300 Longest Increasing Subsequence | https://leetcode.com/problems/longest-increasing-subsequence/
+--- prompt
+Read n (≤ 10^5) and the array. Print the length of the longest strictly increasing subsequence in O(n log n).
+--- test
+8
+10 9 2 5 3 7 101 18
+~~~
+4
+--- test
+6
+0 1 0 3 2 3
+~~~
+4
+--- test hidden all equal
+4
+7 7 7 7
+~~~
+1
+--- hint
+Keep `tails[k]` = the smallest possible last element of an increasing subsequence of length k + 1. For each x, replace the first tail ≥ x (lower_bound), or append x if none.
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n;
+    cin >> n;
+    vector<int> tails;                              // always sorted
+    for (int i = 0; i < n; i++) {
+        int x;
+        cin >> x;
+        auto it = lower_bound(tails.begin(), tails.end(), x);
+        if (it == tails.end()) tails.push_back(x);  // x extends the longest one
+        else *it = x;                               // x is a smaller ending for that length
+    }
+    cout << tails.size() << "\n";
+    return 0;
+}
+--- walk
+**Patience sorting.** Smaller tails are always better: they leave more room for later elements. `tails` stays sorted, so each update is a binary search. Its length is the answer, though its contents aren't necessarily an actual subsequence.
+
+=== problem p-edit-distance
+title: Edit distance
+level: hard
+tags: DP, strings
+link: LeetCode 72 Edit Distance | https://leetcode.com/problems/edit-distance/
+--- prompt
+Read two words. Print the minimum number of single-character insertions, deletions and substitutions that turn the first into the second.
+--- test
+horse ros
+~~~
+3
+--- test
+intention execution
+~~~
+5
+--- test hidden same
+abc abc
+~~~
+0
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    string a, b;
+    cin >> a >> b;
+    int n = a.size(), m = b.size();
+    vector<vector<int>> dp(n + 1, vector<int>(m + 1));
+    for (int i = 0; i <= n; i++) dp[i][0] = i;      // delete everything
+    for (int j = 0; j <= m; j++) dp[0][j] = j;      // insert everything
+    for (int i = 1; i <= n; i++)
+        for (int j = 1; j <= m; j++) {
+            if (a[i - 1] == b[j - 1]) dp[i][j] = dp[i - 1][j - 1];          // free
+            else dp[i][j] = 1 + min({dp[i - 1][j],        // delete a[i-1]
+                                     dp[i][j - 1],        // insert b[j-1]
+                                     dp[i - 1][j - 1]});  // substitute
+        }
+    cout << dp[n][m] << "\n";
+    return 0;
+}
+--- walk
+**Three operations, three neighbours.** Each cell considers the last operation: delete (from above), insert (from the left) or substitute (diagonal). The base row and column handle turning a prefix into an empty string, and back.
+
+=== problem p-unique-paths
+title: Unique paths with obstacles
+level: medium
+tags: DP, grid
+link: LeetCode 63 Unique Paths II | https://leetcode.com/problems/unique-paths-ii/
+--- prompt
+Read `r c` and a 0/1 grid (1 = obstacle). Moving only right or down, count the paths from the top-left to the bottom-right (the answer fits in a signed 64-bit integer).
+--- test
+3 3
+0 0 0
+0 1 0
+0 0 0
+~~~
+2
+--- test hidden
+1 2
+1 0
+~~~
+0
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int r, c;
+    cin >> r >> c;
+    vector<long long> dp(c, 0);                // one row is enough: dp[j] = paths to (i, j)
+    for (int i = 0; i < r; i++)
+        for (int j = 0; j < c; j++) {
+            int cell; cin >> cell;
+            if (cell == 1) dp[j] = 0;          // can't stand on an obstacle
+            else if (i == 0 && j == 0) dp[j] = 1;
+            else if (j > 0) dp[j] += dp[j - 1];   // from above (old dp[j]) + from the left
+        }
+    cout << dp[c - 1] << "\n";
+    return 0;
+}
+--- walk
+**One row of memory.** paths(i, j) = paths(i−1, j) + paths(i, j−1). Before updating, dp[j] still holds the row above; dp[j−1] already holds the current row. So the 2D table collapses to one array.
+
+=== problem p-partition-equal
+title: Partition equal subset sum
+level: medium
+tags: DP, knapsack
+link: LeetCode 416 Partition Equal Subset Sum | https://leetcode.com/problems/partition-equal-subset-sum/
+--- prompt
+Read n positive integers. Print `true` if they can be split into two groups with equal sums.
+--- test
+4
+1 5 11 5
+~~~
+true
+--- test hidden
+4
+1 2 3 5
+~~~
+false
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n;
+    cin >> n;
+    vector<int> a(n);
+    for (auto &x : a) cin >> x;
+    int total = accumulate(a.begin(), a.end(), 0);
+    if (total % 2) { cout << "false\n"; return 0; }
+    int half = total / 2;
+    vector<char> can(half + 1, 0);           // can[s]: some subset sums to s
+    can[0] = 1;
+    for (int x : a)
+        for (int s = half; s >= x; s--)      // downward: each number used at most once
+            if (can[s - x]) can[s] = 1;
+    cout << (can[half] ? "true" : "false") << "\n";
+    return 0;
+}
+--- walk
+**Reduce to subset sum.** Two equal halves exist iff some subset sums to total / 2. That's 0/1 knapsack with booleans; iterating sums downward keeps each number from being used twice.
+
+=== problem p-word-break
+title: Word break
+level: medium
+tags: DP, strings
+link: LeetCode 139 Word Break | https://leetcode.com/problems/word-break/
+--- prompt
+The first line is a string s, the second a dictionary of words. Print `true` if s can be split into a sequence of dictionary words (words may repeat).
+--- test
+applepenapple
+apple pen
+~~~
+true
+--- test hidden
+catsandog
+cats dog sand and cat
+~~~
+false
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    string s, line, w;
+    getline(cin, s);
+    getline(cin, line);
+    istringstream in(line);
+    unordered_set<string> dict;
+    size_t longest = 0;
+    while (in >> w) { dict.insert(w); longest = max(longest, w.size()); }
+    int n = s.size();
+    vector<char> ok(n + 1, 0);              // ok[i]: the first i characters can be split
+    ok[0] = 1;
+    for (int i = 1; i <= n; i++)
+        for (int j = max(0, i - (int)longest); j < i && !ok[i]; j++)
+            if (ok[j] && dict.count(s.substr(j, i - j))) ok[i] = 1;   // a valid prefix + one word
+    cout << (ok[n] ? "true" : "false") << "\n";
+    return 0;
+}
+--- walk
+**State = prefix length.** A prefix of length i is splittable if some shorter splittable prefix j is followed by a dictionary word s[j..i). Limiting j to the longest word length keeps it fast.
+
+=== problem p-decode-ways
+title: Decode ways
+level: medium
+tags: DP, strings
+link: LeetCode 91 Decode Ways | https://leetcode.com/problems/decode-ways/
+--- prompt
+Letters A–Z are encoded as 1–26. For each digit string, print how many ways it can be decoded.
+--- test
+12
+226
+06
+11106
+~~~
+2
+3
+0
+2
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    string s;
+    while (cin >> s) {
+        long long prev2 = 1, prev1 = s[0] != '0';      // ways for the empty prefix and the first char
+        for (size_t i = 1; i < s.size(); i++) {
+            long long cur = 0;
+            if (s[i] != '0') cur += prev1;              // decode s[i] alone
+            int two = (s[i - 1] - '0') * 10 + (s[i] - '0');
+            if (s[i - 1] != '0' && two <= 26) cur += prev2;   // decode s[i-1..i] as one letter
+            prev2 = prev1;
+            prev1 = cur;
+        }
+        cout << prev1 << "\n";
+    }
+    return 0;
+}
+--- walk
+**Like climbing stairs, with conditions.** The last letter uses one digit or two. ways(i) = ways(i−1) if the last digit is 1–9, plus ways(i−2) if the last two digits form 10–26. Zeros are what make it tricky: `06` has no decoding.
+
+=== problem p-max-product-subarray
+title: Maximum product subarray
+level: medium
+tags: DP, arrays
+link: LeetCode 152 Maximum Product Subarray | https://leetcode.com/problems/maximum-product-subarray/
+--- prompt
+Read n integers (|x| ≤ 10). Print the largest product of a contiguous non-empty subarray.
+--- test
+4
+2 3 -2 4
+~~~
+6
+--- test hidden
+3
+-2 3 -4
+~~~
+24
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n;
+    cin >> n;
+    long long x;
+    cin >> x;
+    long long hi = x, lo = x, best = x;     // largest and smallest product ending here
+    for (int i = 1; i < n; i++) {
+        cin >> x;
+        if (x < 0) swap(hi, lo);            // a negative flips which one is biggest
+        hi = max(x, hi * x);
+        lo = min(x, lo * x);
+        best = max(best, hi);
+    }
+    cout << best << "\n";
+    return 0;
+}
+--- walk
+**Track the minimum too.** A very negative product can become the maximum after one more negative number. Keeping both the largest and smallest product ending at each position handles sign flips.
+
+=== problem p-longest-palindromic-subsequence
+title: Longest palindromic subsequence
+level: medium
+tags: DP, strings
+link: LeetCode 516 Longest Palindromic Subsequence | https://leetcode.com/problems/longest-palindromic-subsequence/
+--- prompt
+For each string (up to 1000 characters), print the length of its longest palindromic subsequence.
+--- test
+bbbab
+cbbd
+~~~
+4
+2
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    string s;
+    while (cin >> s) {
+        int n = s.size();
+        vector<vector<int>> dp(n, vector<int>(n, 0));   // dp[i][j]: answer for s[i..j]
+        for (int i = n - 1; i >= 0; i--) {              // shorter intervals first
+            dp[i][i] = 1;
+            for (int j = i + 1; j < n; j++)
+                dp[i][j] = s[i] == s[j] ? dp[i + 1][j - 1] + 2          // both ends join the palindrome
+                                        : max(dp[i + 1][j], dp[i][j - 1]);   // drop one end
+        }
+        cout << dp[0][n - 1] << "\n";
+    }
+    return 0;
+}
+--- walk
+**Interval DP.** The state is a substring s[i..j]. Matching ends extend the inner answer by 2; otherwise drop one end. Filling i from right to left guarantees the inner intervals are ready. (It's also the LCS of s and its reverse.)
+
+=== group Step 17: Tries
+
+=== problem p-trie
+title: Implement a trie
+level: medium
+tags: trie
+link: LeetCode 208 Implement Trie (Prefix Tree) | https://leetcode.com/problems/implement-trie-prefix-tree/
+--- prompt
+Commands, after the count line: `insert word`, `search word` (print `true` if the exact word was inserted), `prefix p` (print how many inserted words start with p, counting repeats).
+--- test
+7
+insert apple
+search apple
+search app
+prefix app
+insert app
+search app
+prefix ap
+~~~
+true
+false
+1
+true
+2
+--- test hidden repeats
+3
+insert a
+insert a
+prefix a
+~~~
+2
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+struct TrieNode {
+    unique_ptr<TrieNode> child[26];
+    int passing = 0;          // words that go through this node
+    int ending = 0;           // words that end here
+};
+
+int main() {
+    TrieNode root;
+    int q;
+    cin >> q;
+    while (q--) {
+        string cmd, w;
+        cin >> cmd >> w;
+        TrieNode *cur = &root;
+        if (cmd == "insert") {
+            for (char c : w) {
+                auto &next = cur->child[c - 'a'];
+                if (!next) next = make_unique<TrieNode>();
+                cur = next.get();
+                cur->passing++;
+            }
+            cur->ending++;
+            continue;
+        }
+        for (char c : w) {                                   // walk down as far as w goes
+            cur = cur->child[c - 'a'].get();
+            if (!cur) break;
+        }
+        if (cmd == "search") cout << (cur && cur->ending ? "true" : "false") << "\n";
+        else cout << (cur ? cur->passing : 0) << "\n";
+    }
+    return 0;
+}
+--- walk
+**One node per prefix.** Every word's path from the root spells it. Counting words that pass through each node answers prefix queries in O(length), however many words are stored.
+
+=== problem p-max-xor
+title: Maximum XOR of two numbers
+level: medium
+tags: trie, bits
+link: LeetCode 421 Maximum XOR of Two Numbers in an Array | https://leetcode.com/problems/maximum-xor-of-two-numbers-in-an-array/
+--- prompt
+Read n non-negative integers (< 2³¹). Print the maximum of a[i] XOR a[j], using a binary trie (O(31·n)).
+--- test
+6
+3 10 5 25 2 8
+~~~
+28
+--- test hidden
+1
+7
+~~~
+0
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n;
+    cin >> n;
+    vector<array<int, 2>> trie(1, {0, 0});     // node 0 is the root; 0 also means "no child"
+    int best = 0;
+    for (int k = 0; k < n; k++) {
+        int x; cin >> x;
+        // Insert x, bit by bit from the top.
+        int node = 0;
+        for (int b = 30; b >= 0; b--) {
+            int bit = (x >> b) & 1;
+            if (!trie[node][bit]) { trie[node][bit] = trie.size(); trie.push_back({0, 0}); }
+            node = trie[node][bit];
+        }
+        // Find the stored number that differs from x in the highest bits possible.
+        node = 0;
+        int cur = 0;
+        for (int b = 30; b >= 0; b--) {
+            int want = ((x >> b) & 1) ^ 1;        // the opposite bit gives a 1 in the XOR
+            if (trie[node][want]) { cur |= 1 << b; node = trie[node][want]; }
+            else node = trie[node][want ^ 1];
+        }
+        best = max(best, cur);
+    }
+    cout << best << "\n";
+    return 0;
+}
+--- walk
+**Greedy on bits.** A 1 in a higher bit beats everything below it, so at each level go to the child with the opposite bit if it exists. The trie lets you make that choice for all stored numbers at once.

@@ -1,0 +1,2536 @@
+=== track oop
+title: OOP lab: 10 assessments
+short: OOP
+lang: cpp
+blurb: Ten object-oriented programming lab assessments in C++, from a first class to a small project with the STL. Each has three tasks, easy to hard, and each task practises the concept examiners ask about in the viva.
+--- intro
+These follow the usual order of an OOP-with-C++ lab. Every task reads from standard input and prints to standard output. The output format matters: hidden tests check edge cases like invalid input, empty collections and the order in which constructors and destructors run.
+
+Before each assessment, do the matching lesson in the [C++ track](#t-cpp). Each assessment page lists it. The walkthrough after each model solution explains the OOP idea in the terms a viva will use.
+
+=== group Classes and objects
+
+=== assessment oop-1
+title: 1. Classes and objects
+minutes: 90
+--- body
+Covers: defining a class with private data and public member functions, creating objects, arrays of objects, and member functions defined outside the class with `::`. Lesson: [Classes and objects](#cpp-classes).
+
+Viva questions to be ready for: What's the difference between a class and an object? Why make data members private? What is the default access in a class, and in a struct?
+--- task
+title: Student report
+level: easy
+--- prompt
+Create a class `Student` with private members name, roll number and marks in 3 subjects. Give it public member functions `read()` (reads `name roll m1 m2 m3` from cin), `total()`, `percentage()` and `grade()` (A for ≥ 90 %, B for ≥ 75, C for ≥ 60, D for ≥ 40, otherwise F). Define `grade()` **outside** the class using `::`.
+
+Read n students and print each as `roll name total percentage grade` with the percentage to 2 decimals (each subject is out of 100). Then print the name of the topper (the first on a tie).
+--- starter cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+class Student {
+
+};
+
+int main() {
+    int n;
+    cin >> n;
+    vector<Student> s(n);
+    for (auto &x : s) x.read();
+    cout << fixed << setprecision(2);
+
+    return 0;
+}
+--- test
+3
+Ada 1 95 88 92
+Lin 2 60 70 55
+Sam 3 30 41 20
+~~~
+1 Ada 275 91.67 A
+2 Lin 185 61.67 C
+3 Sam 91 30.33 F
+topper: Ada
+--- test hidden boundaries
+2
+Ed 4 90 90 90
+Al 5 40 40 40
+~~~
+4 Ed 270 90.00 A
+5 Al 120 40.00 D
+topper: Ed
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+class Student {
+    string name;            // private: only Student's own functions can touch these
+    int roll = 0;
+    int marks[3] = {0, 0, 0};
+public:
+    void read() { cin >> name >> roll >> marks[0] >> marks[1] >> marks[2]; }
+    int total() const { return marks[0] + marks[1] + marks[2]; }
+    double percentage() const { return total() / 3.0; }
+    char grade() const;                     // declared here, defined below
+    const string &getName() const { return name; }
+    int getRoll() const { return roll; }
+};
+
+// Scope resolution: this grade() belongs to class Student
+char Student::grade() const {
+    double p = percentage();
+    if (p >= 90) return 'A';
+    if (p >= 75) return 'B';
+    if (p >= 60) return 'C';
+    if (p >= 40) return 'D';
+    return 'F';
+}
+
+int main() {
+    int n;
+    cin >> n;
+    vector<Student> s(n);
+    for (auto &x : s) x.read();
+    cout << fixed << setprecision(2);
+    int top = 0;
+    for (int i = 0; i < n; i++) {
+        cout << s[i].getRoll() << " " << s[i].getName() << " " << s[i].total() << " "
+             << s[i].percentage() << " " << s[i].grade() << "\n";
+        if (s[i].total() > s[top].total()) top = i;    // strict >: first wins ties
+    }
+    cout << "topper: " << s[top].getName() << "\n";
+    return 0;
+}
+--- walk
+**Encapsulation.** The marks are private, so nothing outside the class can set them to 500. All reading and computing goes through the class's own functions.
+--- walk
+**`Student::grade()`.** The declaration inside the class says the function exists; the definition outside, with `Student::`, says which class it belongs to. Large projects put the class in a header and these definitions in a .cpp file.
+--- walk
+**`/ 3.0`, not `/ 3`.** Dividing an int total by the int 3 would throw away the decimals. Using 3.0 makes it floating-point division.
+--- task
+title: Rectangle class with validation
+level: medium
+--- prompt
+Create a class `Rectangle` with private length and width. A setter `bool set(double l, double w)` accepts only positive values (it returns false and leaves the object unchanged otherwise). Add `area()`, `perimeter()`, `isSquare()` and `bool fitsInside(const Rectangle &other)` (true if this rectangle fits inside other, possibly rotated by 90°).
+
+Input: two lines `l w`. Set rectangle A from line 1 and B from line 2, printing `invalid A` or `invalid B` if rejected (then they stay 1 × 1). Print `A: area perimeter square|not square` (2 decimals), the same for B, then `A fits in B: yes|no`.
+--- test
+3 4
+5 4
+~~~
+A: 12.00 14.00 not square
+B: 20.00 18.00 not square
+A fits in B: yes
+--- test rotated
+4 2
+2.5 5
+~~~
+A: 8.00 12.00 not square
+B: 12.50 15.00 not square
+A fits in B: yes
+--- test hidden invalid
+-3 4
+2 2
+~~~
+invalid A
+A: 1.00 4.00 square
+B: 4.00 8.00 square
+A fits in B: yes
+--- hint
+Fits: `(l <= o.l && w <= o.w) || (l <= o.w && w <= o.l)`.
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+class Rectangle {
+    double l = 1, w = 1;          // a valid default: never a zero or negative side
+public:
+    bool set(double nl, double nw) {
+        if (nl <= 0 || nw <= 0) return false;   // reject, keep the old values
+        l = nl; w = nw;
+        return true;
+    }
+    double area() const { return l * w; }
+    double perimeter() const { return 2 * (l + w); }
+    bool isSquare() const { return l == w; }
+    bool fitsInside(const Rectangle &o) const {
+        return (l <= o.l && w <= o.w) || (l <= o.w && w <= o.l);   // as-is or rotated
+    }
+    void show(const string &name) const {
+        cout << name << ": " << area() << " " << perimeter() << " " << (isSquare() ? "square" : "not square") << "\n";
+    }
+};
+
+int main() {
+    Rectangle a, b;
+    double l, w;
+    cout << fixed << setprecision(2);
+    cin >> l >> w; if (!a.set(l, w)) cout << "invalid A\n";
+    cin >> l >> w; if (!b.set(l, w)) cout << "invalid B\n";
+    a.show("A");
+    b.show("B");
+    cout << "A fits in B: " << (a.fitsInside(b) ? "yes" : "no") << "\n";
+    return 0;
+}
+--- walk
+**The setter guards the invariant.** A rectangle with a negative side makes no sense. Since `l` and `w` are private, `set` is the only way to change them, and it refuses bad values.
+--- walk
+**Objects as parameters.** `fitsInside(const Rectangle &o)` reads another object's private members, `o.l`. That's allowed: access control is per **class**, not per object.
+--- task
+title: Inventory with an array of objects
+level: hard
+--- prompt
+Create a class `Item` (code, name, price, quantity) and a class `Inventory` holding up to 50 items in a **private array of objects** with a count. Commands, after the first line with the number of commands:
+
+- `ADD code name price qty`: print `added`, `duplicate` or `full`
+- `SELL code qty`: reduce the stock; print `sold total` (price × qty, 2 decimals), `unknown` or `insufficient`
+- `RESTOCK code qty`: print `ok` or `unknown`
+- `LOW t`: print the codes of items with quantity < t, in insertion order, space-separated, or `none`
+- `VALUE`: print the total stock value (2 decimals)
+--- test
+8
+ADD 101 pen 10.5 100
+ADD 102 book 250 3
+ADD 101 cap 5 1
+SELL 102 2
+SELL 102 5
+LOW 5
+RESTOCK 102 10
+VALUE
+~~~
+added
+added
+duplicate
+sold 500.00
+insufficient
+102
+ok
+3800.00
+--- test hidden
+3
+SELL 9 1
+LOW 1
+VALUE
+~~~
+unknown
+none
+0.00
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+class Item {
+    int code = 0;
+    string name;
+    double price = 0;
+    int qty = 0;
+public:
+    void set(int c, const string &n, double p, int q) { code = c; name = n; price = p; qty = q; }
+    int getCode() const { return code; }
+    int getQty() const { return qty; }
+    double value() const { return price * qty; }
+    double getPrice() const { return price; }
+    bool sell(int q) { if (q > qty) return false; qty -= q; return true; }
+    void restock(int q) { qty += q; }
+};
+
+class Inventory {
+    Item items[50];          // an array of objects, each default-constructed
+    int count = 0;
+    Item *find(int code) {
+        for (int i = 0; i < count; i++) if (items[i].getCode() == code) return &items[i];
+        return nullptr;
+    }
+public:
+    string add(int c, const string &n, double p, int q) {
+        if (find(c)) return "duplicate";
+        if (count == 50) return "full";
+        items[count++].set(c, n, p, q);
+        return "added";
+    }
+    void sell(int c, int q) {
+        Item *it = find(c);
+        if (!it) { cout << "unknown\n"; return; }
+        if (!it->sell(q)) { cout << "insufficient\n"; return; }
+        cout << "sold " << it->getPrice() * q << "\n";
+    }
+    bool restock(int c, int q) { Item *it = find(c); if (!it) return false; it->restock(q); return true; }
+    void low(int t) const {
+        bool any = false;
+        for (int i = 0; i < count; i++)
+            if (items[i].getQty() < t) { cout << (any ? " " : "") << items[i].getCode(); any = true; }
+        cout << (any ? "\n" : "none\n");
+    }
+    double value() const { double v = 0; for (int i = 0; i < count; i++) v += items[i].value(); return v; }
+};
+
+int main() {
+    Inventory inv;
+    int n;
+    cin >> n;
+    cout << fixed << setprecision(2);
+    while (n--) {
+        string cmd;
+        cin >> cmd;
+        if (cmd == "ADD") { int c, q; string nm; double p; cin >> c >> nm >> p >> q; cout << inv.add(c, nm, p, q) << "\n"; }
+        else if (cmd == "SELL") { int c, q; cin >> c >> q; inv.sell(c, q); }
+        else if (cmd == "RESTOCK") { int c, q; cin >> c >> q; cout << (inv.restock(c, q) ? "ok" : "unknown") << "\n"; }
+        else if (cmd == "LOW") { int t; cin >> t; inv.low(t); }
+        else cout << inv.value() << "\n";
+    }
+    return 0;
+}
+--- walk
+**Objects inside objects.** `Inventory` has an array of `Item`s. This is **composition**: an inventory *has* items. Each class handles its own rules: Item refuses to sell more than it has, and Inventory refuses duplicates.
+--- walk
+**A private helper.** `find` is private, because it returns a pointer into the internal array. Outside code shouldn't be able to grab that and modify items behind the inventory's back.
+
+=== assessment oop-2
+title: 2. Constructors and destructors
+minutes: 90
+--- body
+Covers: default, parameterised and copy constructors, constructor overloading, default arguments, initialiser lists, destructors, and the order in which they run. Lesson: [Constructors, destructors and copying](#cpp-constructors).
+
+Viva questions: When is the copy constructor called? (Initialising from another object, passing by value, returning by value.) Why must its parameter be a reference? (Passing by value would call the copy constructor again, forever.) What's a shallow copy?
+--- task
+title: Constructor overloading
+level: easy
+--- prompt
+Create a class `Complex` with three constructors: default (0 + 0i), one argument (real only) and two arguments. Each prints which constructor ran: `default`, `real`, or `full`. Add a copy constructor that prints `copy`, and a destructor that prints `bye a+bi`.
+
+`main` is given. Make the output match exactly.
+--- starter cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+class Complex {
+    double re, im;
+public:
+
+    void show() const { cout << re << (im < 0 ? "" : "+") << im << "i\n"; }
+};
+
+Complex twice(Complex c) {          // by value: a copy comes in
+    Complex r(2 * 1, 0);
+    return r;
+}
+
+int main() {
+    Complex a;
+    Complex b(3);
+    Complex c(1, -2);
+    Complex d = c;
+    a.show(); b.show(); c.show(); d.show();
+    {
+        Complex e(9, 9);
+    }
+    cout << "end\n";
+    return 0;
+}
+--- test
+~~~
+default
+real
+full
+copy
+0+0i
+3+0i
+1-2i
+1-2i
+full
+bye 9+9i
+end
+bye 1-2i
+bye 1-2i
+bye 3+0i
+bye 0+0i
+--- hint
+`Complex() : re(0), im(0) { cout << "default\n"; }` and similar. Print the destructor's number the same way as `show()` does.
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+class Complex {
+    double re, im;
+public:
+    Complex() : re(0), im(0) { cout << "default\n"; }
+    Complex(double r) : re(r), im(0) { cout << "real\n"; }
+    Complex(double r, double i) : re(r), im(i) { cout << "full\n"; }
+    Complex(const Complex &o) : re(o.re), im(o.im) { cout << "copy\n"; }
+    ~Complex() { cout << "bye " << re << (im < 0 ? "" : "+") << im << "i\n"; }
+    void show() const { cout << re << (im < 0 ? "" : "+") << im << "i\n"; }
+};
+
+Complex twice(Complex c) {
+    Complex r(2 * 1, 0);
+    return r;
+}
+
+int main() {
+    Complex a;
+    Complex b(3);
+    Complex c(1, -2);
+    Complex d = c;            // initialisation from an object: copy constructor
+    a.show(); b.show(); c.show(); d.show();
+    {
+        Complex e(9, 9);
+    }                         // e is destroyed here
+    cout << "end\n";
+    return 0;
+}                             // d, c, b, a destroyed: reverse order of creation
+--- walk
+**The compiler picks the constructor from the arguments.** That's constructor overloading, a form of compile-time polymorphism.
+--- walk
+**`Complex d = c;` is not assignment.** It creates d, so the copy constructor runs. Assignment (`d = c;` on an existing d) calls `operator=` instead.
+--- walk
+**Reverse order of destruction.** Locals are destroyed in the reverse order of construction, so `d` goes first and `a` last. `twice` is never called, so it prints nothing.
+--- task
+title: Deep copy of a dynamic array
+level: medium
+--- prompt
+Create a class `IntArray` that owns a dynamically allocated `int` array (`new int[n]`). Write:
+
+- a constructor `IntArray(int n, int fill)`;
+- a **deep** copy constructor;
+- a copy assignment operator (with a self-assignment check);
+- a destructor that frees the memory;
+- `set(i, v)`, `get(i)`, `size()` and `print()`.
+
+`main` is given. It modifies copies to prove they don't share memory.
+--- starter cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+class IntArray {
+    int *data;
+    int n;
+public:
+
+};
+
+int main() {
+    int n, v;
+    cin >> n >> v;
+    IntArray a(n, v);
+    IntArray b = a;          // copy constructor
+    b.set(0, 99);
+    IntArray c(1, 0);
+    c = a;                   // copy assignment
+    c.set(n - 1, -1);
+    c = c;                   // self-assignment must be safe
+    a.print(); b.print(); c.print();
+    cout << a.size() << " " << c.size() << "\n";
+    return 0;
+}
+--- test
+3 7
+~~~
+7 7 7
+99 7 7
+7 7 -1
+3 3
+--- test hidden single
+1 5
+~~~
+5
+99
+-1
+1 1
+--- hint
+Assignment: `if (this == &o) return *this; delete[] data; n = o.n; data = new int[n]; copy(o.data, o.data + n, data); return *this;`
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+class IntArray {
+    int *data;
+    int n;
+public:
+    IntArray(int size, int fill) : data(new int[size]), n(size) {
+        for (int i = 0; i < n; i++) data[i] = fill;
+    }
+    // Deep copy: allocate our own block and copy the values, not the pointer
+    IntArray(const IntArray &o) : data(new int[o.n]), n(o.n) {
+        copy(o.data, o.data + n, data);
+    }
+    IntArray &operator=(const IntArray &o) {
+        if (this == &o) return *this;       // c = c: deleting first would destroy the source
+        int *fresh = new int[o.n];          // allocate before freeing: safe if new throws
+        copy(o.data, o.data + o.n, fresh);
+        delete[] data;
+        data = fresh;
+        n = o.n;
+        return *this;                       // allows a = b = c
+    }
+    ~IntArray() { delete[] data; }          // the rule of three is complete
+    void set(int i, int v) { data[i] = v; }
+    int get(int i) const { return data[i]; }
+    int size() const { return n; }
+    void print() const {
+        for (int i = 0; i < n; i++) cout << (i ? " " : "") << data[i];
+        cout << "\n";
+    }
+};
+
+int main() {
+    int n, v;
+    cin >> n >> v;
+    IntArray a(n, v);
+    IntArray b = a;
+    b.set(0, 99);
+    IntArray c(1, 0);
+    c = a;
+    c.set(n - 1, -1);
+    c = c;
+    a.print(); b.print(); c.print();
+    cout << a.size() << " " << c.size() << "\n";
+    return 0;
+}
+--- walk
+**Shallow vs deep.** The compiler's copy would copy the pointer, so `b.set(0, 99)` would change `a` as well, and both destructors would free the same block. The deep copy gives each object its own array.
+--- walk
+**Self-assignment.** In `c = c`, `o` and `*this` are the same object. Deleting `data` first and then copying from `o.data` would read freed memory. The `this == &o` check, plus allocating before deleting, prevents it.
+--- walk
+**Rule of three.** A destructor, a copy constructor and a copy assignment operator. If a class needs one of them, it needs all three. (Using `vector<int>` instead of `int*` would need none: the rule of zero.)
+--- task
+title: Object lifetime tracker
+level: hard
+--- prompt
+Create a class `Resource` that counts, using static members, how many objects are **alive** and how many were **ever created**. Each object gets an id in creation order (from 1). Its constructor prints `open id`, its copy constructor prints `copy id->newid`, and its destructor prints `close id`.
+
+Commands, after the first line with the number of commands:
+
+- `NEW`: create a heap object with `new` and keep its pointer in a `vector<Resource*>`
+- `DUP i`: create a copy (with `new`) of the object at position i of the vector, and append it
+- `DEL i`: `delete` the object at position i and remove it from the vector (print `bad index` if out of range)
+- `STAT`: print `alive=A created=C`
+
+At the end, delete every remaining object in vector order and print STAT once more.
+--- test
+6
+NEW
+NEW
+DUP 0
+DEL 1
+STAT
+DEL 5
+~~~
+open 1
+open 2
+copy 1->3
+close 2
+alive=2 created=3
+bad index
+close 1
+close 3
+alive=0 created=3
+--- test hidden
+1
+STAT
+~~~
+alive=0 created=0
+alive=0 created=0
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+class Resource {
+    int id;
+    static int alive, created;       // one copy for the whole class
+public:
+    Resource() : id(++created) { alive++; cout << "open " << id << "\n"; }
+    Resource(const Resource &o) : id(++created) { alive++; cout << "copy " << o.id << "->" << id << "\n"; }
+    ~Resource() { alive--; cout << "close " << id << "\n"; }
+    static void stat() { cout << "alive=" << alive << " created=" << created << "\n"; }
+};
+int Resource::alive = 0;             // static members are defined once, outside
+int Resource::created = 0;
+
+int main() {
+    vector<Resource *> v;
+    int n;
+    cin >> n;
+    while (n--) {
+        string cmd;
+        cin >> cmd;
+        if (cmd == "NEW") v.push_back(new Resource());
+        else if (cmd == "STAT") Resource::stat();
+        else {
+            int i;
+            cin >> i;
+            if (i < 0 || i >= (int)v.size()) { cout << "bad index\n"; continue; }
+            if (cmd == "DUP") v.push_back(new Resource(*v[i]));   // explicit copy
+            else { delete v[i]; v.erase(v.begin() + i); }       // destructor runs here
+        }
+    }
+    for (Resource *r : v) delete r;   // heap objects never clean themselves up
+    Resource::stat();
+    return 0;
+}
+--- walk
+**Static members count across all objects.** `alive` goes up in **every** constructor (including the copy constructor) and down in the destructor. Forgetting the copy constructor is the classic bug: copies would be destroyed without ever being counted.
+--- walk
+**Heap objects live until `delete`.** Unlike locals, objects made with `new` are not destroyed at the end of a scope. The final loop is what prints `close 1` and `close 3`. Without it, they'd leak.
+
+=== assessment oop-3
+title: 3. Static members, friends and this
+minutes: 90
+--- body
+Covers: static data members and static member functions, friend functions and friend classes, the `this` pointer and method chaining, and const member functions. Lesson: [this, static members, const methods and friends](#cpp-static-this-friend).
+
+Viva questions: Can a static function access non-static members? (No, it has no `this`.) Does friendship work both ways? (No, and it isn't inherited.) What is `this`?
+--- task
+title: Counting objects and auto IDs
+level: easy
+--- prompt
+Create a class `Account` where each new account gets an account number starting at 1001, using a static counter. Add a static function `getCount()` returning how many accounts have been created, and a static `double rate` (interest rate in percent, shared by all accounts) with a static setter.
+
+Input: n, then n lines of `name balance`, then a new rate r. Print each account as `number name balance` (2 decimals), then set the rate to r and print each account's yearly interest as `number interest`, then `count=N`.
+--- test
+2
+Ada 1000
+Lin 2500.5
+4
+~~~
+1001 Ada 1000.00
+1002 Lin 2500.50
+1001 40.00
+1002 100.02
+count=2
+--- test hidden
+1
+Zed 0
+7.5
+~~~
+1001 Zed 0.00
+1001 0.00
+count=1
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+class Account {
+    int number;
+    string name;
+    double balance;
+    static int nextNumber;      // shared: the next number to hand out
+    static double rate;         // shared: the same rate for every account
+public:
+    Account(const string &n, double b) : number(nextNumber++), name(n), balance(b) {}
+    static int getCount() { return nextNumber - 1001; }
+    static void setRate(double r) { rate = r; }
+    double interest() const { return balance * rate / 100; }
+    void show() const { cout << number << " " << name << " " << balance << "\n"; }
+    int getNumber() const { return number; }
+};
+int Account::nextNumber = 1001;
+double Account::rate = 0;
+
+int main() {
+    int n;
+    cin >> n;
+    vector<Account> v;
+    for (int i = 0; i < n; i++) { string nm; double b; cin >> nm >> b; v.emplace_back(nm, b); }
+    double r;
+    cin >> r;
+    cout << fixed << setprecision(2);
+    for (const auto &a : v) a.show();
+    Account::setRate(r);                         // called on the class, not an object
+    for (const auto &a : v) cout << a.getNumber() << " " << a.interest() << "\n";
+    cout << "count=" << Account::getCount() << "\n";
+    return 0;
+}
+--- walk
+**One rate for everyone.** Changing `Account::rate` once changes the interest of every account, because there's only one copy. A non-static member would need updating in each object.
+--- walk
+**`Account::setRate(r)`.** Static functions are called through the class name. They don't need an object, and they can't use non-static members, since there's no `this`.
+--- task
+title: Friend function across two classes
+level: medium
+--- prompt
+Create two classes, `Metres` and `Feet`, each holding a private distance. Write one **friend** function `string longer(const Metres &, const Feet &)` that is a friend of **both** classes, and returns which is longer (`metres`, `feet` or `equal`, comparing to 1e-9 after converting with 1 ft = 0.3048 m). Also write a friend function `Metres add(const Metres &, const Feet &)` returning the sum in metres.
+
+Input: lines of `m f`, after the first line with the count. For each line, print `longer: X sum: S` (S in metres, 3 decimals).
+--- test
+3
+1 3
+1 3.2808398950131235
+0 0
+~~~
+longer: metres sum: 1.914
+longer: equal sum: 2.000
+longer: equal sum: 0.000
+--- test hidden
+1
+2 100
+~~~
+longer: feet sum: 32.480
+--- hint
+Class `Feet` must be **declared** before `Metres` uses it in a friend declaration: write `class Feet;` at the top (a forward declaration).
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+class Feet;                       // forward declaration: "this class exists"
+
+class Metres {
+    double m;
+public:
+    Metres(double v = 0) : m(v) {}
+    friend string longer(const Metres &, const Feet &);
+    friend Metres add(const Metres &, const Feet &);
+    double value() const { return m; }
+};
+
+class Feet {
+    double f;
+public:
+    Feet(double v = 0) : f(v) {}
+    friend string longer(const Metres &, const Feet &);
+    friend Metres add(const Metres &, const Feet &);
+};
+
+// Friends of both classes: may read m and f directly
+string longer(const Metres &a, const Feet &b) {
+    double bm = b.f * 0.3048;
+    if (fabs(a.m - bm) < 1e-9) return "equal";
+    return a.m > bm ? "metres" : "feet";
+}
+
+Metres add(const Metres &a, const Feet &b) { return Metres(a.m + b.f * 0.3048); }
+
+int main() {
+    int n;
+    cin >> n;
+    cout << fixed << setprecision(3);
+    while (n--) {
+        double m, f;
+        cin >> m >> f;
+        Metres a(m);
+        Feet b(f);
+        cout << "longer: " << longer(a, b) << " sum: " << add(a, b).value() << "\n";
+    }
+    return 0;
+}
+--- walk
+**Why a friend here.** The comparison needs the private data of **two** classes at once. A member function of Metres couldn't read Feet's private `f`. A function that both classes declare as a friend can.
+--- walk
+**Forward declaration.** C++ reads top to bottom. `class Feet;` tells the compiler Feet is a class, so that Metres can mention `const Feet &` before Feet's full definition.
+--- walk
+**Comparing doubles with a tolerance.** 3.2808398950131235 ft is 1 m only up to rounding. `fabs(a - b) < 1e-9` treats tiny differences as equal.
+--- task
+title: Method chaining with this
+level: hard
+--- prompt
+Create a class `Builder` that builds a string, with member functions `add(string)`, `space()`, `upper()` (uppercases everything so far), `repeat(int k)` (the current text k times) and `clear()`, each returning `*this` **by reference** so calls can be chained: `b.add("hi").space().add("there").upper()`.
+
+Each input line (until end of input) is a chain of operations separated by spaces: `add:word`, `space`, `upper`, `repeat:k`, `clear`, or `print` (print the current text in brackets). Apply them to **one** Builder that persists across lines.
+--- test
+add:hello space add:world print
+upper print
+clear add:ab repeat:3 print
+~~~
+[hello world]
+[HELLO WORLD]
+[ababab]
+--- test hidden repeat zero
+add:x repeat:0 print space print
+~~~
+[]
+[ ]
+--- hint
+`Builder &add(const string &w) { text += w; return *this; }`. Returning a **reference** to *this, not a copy, is what makes the chain modify the same object.
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+class Builder {
+    string text;
+public:
+    Builder &add(const string &w) { text += w; return *this; }
+    Builder &space() { text += ' '; return *this; }
+    Builder &upper() { for (char &c : text) c = (char)toupper((unsigned char)c); return *this; }
+    Builder &repeat(int k) {
+        string once = text;
+        text.clear();
+        for (int i = 0; i < k; i++) text += once;
+        return *this;
+    }
+    Builder &clear() { text.clear(); return *this; }
+    const Builder &print() const { cout << "[" << text << "]\n"; return *this; }
+};
+
+int main() {
+    Builder b;
+    string line;
+    while (getline(cin, line)) {
+        stringstream ss(line);
+        string op;
+        while (ss >> op) {
+            size_t colon = op.find(':');
+            string name = op.substr(0, colon);
+            string arg = colon == string::npos ? "" : op.substr(colon + 1);
+            if (name == "add") b.add(arg);
+            else if (name == "space") b.space();
+            else if (name == "upper") b.upper();
+            else if (name == "repeat") b.repeat(stoi(arg));
+            else if (name == "clear") b.clear();
+            else if (name == "print") b.print();
+        }
+    }
+    return 0;
+}
+--- walk
+**`this` is a pointer to the current object; `*this` is the object.** Returning `*this` by reference hands back the same object, so the next call in the chain acts on it.
+--- walk
+**Return by value would break chaining.** `Builder add(...)` would return a **copy**, and later calls in the chain would modify the copy, which is then thrown away.
+
+=== assessment oop-4
+title: 4. Operator overloading
+minutes: 90
+--- body
+Covers: overloading arithmetic, comparison, stream (`<<`, `>>`), unary (`-`, `++`) and subscript (`[]`) operators, as member and friend functions. Lesson: [Operator overloading](#cpp-operators).
+
+Viva questions: Which operators can't be overloaded? (`::`, `.`, `.*`, `?:`, `sizeof`.) Why must `<<` be a non-member? How are prefix and postfix `++` told apart?
+--- task
+title: Vector arithmetic
+level: easy
+--- prompt
+Create a class `Vec2` (x, y as doubles) with overloaded `+`, `-`, `*` (by a scalar, on **both** sides: `v * 2` and `2 * v`), unary `-`, `==`, and `<<` printing `(x, y)` with 1 decimal. Also overload `>>` to read `x y`.
+
+Input: two vectors and a scalar k. Print `a + b`, `a - b`, `a * k`, `k * b`, `-a` and `a == b` (`true`/`false`), one per line.
+--- test
+1 2
+3 -4
+2
+~~~
+(4.0, -2.0)
+(-2.0, 6.0)
+(2.0, 4.0)
+(6.0, -8.0)
+(-1.0, -2.0)
+false
+--- test hidden
+0 0
+0 0
+0
+~~~
+(0.0, 0.0)
+(0.0, 0.0)
+(0.0, 0.0)
+(0.0, 0.0)
+(-0.0, -0.0)
+true
+--- hint
+`2 * v` has a `double` on the left, so it can't be a member of Vec2. Write it as a non-member: `Vec2 operator*(double k, const Vec2 &v) { return v * k; }`.
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+class Vec2 {
+    double x = 0, y = 0;
+public:
+    Vec2(double x = 0, double y = 0) : x(x), y(y) {}
+    Vec2 operator+(const Vec2 &o) const { return Vec2(x + o.x, y + o.y); }
+    Vec2 operator-(const Vec2 &o) const { return Vec2(x - o.x, y - o.y); }
+    Vec2 operator*(double k) const { return Vec2(x * k, y * k); }   // v * k
+    Vec2 operator-() const { return Vec2(-x, -y); }                  // unary minus: no parameter
+    bool operator==(const Vec2 &o) const { return x == o.x && y == o.y; }
+    friend ostream &operator<<(ostream &out, const Vec2 &v) {
+        return out << fixed << setprecision(1) << "(" << v.x << ", " << v.y << ")";
+    }
+    friend istream &operator>>(istream &in, Vec2 &v) { return in >> v.x >> v.y; }  // non-const: it fills v
+};
+
+// k * v: the left operand is a double, so this must be a non-member
+Vec2 operator*(double k, const Vec2 &v) { return v * k; }
+
+int main() {
+    Vec2 a, b;
+    double k;
+    cin >> a >> b >> k;
+    cout << a + b << "\n" << a - b << "\n" << a * k << "\n" << k * b << "\n" << -a << "\n";
+    cout << (a == b ? "true" : "false") << "\n";
+    return 0;
+}
+--- walk
+**Binary operators as members take one parameter.** The left operand is `*this`. Unary minus as a member takes none.
+--- walk
+**`>>` takes a non-const reference.** It modifies the object it reads into. `<<` takes a const reference because printing doesn't change anything.
+--- walk
+**`-0.0`.** Negating 0.0 gives negative zero in IEEE floating point, which prints as `-0.0`. The hidden test documents that real behaviour rather than hiding it.
+--- task
+title: Matrix class with [] and *
+level: medium
+--- prompt
+Create a class `Matrix` (rows × cols of `long long`, stored in a `vector<vector<long long>>`). Overload:
+
+- `()` as `m(i, j)` for element access (returning a reference, so `m(i, j) = 5` works);
+- `+` and `*` (matrix product), which throw `invalid_argument("dimension mismatch")` when the sizes don't fit;
+- `<<` (rows on separate lines, values separated by spaces).
+
+Input: matrix A (`r c` then values), matrix B, then an operator `+` or `*`. Print the result, or `error: dimension mismatch`.
+--- test
+2 2
+1 2
+3 4
+2 2
+5 6
+7 8
+*
+~~~
+19 22
+43 50
+--- test
+2 3
+1 2 3
+4 5 6
+3 1
+1
+0
+-1
+*
+~~~
+-2
+-2
+--- test hidden mismatch
+1 2
+1 2
+1 2
+3 4
+*
+~~~
+error: dimension mismatch
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+class Matrix {
+    int r, c;
+    vector<vector<long long>> a;
+public:
+    Matrix(int r, int c) : r(r), c(c), a(r, vector<long long>(c, 0)) {}
+    long long &operator()(int i, int j) { return a[i][j]; }              // write access
+    long long operator()(int i, int j) const { return a[i][j]; }         // read on const
+    Matrix operator+(const Matrix &o) const {
+        if (r != o.r || c != o.c) throw invalid_argument("dimension mismatch");
+        Matrix s(r, c);
+        for (int i = 0; i < r; i++) for (int j = 0; j < c; j++) s(i, j) = a[i][j] + o(i, j);
+        return s;
+    }
+    Matrix operator*(const Matrix &o) const {
+        if (c != o.r) throw invalid_argument("dimension mismatch");    // (r×c)·(c×k)
+        Matrix p(r, o.c);
+        for (int i = 0; i < r; i++)
+            for (int k = 0; k < c; k++)
+                for (int j = 0; j < o.c; j++) p(i, j) += a[i][k] * o(k, j);
+        return p;
+    }
+    friend ostream &operator<<(ostream &out, const Matrix &m) {
+        for (int i = 0; i < m.r; i++) {
+            for (int j = 0; j < m.c; j++) out << (j ? " " : "") << m.a[i][j];
+            out << "\n";
+        }
+        return out;
+    }
+    friend istream &operator>>(istream &in, Matrix &m) {
+        for (auto &row : m.a) for (auto &x : row) in >> x;
+        return in;
+    }
+};
+
+int main() {
+    int r, c;
+    cin >> r >> c; Matrix A(r, c); cin >> A;
+    cin >> r >> c; Matrix B(r, c); cin >> B;
+    char op;
+    cin >> op;
+    try {
+        cout << (op == '+' ? A + B : A * B);
+    } catch (const invalid_argument &e) {
+        cout << "error: " << e.what() << "\n";
+    }
+    return 0;
+}
+--- walk
+**Returning a reference from `operator()`.** `long long &` lets `m(i, j) = 5` write into the matrix. The const overload returns a value, so a const matrix can be read but not changed.
+--- walk
+**Dimension checks belong in the operator.** Multiplying a 1×2 by a 1×2 is meaningless, so the operator refuses by throwing. The caller decides how to report it.
+--- walk
+**Loop order i, k, j.** It reads `a[i][k]` once per inner loop and walks rows of `o` in order, which is cache-friendly. The result is the same as the textbook i, j, k order.
+--- task
+title: Big integer addition and comparison
+level: hard
+--- prompt
+Create a class `BigInt` for non-negative integers of any length, stored as a string or vector of digits. Overload `+`, `*` (by another BigInt), `<`, `==`, `<<`, and `>>`. Strip leading zeros.
+
+Input: pairs of numbers, one pair per line, until the end of input. For each pair a b, print `a + b`, `a * b` and the result of `a < b` (`true`/`false`) on one line separated by spaces.
+--- test
+123 877
+99999999999999999999 1
+0 0
+~~~
+1000 107871 true
+100000000000000000000 99999999999999999999 false
+0 0 false
+--- test hidden leading zeros
+007 7
+~~~
+14 49 false
+--- hint
+Store digits reversed (least significant first) in a `vector<int>`. Addition: column by column with a carry. Multiplication: `res[i + j] += a[i] * b[j]`, then propagate carries.
+--- hint
+`<`: compare lengths first (after stripping zeros), then digits from the most significant.
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+class BigInt {
+    vector<int> d;                       // digits, least significant first
+    void trim() { while (d.size() > 1 && d.back() == 0) d.pop_back(); }
+public:
+    BigInt(const string &s = "0") {
+        for (int i = (int)s.size() - 1; i >= 0; i--) d.push_back(s[i] - '0');
+        if (d.empty()) d.push_back(0);
+        trim();
+    }
+    BigInt operator+(const BigInt &o) const {
+        BigInt r;
+        r.d.assign(max(d.size(), o.d.size()) + 1, 0);
+        int carry = 0;
+        for (size_t i = 0; i < r.d.size(); i++) {
+            int s = carry + (i < d.size() ? d[i] : 0) + (i < o.d.size() ? o.d[i] : 0);
+            r.d[i] = s % 10;
+            carry = s / 10;
+        }
+        r.trim();
+        return r;
+    }
+    BigInt operator*(const BigInt &o) const {
+        BigInt r;
+        vector<long long> t(d.size() + o.d.size(), 0);
+        for (size_t i = 0; i < d.size(); i++)
+            for (size_t j = 0; j < o.d.size(); j++) t[i + j] += (long long)d[i] * o.d[j];
+        for (size_t i = 0; i + 1 < t.size(); i++) { t[i + 1] += t[i] / 10; t[i] %= 10; }
+        r.d.assign(t.begin(), t.end());
+        r.trim();
+        return r;
+    }
+    bool operator<(const BigInt &o) const {
+        if (d.size() != o.d.size()) return d.size() < o.d.size();
+        for (int i = (int)d.size() - 1; i >= 0; i--)
+            if (d[i] != o.d[i]) return d[i] < o.d[i];
+        return false;                      // equal
+    }
+    bool operator==(const BigInt &o) const { return d == o.d; }
+    friend ostream &operator<<(ostream &out, const BigInt &b) {
+        for (int i = (int)b.d.size() - 1; i >= 0; i--) out << b.d[i];
+        return out;
+    }
+    friend istream &operator>>(istream &in, BigInt &b) {
+        string s;
+        if (in >> s) b = BigInt(s);
+        return in;
+    }
+};
+
+int main() {
+    BigInt a, b;
+    while (cin >> a >> b)
+        cout << a + b << " " << a * b << " " << (a < b ? "true" : "false") << "\n";
+    return 0;
+}
+--- walk
+**Operators make a new type feel built in.** `a + b`, `a < b`, `cin >> a` all read exactly as they would for int. That's the goal of operator overloading.
+--- walk
+**Least significant digit first.** Addition and multiplication both start at the units column, so storing digits that way makes index i mean "the 10^i column". Printing goes backwards.
+--- walk
+**`while (cin >> a >> b)`.** `>>` returns the stream, and a stream converts to false once reading fails at the end of input. That's why `operator>>` must return `in`.
+
+=== group Inheritance and polymorphism
+
+=== assessment oop-5
+title: 5. Single and multilevel inheritance
+minutes: 90
+--- body
+Covers: deriving classes, public/protected/private members under inheritance, calling base constructors, function overriding (hiding) and multilevel chains. Lesson: [Inheritance](#cpp-inheritance).
+
+Viva questions: In what order do constructors and destructors run? Can a derived class access the base's private members? What's the difference between overloading and overriding?
+--- task
+title: Person and Student
+level: easy
+--- prompt
+Create a base class `Person` (name, age) with `display()`, and a derived class `Student` (adding roll and course) whose `display()` calls `Person::display()` first. Constructors print `Person()` / `Student()` and destructors print `~Person()` / `~Student()`.
+
+Input: `name age roll course`. Create a Student and display it.
+--- test
+Ada 19 42 CSE
+~~~
+Person()
+Student()
+Name: Ada
+Age: 19
+Roll: 42
+Course: CSE
+~Student()
+~Person()
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+class Person {
+protected:                 // accessible in derived classes
+    string name;
+    int age;
+public:
+    Person(const string &n, int a) : name(n), age(a) { cout << "Person()\n"; }
+    ~Person() { cout << "~Person()\n"; }
+    void display() const { cout << "Name: " << name << "\nAge: " << age << "\n"; }
+};
+
+class Student : public Person {
+    int roll;
+    string course;
+public:
+    Student(const string &n, int a, int r, const string &c) : Person(n, a), roll(r), course(c) {
+        cout << "Student()\n";
+    }
+    ~Student() { cout << "~Student()\n"; }
+    void display() const {
+        Person::display();               // reuse the base version, then add to it
+        cout << "Roll: " << roll << "\nCourse: " << course << "\n";
+    }
+};
+
+int main() {
+    string n, c;
+    int a, r;
+    cin >> n >> a >> r >> c;
+    Student s(n, a, r, c);
+    s.display();
+    return 0;
+}
+--- walk
+**Base first, derived last; destroyed in reverse.** The Person part must exist before Student's constructor body can use `name`. When the object dies, Student's destructor runs while the Person part still exists.
+--- walk
+**`Person::display()`.** Student's `display` hides the base one. The scope operator calls the hidden base version explicitly, so the code isn't duplicated.
+--- task
+title: Multilevel: Vehicle, Car, ElectricCar
+level: medium
+--- prompt
+Build a three-level chain: `Vehicle` (brand, wheels) → `Car` (adds seats) → `ElectricCar` (adds battery kWh and range km). Each level has `info()` that prints its own line after calling its parent's `info()`, and a `cost(km)`:
+
+- Vehicle: 0 (unknown)
+- Car: km × 7.5 (fuel)
+- ElectricCar: km × 1.2 (electricity), or `-1` if km exceeds the range
+
+Input: lines `V brand wheels`, `C brand wheels seats`, or `E brand wheels seats kwh range`, each followed by a distance `km`. Print the info lines, then `cost: X` (2 decimals, or `cost: out of range`), after the first line with the count.
+--- test
+2
+C Maruti 4 5 100
+E Tata 4 5 40 300 250
+~~~
+Vehicle: Maruti, 4 wheels
+Car: 5 seats
+cost: 750.00
+Vehicle: Tata, 4 wheels
+Car: 5 seats
+Electric: 40 kWh, 300 km range
+cost: 300.00
+--- test hidden
+2
+V Cart 2 10
+E Ola 2 1 3 100 101
+~~~
+Vehicle: Cart, 2 wheels
+cost: 0.00
+Vehicle: Ola, 2 wheels
+Car: 1 seats
+Electric: 3 kWh, 100 km range
+cost: out of range
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+class Vehicle {
+protected:
+    string brand;
+    int wheels;
+public:
+    Vehicle(const string &b, int w) : brand(b), wheels(w) {}
+    void info() const { cout << "Vehicle: " << brand << ", " << wheels << " wheels\n"; }
+    double cost(double) const { return 0; }
+};
+
+class Car : public Vehicle {
+protected:
+    int seats;
+public:
+    Car(const string &b, int w, int s) : Vehicle(b, w), seats(s) {}
+    void info() const { Vehicle::info(); cout << "Car: " << seats << " seats\n"; }
+    double cost(double km) const { return km * 7.5; }
+};
+
+class ElectricCar : public Car {           // multilevel: Vehicle -> Car -> ElectricCar
+    double kwh, range;
+public:
+    ElectricCar(const string &b, int w, int s, double k, double r) : Car(b, w, s), kwh(k), range(r) {}
+    void info() const { Car::info(); cout << "Electric: " << kwh << " kWh, " << range << " km range\n"; }
+    double cost(double km) const { return km > range ? -1 : km * 1.2; }
+};
+
+void report(double c) {
+    if (c < 0) cout << "cost: out of range\n";
+    else {
+        ostringstream o;                       // format in a separate stream, so cout's
+        o << fixed << setprecision(2) << c;    // settings stay untouched for the info lines
+        cout << "cost: " << o.str() << "\n";
+    }
+}
+
+int main() {
+    int n;
+    cin >> n;
+    while (n--) {
+        char t;
+        string b;
+        int w;
+        double km;
+        cin >> t >> b >> w;
+        if (t == 'V') { cin >> km; Vehicle v(b, w); v.info(); report(v.cost(km)); }
+        else if (t == 'C') { int s; cin >> s >> km; Car c(b, w, s); c.info(); report(c.cost(km)); }
+        else { int s; double k, r; cin >> s >> k >> r >> km; ElectricCar e(b, w, s, k, r); e.info(); report(e.cost(km)); }
+    }
+    return 0;
+}
+--- walk
+**Each level calls only its direct parent.** `ElectricCar::info` calls `Car::info`, which calls `Vehicle::info`. Each class knows about one level up and nothing more.
+--- walk
+**`protected` passes down the chain.** `seats` is protected in Car, so ElectricCar could use it too. Private members would be hidden even from direct children.
+--- walk
+**Formatting in a separate stream.** `fixed` and `setprecision` stay set on `cout` until changed. Formatting the cost in an `ostringstream` keeps them from leaking into the next info line, where `40 kWh` would otherwise print as `40.00 kWh`.
+--- task
+title: Access control under inheritance
+level: hard
+--- prompt
+Predict, then demonstrate, how public, protected and private inheritance change access. Write a base class `Base` with a public `pub()`, a protected `prot()` and a private `priv()`, each returning its name. Then derive:
+
+- `PubD : public Base`
+- `ProtD : protected Base`
+- `PrivD : private Base`
+
+Give each derived class a public function `tryAll()` that returns the names it **can** call, joined by commas. In `main`, print each class's `tryAll()` result, then whether `pub()` can be called **from main** on an object of each class (`yes`/`no`), which you work out yourself (calling an inaccessible function wouldn't compile, so print the answer as text).
+
+There's no input. Output the six lines shown in the test exactly.
+--- test
+~~~
+PubD: pub,prot
+ProtD: pub,prot
+PrivD: pub,prot
+main->PubD.pub(): yes
+main->ProtD.pub(): no
+main->PrivD.pub(): no
+--- hint
+Inside every derived class, public and protected base members are usable whatever the inheritance mode; private ones never are. The mode only changes what **outsiders** (and further derived classes) see.
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+class Base {
+public:
+    string pub() const { return "pub"; }
+protected:
+    string prot() const { return "prot"; }
+private:
+    string priv() const { return "priv"; }   // invisible to every derived class
+};
+
+// The inheritance mode caps how visible Base's members are to OUTSIDERS:
+//   public:    pub stays public,   prot stays protected
+//   protected: pub becomes protected
+//   private:   pub and prot become private
+class PubD : public Base { public: string tryAll() const { return pub() + "," + prot(); } };
+class ProtD : protected Base { public: string tryAll() const { return pub() + "," + prot(); } };
+class PrivD : private Base { public: string tryAll() const { return pub() + "," + prot(); } };
+
+int main() {
+    PubD a; ProtD b; PrivD c;
+    cout << "PubD: " << a.tryAll() << "\n";
+    cout << "ProtD: " << b.tryAll() << "\n";
+    cout << "PrivD: " << c.tryAll() << "\n";
+    a.pub();               // compiles: still public through public inheritance
+    // b.pub();            // error: 'pub' is a protected member of 'Base' here
+    // c.pub();            // error: 'pub' is a private member of 'Base' here
+    cout << "main->PubD.pub(): yes\n";
+    cout << "main->ProtD.pub(): no\n";
+    cout << "main->PrivD.pub(): no\n";
+    return 0;
+}
+--- walk
+**Inside the derived class, nothing changes.** All three can call `pub()` and `prot()`, and none can call `priv()`. Try un-commenting a `priv()` call to see the compiler's error.
+--- walk
+**The mode only restricts outsiders.** Protected or private inheritance downgrades the base's public members, so `main` can no longer call `b.pub()`. Un-comment those lines to see the errors explained in the Problems tab.
+--- walk
+**When to use which.** Public inheritance means "is a" and is almost always what you want. Private inheritance means "is implemented using" and is rare; composition (a member object) is usually clearer.
+
+=== assessment oop-6
+title: 6. Multiple, hierarchical and hybrid inheritance
+minutes: 90
+--- body
+Covers: a class with several base classes, several classes sharing one base, the diamond problem, and `virtual` base classes. Lesson: [Inheritance](#cpp-inheritance).
+
+Viva questions: What is the diamond problem? How does virtual inheritance fix it? With a virtual base, who calls the base's constructor? (The **most derived** class.)
+--- task
+title: Multiple inheritance
+level: easy
+--- prompt
+Create classes `Academic` (marks out of 100) and `Sports` (a sports score out of 50), and a class `Result` inheriting from **both**, which computes `total = marks + score` and a `pass` flag (marks ≥ 40). Constructors print `Academic()`, `Sports()`, `Result()` so the order is visible.
+
+Input: `marks score`. Print the constructor lines, then `total=T pass|fail`.
+--- test
+70 30
+~~~
+Academic()
+Sports()
+Result()
+total=100 pass
+--- test hidden
+39 50
+~~~
+Academic()
+Sports()
+Result()
+total=89 fail
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+class Academic {
+protected:
+    int marks;
+public:
+    Academic(int m) : marks(m) { cout << "Academic()\n"; }
+};
+
+class Sports {
+protected:
+    int score;
+public:
+    Sports(int s) : score(s) { cout << "Sports()\n"; }
+};
+
+// Bases are constructed in the order they're LISTED HERE, not the initialiser-list order
+class Result : public Academic, public Sports {
+public:
+    Result(int m, int s) : Academic(m), Sports(s) { cout << "Result()\n"; }
+    void show() const { cout << "total=" << marks + score << " " << (marks >= 40 ? "pass" : "fail") << "\n"; }
+};
+
+int main() {
+    int m, s;
+    cin >> m >> s;
+    Result r(m, s);
+    r.show();
+    return 0;
+}
+--- walk
+**Order of base construction.** It follows the order in `class Result : public Academic, public Sports`. Swapping the initialiser list doesn't change it (and the compiler warns that it's misleading).
+--- task
+title: Hierarchical: Shape family
+level: medium
+--- prompt
+Create a base `Shape` with a protected name and a `describe()` that prints `name: area=A` (2 decimals) using a member `area()` that each derived class provides. Derive **three** classes from it: `Circle`, `Square` and `Triangle` (base and height).
+
+This time, don't use `virtual`. Instead, give each derived class its own `describe()` that calls `Shape::describe(area())`-style code. Input: lines `C r`, `S side` or `T b h` after the count; print each description.
+
+(Assessment 7 redoes this properly with virtual functions. Seeing the repetition here is the point.)
+--- test
+3
+C 1
+S 2
+T 3 4
+~~~
+circle: area=3.14
+square: area=4.00
+triangle: area=6.00
+--- hint
+Give `Shape` a protected helper `void describeWith(double a) const` that prints the line, and call it from each derived class's `describe()`.
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+class Shape {
+protected:
+    string name;
+    Shape(const string &n) : name(n) {}          // protected: no plain Shape objects
+    void describeWith(double a) const { cout << name << ": area=" << fixed << setprecision(2) << a << "\n"; }
+};
+
+// Hierarchical inheritance: three classes, one base
+class Circle : public Shape {
+    double r;
+public:
+    Circle(double r) : Shape("circle"), r(r) {}
+    double area() const { return 3.141592653589793 * r * r; }
+    void describe() const { describeWith(area()); }
+};
+
+class Square : public Shape {
+    double s;
+public:
+    Square(double s) : Shape("square"), s(s) {}
+    double area() const { return s * s; }
+    void describe() const { describeWith(area()); }
+};
+
+class Triangle : public Shape {
+    double b, h;
+public:
+    Triangle(double b, double h) : Shape("triangle"), b(b), h(h) {}
+    double area() const { return 0.5 * b * h; }
+    void describe() const { describeWith(area()); }
+};
+
+int main() {
+    int n;
+    cin >> n;
+    while (n--) {
+        char t;
+        cin >> t;
+        if (t == 'C') { double r; cin >> r; Circle(r).describe(); }
+        else if (t == 'S') { double s; cin >> s; Square(s).describe(); }
+        else { double b, h; cin >> b >> h; Triangle(b, h).describe(); }
+    }
+    return 0;
+}
+--- walk
+**Shared code moves up.** The common part, printing, lives once in `Shape`. Each child only supplies what's different: its area.
+--- walk
+**The limit without virtual.** `main` has to know each object's exact type to call the right `describe()`. You can't put them in one `vector<Shape*>` and loop. Assessment 7 fixes that with virtual functions.
+--- walk
+**A protected constructor.** Nobody outside the family can create a bare `Shape`, only the derived classes can. It's a light version of an abstract class.
+--- task
+title: The diamond and virtual base classes
+level: hard
+--- prompt
+Model a teaching assistant: `Person` (name, prints `Person(name)` when constructed) → `Student` and `Teacher` (each derived from Person, printing `Student()` / `Teacher()`) → `TA` (derived from both, printing `TA()`).
+
+Use **virtual inheritance** so a TA contains exactly one Person. `TA` gets the name, a course it studies and a course it teaches. Print `name studies X, teaches Y`, then `Person objects constructed: N` using a static counter in Person.
+
+Input: `name studyCourse teachCourse`.
+--- test
+Ravi DSA C++
+~~~
+Person(Ravi)
+Student()
+Teacher()
+TA()
+Ravi studies DSA, teaches C++
+Person objects constructed: 1
+--- hint
+`class Student : virtual public Person` and `class Teacher : virtual public Person`. With a virtual base, the **most derived** class (TA) must call `Person(name)` in its initialiser list.
+--- hint
+Without `virtual`, the counter would say 2 and `name` would be ambiguous in TA. Try it.
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+class Person {
+protected:
+    string name;
+public:
+    static int constructed;
+    Person(const string &n = "?") : name(n) { constructed++; cout << "Person(" << name << ")\n"; }
+};
+int Person::constructed = 0;
+
+// virtual: Student and Teacher agree to SHARE one Person subobject
+class Student : virtual public Person {
+protected:
+    string studies;
+public:
+    Student(const string &c) : studies(c) { cout << "Student()\n"; }
+};
+
+class Teacher : virtual public Person {
+protected:
+    string teaches;
+public:
+    Teacher(const string &c) : teaches(c) { cout << "Teacher()\n"; }
+};
+
+class TA : public Student, public Teacher {
+public:
+    // The most derived class constructs the virtual base, before anything else
+    TA(const string &n, const string &s, const string &t) : Person(n), Student(s), Teacher(t) { cout << "TA()\n"; }
+    void show() const { cout << name << " studies " << studies << ", teaches " << teaches << "\n"; }
+};
+
+int main() {
+    string n, s, t;
+    cin >> n >> s >> t;
+    TA ta(n, s, t);
+    ta.show();
+    cout << "Person objects constructed: " << Person::constructed << "\n";
+    return 0;
+}
+--- walk
+**The diamond.** Student and Teacher both contain a Person. Without `virtual`, a TA would contain two Persons, two names, and `name` would be ambiguous: which one?
+--- walk
+**Virtual base: one shared copy.** With `virtual public Person`, there's a single Person inside a TA, and the counter shows 1.
+--- walk
+**Who constructs it.** Since Student and Teacher share the Person, neither can be in charge of building it. The most derived class, TA, calls `Person(n)` directly, and it runs **first**. Any `Person(...)` call in Student's or Teacher's initialiser lists would be ignored when building a TA.
+
+=== assessment oop-7
+title: 7. Runtime polymorphism
+minutes: 90
+--- body
+Covers: virtual functions, overriding with `override`, pure virtual functions and abstract classes, virtual destructors, base-class pointers and references, and `dynamic_cast`. Lesson: [Polymorphism](#cpp-polymorphism).
+
+Viva questions: What's a vtable? Why make a destructor virtual? Difference between compile-time and run-time polymorphism? Can a constructor be virtual? (No: the object's type isn't fixed until construction finishes.)
+--- task
+title: Virtual vs non-virtual
+level: easy
+--- prompt
+Create a base class `Animal` with a **non-virtual** `name()` returning `animal` and a **virtual** `sound()` returning `...`. Derive `Dog` (`dog`, `woof`) and `Cat` (`cat`, `meow`).
+
+Input: a list of `D` and `C` letters. Create the animals with `new`, store them as `Animal*` in a vector, and for each print `name() sound()` through the base pointer. Then delete them all (with a virtual destructor that prints nothing).
+--- test
+D C D
+~~~
+animal woof
+animal meow
+animal woof
+--- test hidden
+C
+~~~
+animal meow
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+class Animal {
+public:
+    string name() const { return "animal"; }           // NOT virtual: decided at compile time
+    virtual string sound() const { return "..."; }     // virtual: decided at run time
+    virtual ~Animal() = default;
+};
+
+class Dog : public Animal {
+public:
+    string name() const { return "dog"; }              // hides, but doesn't override
+    string sound() const override { return "woof"; }
+};
+
+class Cat : public Animal {
+public:
+    string name() const { return "cat"; }
+    string sound() const override { return "meow"; }
+};
+
+int main() {
+    vector<Animal *> zoo;
+    char c;
+    while (cin >> c) zoo.push_back(c == 'D' ? (Animal *)new Dog : (Animal *)new Cat);
+    for (Animal *a : zoo) cout << a->name() << " " << a->sound() << "\n";
+    for (Animal *a : zoo) delete a;                    // virtual ~Animal: the right destructor runs
+    return 0;
+}
+--- walk
+**Same pointer, two behaviours.** `a->name()` is non-virtual, so the compiler uses the pointer's type, Animal, and prints `animal`. `a->sound()` is virtual, so the program checks the actual object at run time and prints `woof` or `meow`.
+--- walk
+**This difference is the definition of runtime polymorphism.** Every OOP viva asks about it, and this program is the smallest demonstration.
+--- task
+title: Abstract employee payroll
+level: medium
+--- prompt
+Create an abstract class `Employee` (name, id) with pure virtual `double salary() const` and `string role() const`, and a non-virtual `print()` that uses them: `id name role salary` (2 decimals). Derive:
+
+- `FullTime(basic)`: salary = basic + 20 % HRA + 10 % DA
+- `PartTime(hours, rate)`: hours × rate
+- `Intern(stipend)`: the stipend
+
+Input: lines `F id name basic`, `P id name hours rate`, or `I id name stipend` after the count. Store them in a `vector<unique_ptr<Employee>>`, print them all, then the total payroll and the name of the highest-paid employee.
+--- test
+3
+F 1 Ada 50000
+P 2 Lin 80 250
+I 3 Sam 15000
+~~~
+1 Ada full-time 65000.00
+2 Lin part-time 20000.00
+3 Sam intern 15000.00
+total=100000.00
+highest=Ada
+--- test hidden
+1
+I 9 Zed 0
+~~~
+9 Zed intern 0.00
+total=0.00
+highest=Zed
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+class Employee {
+protected:
+    string name;
+    int id;
+public:
+    Employee(int i, const string &n) : name(n), id(i) {}
+    virtual double salary() const = 0;        // pure virtual: Employee is abstract
+    virtual string role() const = 0;
+    void print() const {                       // works for EVERY kind of employee
+        cout << id << " " << name << " " << role() << " " << fixed << setprecision(2) << salary() << "\n";
+    }
+    const string &getName() const { return name; }
+    virtual ~Employee() = default;
+};
+
+class FullTime : public Employee {
+    double basic;
+public:
+    FullTime(int i, const string &n, double b) : Employee(i, n), basic(b) {}
+    double salary() const override { return basic * 1.3; }   // + 20% HRA + 10% DA
+    string role() const override { return "full-time"; }
+};
+
+class PartTime : public Employee {
+    double hours, rate;
+public:
+    PartTime(int i, const string &n, double h, double r) : Employee(i, n), hours(h), rate(r) {}
+    double salary() const override { return hours * rate; }
+    string role() const override { return "part-time"; }
+};
+
+class Intern : public Employee {
+    double stipend;
+public:
+    Intern(int i, const string &n, double s) : Employee(i, n), stipend(s) {}
+    double salary() const override { return stipend; }
+    string role() const override { return "intern"; }
+};
+
+int main() {
+    int n;
+    cin >> n;
+    vector<unique_ptr<Employee>> staff;
+    while (n--) {
+        char t; int id; string nm;
+        cin >> t >> id >> nm;
+        if (t == 'F') { double b; cin >> b; staff.push_back(make_unique<FullTime>(id, nm, b)); }
+        else if (t == 'P') { double h, r; cin >> h >> r; staff.push_back(make_unique<PartTime>(id, nm, h, r)); }
+        else { double s; cin >> s; staff.push_back(make_unique<Intern>(id, nm, s)); }
+    }
+    double total = 0;
+    const Employee *best = nullptr;
+    for (const auto &e : staff) {
+        e->print();
+        total += e->salary();
+        if (!best || e->salary() > best->salary()) best = e.get();
+    }
+    cout << "total=" << total << "\nhighest=" << best->getName() << "\n";
+    return 0;
+}
+--- walk
+**The template method pattern.** `print()` is written once in the base class, but it calls the virtual `role()` and `salary()`, which each subclass fills in.
+--- walk
+**Abstract base, concrete children.** You can't create an `Employee` itself, because "an employee with no way to compute salary" makes no sense. The compiler enforces it.
+--- task
+title: dynamic_cast and a virtual destructor
+level: hard
+--- prompt
+Create an abstract `Account` (number, balance) with a pure virtual `monthEnd()` and a **virtual destructor** that prints `~Account number`. Derive:
+
+- `Savings`: monthEnd adds 0.5 % interest; it has an extra function `withdrawLimit()` returning 3. Its destructor prints `~Savings number`.
+- `Current`: monthEnd deducts a fee of 50 if the balance is below 1000. Its destructor prints `~Current number`.
+
+Input: lines `S number balance` or `C number balance` after the count. Store them as `Account*`. Run `monthEnd()` on each and print `number balance` (2 decimals). Then, for each account, use `dynamic_cast<Savings*>` to print `number: savings, limit 3` or `number: not savings`. Finally `delete` all of them through the base pointers, in input order.
+--- test
+2
+S 1 2000
+C 2 500
+~~~
+1 2010.00
+2 450.00
+1: savings, limit 3
+2: not savings
+~Savings 1
+~Account 1
+~Current 2
+~Account 2
+--- test hidden
+1
+C 7 1000
+~~~
+7 1000.00
+7: not savings
+~Current 7
+~Account 7
+--- hint
+`if (Savings *s = dynamic_cast<Savings *>(acc)) { … }`: the cast gives `nullptr` when the object isn't really a Savings.
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+class Account {
+protected:
+    int number;
+    double balance;
+public:
+    Account(int n, double b) : number(n), balance(b) {}
+    virtual void monthEnd() = 0;
+    void show() const { cout << number << " " << fixed << setprecision(2) << balance << "\n"; }
+    int getNumber() const { return number; }
+    virtual ~Account() { cout << "~Account " << number << "\n"; }   // virtual: see the walkthrough
+};
+
+class Savings : public Account {
+public:
+    Savings(int n, double b) : Account(n, b) {}
+    void monthEnd() override { balance *= 1.005; }
+    int withdrawLimit() const { return 3; }          // only Savings has this
+    ~Savings() override { cout << "~Savings " << number << "\n"; }
+};
+
+class Current : public Account {
+public:
+    Current(int n, double b) : Account(n, b) {}
+    void monthEnd() override { if (balance < 1000) balance -= 50; }
+    ~Current() override { cout << "~Current " << number << "\n"; }
+};
+
+int main() {
+    int n;
+    cin >> n;
+    vector<Account *> v;
+    while (n--) {
+        char t; int num; double b;
+        cin >> t >> num >> b;
+        if (t == 'S') v.push_back(new Savings(num, b));
+        else v.push_back(new Current(num, b));
+    }
+    for (Account *a : v) { a->monthEnd(); a->show(); }
+    for (Account *a : v) {
+        // dynamic_cast checks the REAL type at run time; nullptr if it doesn't match
+        if (Savings *s = dynamic_cast<Savings *>(a))
+            cout << a->getNumber() << ": savings, limit " << s->withdrawLimit() << "\n";
+        else
+            cout << a->getNumber() << ": not savings\n";
+    }
+    for (Account *a : v) delete a;
+    return 0;
+}
+--- walk
+**Virtual destructor.** `delete a` where `a` is an `Account*` runs `~Savings` and then `~Account`, because the destructor is virtual. Without `virtual`, only `~Account` would run, which is undefined behaviour and a leak of anything Savings owned.
+--- walk
+**dynamic_cast: a safe downcast.** It asks the object's run-time type information whether it really is a Savings. It only works on polymorphic classes (those with at least one virtual function). Needing it often is a sign the function should be virtual instead.
+
+=== group Generic code, errors and the STL
+
+=== assessment oop-8
+title: 8. Templates
+minutes: 90
+--- body
+Covers: function templates, class templates, multiple type parameters, non-type parameters and specialisation. Lesson: [Templates](#cpp-templates).
+
+Viva questions: What's the difference between a template and a macro? (Templates are type-checked.) When are templates instantiated? (At compile time.) Is a template compile-time or run-time polymorphism?
+--- task
+title: Generic functions
+level: easy
+--- prompt
+Write function templates `T maxOf(const vector<T>&)`, `void swapVals(T&, T&)` and `int countIf(const vector<T>&, const T& x)` (how many elements equal x).
+
+Input: `n`, n integers; then `m`, m words. Print, for the ints and then for the words: the max, the count of the **first** element, and the first and last elements after swapping them.
+--- test
+4
+3 9 3 1
+3
+pear apple pear
+~~~
+9 2 1 3
+pear 2 pear pear
+--- test hidden
+1
+5
+1
+z
+~~~
+5 1 5 5
+z 1 z z
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+template <typename T>
+T maxOf(const vector<T> &v) {
+    T best = v[0];
+    for (const T &x : v) if (best < x) best = x;    // needs only operator< on T
+    return best;
+}
+
+template <typename T>
+void swapVals(T &a, T &b) { T t = a; a = b; b = t; }
+
+template <typename T>
+int countIf(const vector<T> &v, const T &x) {
+    int c = 0;
+    for (const T &y : v) if (y == x) c++;
+    return c;
+}
+
+// One more template, so the report is written once for both types
+template <typename T>
+void report(vector<T> v) {
+    cout << maxOf(v) << " " << countIf(v, v[0]) << " ";
+    swapVals(v.front(), v.back());
+    cout << v.front() << " " << v.back() << "\n";
+}
+
+int main() {
+    int n, m;
+    cin >> n;
+    vector<int> a(n);
+    for (auto &x : a) cin >> x;
+    cin >> m;
+    vector<string> w(m);
+    for (auto &x : w) cin >> x;
+    report(a);       // T = int
+    report(w);       // T = string
+    return 0;
+}
+--- walk
+**One definition, two instantiations.** The compiler generates `report<int>` and `report<string>` (and the functions they call) from the same source. Strings compare alphabetically with `<`, so `maxOf` gives "pear".
+--- walk
+**Requirements come from the body.** `maxOf` uses `<` and copying; `countIf` uses `==`. Any type that has them works; any other type fails to compile at the call.
+--- task
+title: A generic Pair and min/max container
+level: medium
+--- prompt
+Write a class template `Pair<K, V>` with `first`, `second`, and an `operator<` comparing by second, then first. Then write `template <typename T> class MinMax` that tracks the minimum and maximum of everything `add`ed to it (using only `<`), with `min()`, `max()` and `count()`.
+
+Input: n lines of `name score`. Add each as `Pair<string, int>` to a `MinMax<Pair<string,int>>`, and each score to a `MinMax<int>`. Print the lowest and highest pairs as `name score`, then the min and max scores and the count.
+--- test
+4
+ada 90
+lin 75
+sam 90
+bob 75
+~~~
+lowest: bob 75
+highest: sam 90
+scores: 75..90 (4)
+--- test hidden
+1
+x -5
+~~~
+lowest: x -5
+highest: x -5
+scores: -5..-5 (1)
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+template <typename K, typename V>
+struct Pair {
+    K first;
+    V second;
+    bool operator<(const Pair &o) const {
+        if (second != o.second) return second < o.second;
+        return first < o.first;
+    }
+};
+
+template <typename T>
+class MinMax {
+    T lo{}, hi{};          // value-initialised: 0 for int, empty for strings
+    int n = 0;
+public:
+    void add(const T &x) {
+        if (n == 0) lo = hi = x;
+        else {
+            if (x < lo) lo = x;
+            if (hi < x) hi = x;   // only operator< is needed, never >
+        }
+        n++;
+    }
+    const T &min() const { return lo; }
+    const T &max() const { return hi; }
+    int count() const { return n; }
+};
+
+int main() {
+    int n;
+    cin >> n;
+    MinMax<Pair<string, int>> people;     // a template of a template
+    MinMax<int> scores;
+    while (n--) {
+        Pair<string, int> p;
+        cin >> p.first >> p.second;
+        people.add(p);
+        scores.add(p.second);
+    }
+    cout << "lowest: " << people.min().first << " " << people.min().second << "\n";
+    cout << "highest: " << people.max().first << " " << people.max().second << "\n";
+    cout << "scores: " << scores.min() << ".." << scores.max() << " (" << scores.count() << ")\n";
+    return 0;
+}
+--- walk
+**Templates compose.** `MinMax<Pair<string,int>>` works because `Pair` provides `operator<`, which is all `MinMax` needs. This is exactly how `set<pair<int,int>>` works in the STL.
+--- walk
+**Ties.** Ada and Sam both have 90; comparing by name next makes Sam the "highest" (since "sam" > "ada"). Bob beats Lin for lowest the same way.
+--- task
+title: Template specialisation and a fixed-size stack
+level: hard
+--- prompt
+Write `template <typename T, int N> class FixedStack` with capacity N (a **non-type** template parameter) that throws `overflow_error("full")` and `underflow_error("empty")`. Add a function template `string describe(const T&)` returning `value:<x>`, and a **specialisation** `describe<bool>` returning `flag:yes` or `flag:no`.
+
+Commands on a `FixedStack<int, 3>` and a `FixedStack<bool, 2>`, after the first line with their count: `I push x`, `I pop`, `B push 0|1`, `B pop`. `pop` prints `describe(top)` and removes it. Print `error: full` / `error: empty` on exceptions.
+--- test
+8
+I push 4
+I push 5
+I push 6
+I push 7
+I pop
+B pop
+B push 1
+B pop
+~~~
+error: full
+value:6
+error: empty
+flag:yes
+--- hint
+`template <> string describe<bool>(const bool &b) { return b ? "flag:yes" : "flag:no"; }`
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+template <typename T, int N>            // N is a compile-time constant
+class FixedStack {
+    T items[N];                         // so it can size a plain array
+    int top = 0;
+public:
+    void push(const T &x) {
+        if (top == N) throw overflow_error("full");
+        items[top++] = x;
+    }
+    T pop() {
+        if (top == 0) throw underflow_error("empty");
+        return items[--top];
+    }
+};
+
+template <typename T>
+string describe(const T &x) { return "value:" + to_string(x); }
+
+// Full specialisation: a different body just for bool
+template <>
+string describe<bool>(const bool &b) { return b ? "flag:yes" : "flag:no"; }
+
+int main() {
+    FixedStack<int, 3> si;
+    FixedStack<bool, 2> sb;
+    int n;
+    cin >> n;
+    while (n--) {
+        string which, op;
+        cin >> which >> op;
+        try {
+            if (which == "I") {
+                if (op == "push") { int x; cin >> x; si.push(x); }
+                else cout << describe(si.pop()) << "\n";
+            } else {
+                if (op == "push") { int x; cin >> x; sb.push(x != 0); }
+                else cout << describe(sb.pop()) << "\n";
+            }
+        } catch (const exception &e) {           // overflow_error and underflow_error are both exceptions
+            cout << "error: " << e.what() << "\n";
+        }
+    }
+    return 0;
+}
+--- walk
+**Non-type parameters.** `FixedStack<int, 3>` and `FixedStack<int, 4>` are different types, each with an array of exactly that size, decided at compile time. `std::array<T, N>` works the same way.
+--- walk
+**Specialisation.** The generic `describe` would print `value:1` for `true`. The `bool` specialisation replaces it with a more meaningful version, and the compiler picks it automatically for bool arguments.
+
+=== assessment oop-9
+title: 9. Exception handling
+minutes: 90
+--- body
+Covers: `try`, `throw` and `catch`, multiple catch blocks and their order, catch-all, rethrowing, standard exceptions, custom exception classes and stack unwinding. Lesson: [Exception handling](#cpp-exceptions).
+
+Viva questions: What happens to local objects when an exception is thrown? Why catch by reference? What happens if nothing catches an exception? (`std::terminate`.)
+--- task
+title: Safe calculator
+level: easy
+--- prompt
+Read lines `a op b` (integers, op one of `+ - * / %`) after the first line with the count. Write `long long calc(long long a, char op, long long b)` that throws:
+
+- `runtime_error("division by zero")` for `/` or `%` by 0,
+- `invalid_argument("unknown operator")` for anything else,
+- `overflow_error("overflow")` if the result doesn't fit in 32 bits (use `long long` to check).
+
+Print the result or `error: message`.
+--- test
+5
+6 * 7
+1 / 0
+5 ^ 2
+2147483647 + 1
+-7 % 3
+~~~
+42
+error: division by zero
+error: unknown operator
+error: overflow
+-1
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+long long calc(long long a, char op, long long b) {
+    long long r;
+    switch (op) {
+        case '+': r = a + b; break;
+        case '-': r = a - b; break;
+        case '*': r = a * b; break;
+        case '/': case '%':
+            if (b == 0) throw runtime_error("division by zero");
+            r = op == '/' ? a / b : a % b;
+            break;
+        default: throw invalid_argument("unknown operator");
+    }
+    if (r > INT_MAX || r < INT_MIN) throw overflow_error("overflow");   // checked in 64 bits
+    return r;
+}
+
+int main() {
+    int n;
+    cin >> n;
+    while (n--) {
+        long long a, b;
+        char op;
+        cin >> a >> op >> b;
+        try {
+            cout << calc(a, op, b) << "\n";
+        } catch (const exception &e) {      // all three derive from std::exception
+            cout << "error: " << e.what() << "\n";
+        }
+    }
+    return 0;
+}
+--- walk
+**Detect where it happens, handle where it makes sense.** `calc` knows *what* went wrong but not what to do about it; `main` decides to print a message and continue with the next line.
+--- walk
+**One handler for all.** `runtime_error`, `invalid_argument` and `overflow_error` all derive from `std::exception`, so `catch (const exception &e)` handles each, and `what()` returns the right message thanks to virtual dispatch.
+--- task
+title: Custom exceptions and catch order
+level: medium
+--- prompt
+Create an exception hierarchy: `AppError : runtime_error`, with `ValidationError : AppError` (with a `field` member) and `NotFound : AppError` (with an `id` member).
+
+A `Registry` of users (id → name) supports `ADD id name` (name must be 3–10 letters; otherwise throw `ValidationError` for field `name`; id must be positive, otherwise `ValidationError` for field `id`), `GET id` (throws `NotFound`) and `DEL id` (throws `NotFound`).
+
+Catch, **in this order**: `ValidationError` → print `invalid field: message`; `NotFound` → print `not found: id`; `AppError` → print `app error: message`. Successful commands print `ok` (ADD, DEL) or the name (GET).
+--- test
+6
+ADD 1 Ada
+ADD 2 Jo
+ADD -3 Kim
+GET 1
+GET 2
+DEL 2
+~~~
+ok
+invalid name: name must be 3-10 letters
+invalid id: id must be positive
+Ada
+not found: 2
+not found: 2
+--- test hidden digits in name
+2
+ADD 5 R2D2x
+GET 5
+~~~
+invalid name: name must be 3-10 letters
+not found: 5
+--- hint
+`class ValidationError : public AppError { public: string field; ValidationError(const string &f, const string &msg) : AppError(msg), field(f) {} };`
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+class AppError : public runtime_error {
+public:
+    using runtime_error::runtime_error;          // inherit runtime_error(const string&)
+};
+class ValidationError : public AppError {
+public:
+    string field;
+    ValidationError(const string &f, const string &m) : AppError(m), field(f) {}
+};
+class NotFound : public AppError {
+public:
+    int id;
+    NotFound(int i) : AppError("not found"), id(i) {}
+};
+
+class Registry {
+    map<int, string> users;
+public:
+    void add(int id, const string &name) {
+        if (id <= 0) throw ValidationError("id", "id must be positive");
+        bool letters = all_of(name.begin(), name.end(), [](char c) { return isalpha((unsigned char)c); });
+        if (name.size() < 3 || name.size() > 10 || !letters) throw ValidationError("name", "name must be 3-10 letters");
+        users[id] = name;
+    }
+    const string &get(int id) const {
+        auto it = users.find(id);
+        if (it == users.end()) throw NotFound(id);
+        return it->second;
+    }
+    void del(int id) { if (!users.erase(id)) throw NotFound(id); }
+};
+
+int main() {
+    Registry r;
+    int n;
+    cin >> n;
+    while (n--) {
+        string cmd;
+        int id;
+        cin >> cmd >> id;
+        try {
+            if (cmd == "ADD") { string name; cin >> name; r.add(id, name); cout << "ok\n"; }
+            else if (cmd == "GET") cout << r.get(id) << "\n";
+            else { r.del(id); cout << "ok\n"; }
+        }
+        // Most specific first: a catch for AppError placed above these would swallow them
+        catch (const ValidationError &e) { cout << "invalid " << e.field << ": " << e.what() << "\n"; }
+        catch (const NotFound &e) { cout << "not found: " << e.id << "\n"; }
+        catch (const AppError &e) { cout << "app error: " << e.what() << "\n"; }
+    }
+    return 0;
+}
+--- walk
+**Exceptions carry data.** `ValidationError` carries which field failed; `NotFound` carries which id. The handlers use those members to print precise messages.
+--- walk
+**Catch order matters.** Handlers are tried top to bottom, and a base-class handler matches derived exceptions too. With `AppError` first, the two specific handlers would never run (and the compiler warns about it).
+--- task
+title: Stack unwinding and rethrow
+level: hard
+--- prompt
+Demonstrate stack unwinding. A class `Guard` prints `enter name` when constructed and `leave name` when destroyed. Three functions call each other: `level1` → `level2` → `level3`, each creating a Guard named after itself. `level3(x)` throws `out_of_range("x too big")` if x > 10, and `invalid_argument("x negative")` if x < 0.
+
+`level2` catches `invalid_argument` only, prints `level2 handled: msg`, and **rethrows** it with `throw;`. `main` catches any `exception`, printing `main caught: msg`. For each input x, print the trace, then `done x`.
+--- test
+3
+5
+11
+-1
+~~~
+enter level1
+enter level2
+enter level3
+leave level3
+leave level2
+leave level1
+done 5
+enter level1
+enter level2
+enter level3
+leave level3
+leave level2
+leave level1
+main caught: x too big
+done 11
+enter level1
+enter level2
+enter level3
+leave level3
+level2 handled: x negative
+leave level2
+leave level1
+main caught: x negative
+done -1
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+struct Guard {
+    string name;
+    Guard(const string &n) : name(n) { cout << "enter " << name << "\n"; }
+    ~Guard() { cout << "leave " << name << "\n"; }    // runs even when an exception passes
+};
+
+void level3(int x) {
+    Guard g("level3");
+    if (x > 10) throw out_of_range("x too big");
+    if (x < 0) throw invalid_argument("x negative");
+}
+
+void level2(int x) {
+    Guard g("level2");
+    try {
+        level3(x);
+    } catch (const invalid_argument &e) {
+        cout << "level2 handled: " << e.what() << "\n";
+        throw;                 // rethrow the SAME exception object upwards
+    }
+}
+
+void level1(int x) {
+    Guard g("level1");
+    level2(x);
+}
+
+int main() {
+    int n;
+    cin >> n;
+    while (n--) {
+        int x;
+        cin >> x;
+        try {
+            level1(x);
+        } catch (const exception &e) {
+            cout << "main caught: " << e.what() << "\n";
+        }
+        cout << "done " << x << "\n";
+    }
+    return 0;
+}
+--- walk
+**Unwinding runs destructors.** When `level3` throws, every Guard between the throw and the handler is destroyed, innermost first, before the catch block runs. That's what RAII relies on.
+--- walk
+**`x too big` passes straight through level2.** level2 only catches `invalid_argument`, so `out_of_range` keeps unwinding to `main`.
+--- walk
+**`throw;` versus `throw e;`.** `throw;` rethrows the original object, keeping its real type. `throw e;` would throw a **copy** of the caught type, slicing off anything more specific.
+
+=== assessment oop-10
+title: 10. STL mini project
+minutes: 120
+--- body
+Covers: combining everything — classes, inheritance, polymorphism, operator overloading, exceptions — with STL containers (`vector`, `map`, `set`, `priority_queue`) and algorithms (`sort`, `find_if`, `count_if`, lambdas). Lessons: [STL containers](#cpp-stl-containers) and [STL algorithms](#cpp-stl-algorithms).
+
+Many labs end with a small management system. These three tasks are typical; the hard one is a complete mini project.
+--- task
+title: Phone book with map
+level: easy
+--- prompt
+Implement a phone book with a `map<string, string>` (name → number). Commands, after the count line: `ADD name number` (print `updated` if the name existed, otherwise `added`), `FIND name` (print the number or `not found`), `DEL name`, `PREFIX p` (print every `name number` whose name starts with p, alphabetically, or `none`). Use `lower_bound` for PREFIX.
+--- test
+7
+ADD bob 111
+ADD alice 222
+ADD bobby 333
+ADD bob 444
+FIND bob
+PREFIX bo
+PREFIX z
+~~~
+added
+added
+added
+updated
+444
+bob 444
+bobby 333
+none
+--- test hidden
+2
+DEL x
+FIND x
+~~~
+not found
+--- hint
+Names starting with p are contiguous in a sorted map: start at `lower_bound(p)` and stop when `name.compare(0, p.size(), p) != 0`.
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    map<string, string> book;           // sorted by name: PREFIX results come out alphabetical
+    int n;
+    cin >> n;
+    while (n--) {
+        string cmd, name;
+        cin >> cmd >> name;
+        if (cmd == "ADD") {
+            string num;
+            cin >> num;
+            cout << (book.count(name) ? "updated" : "added") << "\n";
+            book[name] = num;
+        } else if (cmd == "FIND") {
+            auto it = book.find(name);
+            cout << (it == book.end() ? "not found" : it->second) << "\n";
+        } else if (cmd == "DEL") {
+            book.erase(name);           // erasing a missing key is harmless
+        } else {
+            bool any = false;
+            for (auto it = book.lower_bound(name); it != book.end() && it->first.compare(0, name.size(), name) == 0; ++it) {
+                cout << it->first << " " << it->second << "\n";
+                any = true;
+            }
+            if (!any) cout << "none\n";
+        }
+    }
+    return 0;
+}
+--- walk
+**Prefix search in O(log n + k).** In sorted order, all names starting with "bo" sit together, right from `lower_bound("bo")`. The loop stops at the first name that doesn't match, instead of scanning the whole map.
+--- task
+title: Task scheduler with priority_queue
+level: medium
+--- prompt
+Tasks have a name, a priority (higher first) and an arrival number (earlier first on equal priority). Commands, after the count: `ADD name priority`, `RUN` (print and remove the next task, or `idle`), `PEEK`, `COUNT`. Overload `operator<` on a `Task` class so that a plain `priority_queue<Task>` gives the right order.
+--- test
+7
+ADD write 2
+ADD read 5
+ADD test 5
+RUN
+PEEK
+COUNT
+RUN
+~~~
+read
+test
+2
+test
+--- test hidden
+2
+RUN
+PEEK
+~~~
+idle
+idle
+--- hint
+`priority_queue` puts the **largest** on top. So `a < b` must mean "a runs after b": lower priority, or same priority and later arrival.
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+class Task {
+    string name;
+    int priority, arrival;
+public:
+    Task(const string &n, int p, int a) : name(n), priority(p), arrival(a) {}
+    const string &getName() const { return name; }
+    // "less important than": priority_queue keeps the MOST important on top
+    bool operator<(const Task &o) const {
+        if (priority != o.priority) return priority < o.priority;
+        return arrival > o.arrival;      // later arrival = less important
+    }
+};
+
+int main() {
+    priority_queue<Task> pq;
+    int n, counter = 0;
+    cin >> n;
+    while (n--) {
+        string cmd;
+        cin >> cmd;
+        if (cmd == "ADD") { string nm; int p; cin >> nm >> p; pq.push(Task(nm, p, counter++)); }
+        else if (cmd == "COUNT") cout << pq.size() << "\n";
+        else if (pq.empty()) cout << "idle\n";
+        else {
+            cout << pq.top().getName() << "\n";
+            if (cmd == "RUN") pq.pop();
+        }
+    }
+    return 0;
+}
+--- walk
+**The comparator defines "less important".** `priority_queue` is a max-heap by `<`. The arrival tie-break is reversed (`>`) because an **earlier** task should be on top.
+--- walk
+**Without the arrival number** two tasks of equal priority could come out in any order, since heaps aren't stable.
+--- task
+title: Student management system
+level: hard
+--- prompt
+A complete mini project. Classes:
+
+- abstract `Person` (id, name) with pure virtual `string role() const`;
+- `Student : Person` with a `map<string,int>` of course → marks, and `double average()`;
+- `Faculty : Person` with a `set<string>` of courses taught;
+- `University` owning everyone in a `map<int, unique_ptr<Person>>`.
+
+Commands, after the count:
+
+- `STU id name` / `FAC id name`: add (print `error: duplicate id` if taken)
+- `TEACH fid course`: the faculty member teaches the course
+- `MARK sid course marks`: record marks (0–100). Errors: `error: no such student`, `error: marks out of range`, `error: course has no teacher` (no faculty teaches it).
+- `REPORT sid`: print `name avg=A` (2 decimals) then each `course marks` alphabetically; a student with no marks prints `name avg=0.00`.
+- `TOP course`: the student with the highest marks in that course as `name marks` (smallest id on ties), or `none`.
+- `LIST`: everyone by id as `id name role`.
+
+Use exceptions internally and catch them in `main`. Use `dynamic_cast` to tell students from faculty.
+--- test
+11
+FAC 1 Rao
+STU 10 Ada
+STU 11 Lin
+TEACH 1 DSA
+MARK 10 DSA 88
+MARK 11 DSA 92
+MARK 10 OOP 70
+MARK 12 DSA 50
+MARK 10 DSA 101
+REPORT 10
+TOP DSA
+~~~
+error: course has no teacher
+error: no such student
+error: marks out of range
+Ada avg=88.00
+DSA 88
+Lin 92
+--- test
+5
+STU 2 Sam
+STU 2 Max
+FAC 1 Iyer
+LIST
+TOP OOP
+~~~
+error: duplicate id
+1 Iyer faculty
+2 Sam student
+none
+--- test hidden marking faculty
+4
+FAC 1 Rao
+TEACH 1 AI
+MARK 1 AI 50
+REPORT 1
+~~~
+error: no such student
+error: no such student
+--- solution cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+class Person {
+protected:
+    int id;
+    string name;
+public:
+    Person(int i, const string &n) : id(i), name(n) {}
+    virtual string role() const = 0;
+    const string &getName() const { return name; }
+    int getId() const { return id; }
+    virtual ~Person() = default;
+};
+
+class Student : public Person {
+    map<string, int> marks;                 // course -> marks, kept sorted by course
+public:
+    using Person::Person;                   // inherit the constructor
+    string role() const override { return "student"; }
+    void setMarks(const string &c, int m) { marks[c] = m; }
+    double average() const {
+        if (marks.empty()) return 0;
+        double s = 0;
+        for (const auto &[c, m] : marks) s += m;
+        return s / marks.size();
+    }
+    const map<string, int> &allMarks() const { return marks; }
+    int marksIn(const string &c) const { auto it = marks.find(c); return it == marks.end() ? -1 : it->second; }
+};
+
+class Faculty : public Person {
+    set<string> courses;
+public:
+    using Person::Person;
+    string role() const override { return "faculty"; }
+    void teach(const string &c) { courses.insert(c); }
+    bool teaches(const string &c) const { return courses.count(c) > 0; }
+};
+
+class UniError : public runtime_error { public: using runtime_error::runtime_error; };
+
+class University {
+    map<int, unique_ptr<Person>> people;    // sorted by id: LIST comes out in order
+    Student &student(int id) {
+        auto it = people.find(id);
+        Student *s = it == people.end() ? nullptr : dynamic_cast<Student *>(it->second.get());
+        if (!s) throw UniError("no such student");
+        return *s;
+    }
+public:
+    void add(unique_ptr<Person> p) {
+        int id = p->getId();
+        if (people.count(id)) throw UniError("duplicate id");
+        people[id] = move(p);               // unique ownership moves into the map
+    }
+    void teach(int fid, const string &c) {
+        auto it = people.find(fid);
+        Faculty *f = it == people.end() ? nullptr : dynamic_cast<Faculty *>(it->second.get());
+        if (!f) throw UniError("no such faculty");
+        f->teach(c);
+    }
+    void mark(int sid, const string &c, int m) {
+        Student &s = student(sid);
+        if (m < 0 || m > 100) throw UniError("marks out of range");
+        bool taught = any_of(people.begin(), people.end(), [&](const auto &kv) {
+            auto *f = dynamic_cast<Faculty *>(kv.second.get());
+            return f && f->teaches(c);
+        });
+        if (!taught) throw UniError("course has no teacher");
+        s.setMarks(c, m);
+    }
+    void report(int sid) {
+        Student &s = student(sid);
+        cout << s.getName() << " avg=" << fixed << setprecision(2) << s.average() << "\n";
+        for (const auto &[c, m] : s.allMarks()) cout << c << " " << m << "\n";
+    }
+    void top(const string &c) const {
+        const Student *best = nullptr;
+        for (const auto &[id, p] : people) {           // ascending id: first max wins ties
+            auto *s = dynamic_cast<const Student *>(p.get());
+            if (s && s->marksIn(c) >= 0 && (!best || s->marksIn(c) > best->marksIn(c))) best = s;
+        }
+        if (best) cout << best->getName() << " " << best->marksIn(c) << "\n";
+        else cout << "none\n";
+    }
+    void list() const {
+        for (const auto &[id, p] : people) cout << id << " " << p->getName() << " " << p->role() << "\n";
+    }
+};
+
+int main() {
+    University u;
+    int n;
+    cin >> n;
+    while (n--) {
+        string cmd;
+        cin >> cmd;
+        try {
+            if (cmd == "STU" || cmd == "FAC") {
+                int id; string nm;
+                cin >> id >> nm;
+                if (cmd == "STU") u.add(make_unique<Student>(id, nm));
+                else u.add(make_unique<Faculty>(id, nm));
+            } else if (cmd == "TEACH") { int f; string c; cin >> f >> c; u.teach(f, c); }
+            else if (cmd == "MARK") { int s, m; string c; cin >> s >> c >> m; u.mark(s, c, m); }
+            else if (cmd == "REPORT") { int s; cin >> s; u.report(s); }
+            else if (cmd == "TOP") { string c; cin >> c; u.top(c); }
+            else if (cmd == "LIST") u.list();
+        } catch (const UniError &e) {
+            cout << "error: " << e.what() << "\n";
+        }
+    }
+    return 0;
+}
+--- walk
+**Every OOP idea in one program.** Abstraction (`Person` with a pure virtual `role`), inheritance (`Student`, `Faculty`), polymorphism (`p->role()` in LIST), encapsulation (private maps behind methods), exceptions for errors, and RAII through `unique_ptr`.
+--- walk
+**The right container for each job.** `map<int, …>` keeps people sorted by id for LIST. A `map<string,int>` keeps a student's courses alphabetical for REPORT. A `set<string>` answers "does this faculty teach X?" in O(log n).
+--- walk
+**`dynamic_cast` as a type check.** `student(id)` fails with "no such student" both when the id doesn't exist **and** when it belongs to a faculty member, which is what the hidden test checks.
+--- walk
+**Order of the checks in MARK.** Student first, then the range, then the teacher. The examples show each error separately, so the order is visible in the output; a different order would print different messages for input with several problems.

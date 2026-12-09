@@ -1,0 +1,2599 @@
+=== track python
+title: Python
+short: Py
+lang: python
+blurb: Python from zero: how the interpreter runs your code, values and types, control flow, functions, lists, strings, dictionaries and sets, classes, and errors. Every exercise runs real CPython in your browser.
+--- intro
+Python reads almost like pseudocode, which is why it's the usual first language and the usual language for interviews, scripting and data work. It hides memory management and types until you need them, so you can focus on the problem.
+
+If you already did the C track, watch for the differences each lesson points out: they're where C programmers trip up.
+
+=== group Basics
+
+=== lesson py-intro
+title: How Python runs your code
+minutes: 15
+--- body
+When you press Run on a Python exercise, there's no separate compile step you can see. Behind the scenes, though, the same two stages happen as in Java:
+
+1. **Compile to bytecode.** CPython (the standard Python, written in C) parses your file and turns it into **bytecode**: simple instructions for a virtual machine, like `LOAD_NAME`, `BINARY_OP +`, `CALL`.
+2. **Interpret the bytecode.** The CPython virtual machine runs those instructions one by one.
+
+```python
+import dis
+dis.dis("x = a + 1")
+#   LOAD_NAME   a
+#   LOAD_CONST  1
+#   BINARY_OP   +
+#   STORE_NAME  x
+```
+
+Here, CPython itself has been compiled to WebAssembly (that's Pyodide), so the whole interpreter runs inside your browser tab.
+
+## What this means for you
+
+| | C | Python |
+|---|---|---|
+| Errors in syntax | found before running | found before running (`SyntaxError`) |
+| Type errors | found by the compiler | found only when that line runs (`TypeError`) |
+| Speed | very fast (native code) | roughly 10–100× slower for loops |
+| Types of variables | fixed, declared | attached to values, not names |
+
+## Your first program
+
+```python
+name = input()                 # reads one line, without the newline
+print("Hello,", name)          # print separates arguments with a space
+print(f"{name} has {len(name)} letters")   # f-string: values inside {}
+```
+
+`input()` always returns a **string**. To read a number: `n = int(input())`. To read several numbers on one line: `a, b = map(int, input().split())`.
+
+## Indentation is syntax
+
+Python has no `{ }`. A block is the indented lines after a `:`. The standard is 4 spaces. Mixing indentation levels is an `IndentationError`.
+
+```python
+if n > 0:
+    print("positive")      # inside the if
+print("done")              # outside
+```
+--- quiz
+? What does CPython do with your .py file before running it?
++ Compiles it to bytecode, then interprets the bytecode
+- Compiles it to machine code
+- Nothing: it reads the text line by line each time
+- Sends it to a server
+> The bytecode is what the virtual machine executes.
+? `x = input()` and the user types 42. What is `x + 1`?
+- 43
++ A TypeError: x is the string "42"
+- "421"
+- 42
+> Convert with int(x) first.
+? A misspelled variable inside a function that's never called...
++ causes no error until the function runs
+- is a compile error
+- is always a SyntaxError
+- crashes at startup
+> Names are looked up when the line executes.
+? What defines a block in Python?
++ Indentation after a colon
+- Curly braces
+- begin/end keywords
+- Semicolons
+> 4 spaces is the convention.
+--- exercise
+title: Sum and average
+level: easy
+--- prompt
+The first line has n. The second line has n integers. Print their sum, then their average with exactly 2 decimals.
+--- starter python
+n = int(input())
+nums = list(map(int, input().split()))
+# print the sum, then the average with 2 decimals
+--- test
+4
+1 2 3 4
+~~~
+10
+2.50
+--- test hidden negatives
+3
+-1 -2 -4
+~~~
+-7
+-2.33
+--- hint
+`sum(nums)` adds a list. `f"{x:.2f}"` formats a number with 2 decimals.
+--- solution python
+n = int(input())
+nums = list(map(int, input().split()))
+total = sum(nums)
+print(total)
+print(f"{total / n:.2f}")     # / always gives a float in Python 3
+--- walk
+**`map(int, input().split())`.** `split()` breaks the line at whitespace into strings; `map(int, …)` converts each; `list(…)` collects them.
+--- walk
+**`/` vs `//`.** In Python 3, `/` is always true division (7 / 2 = 3.5). `//` is floor division (7 // 2 = 3). This differs from C, where int / int truncates.
+
+--- exercise
+title: Rectangle report
+level: easy
+--- prompt
+Read the width and height of a rectangle (two integers on one line). Print its area, its perimeter, and its diagonal rounded to 3 decimals, each on its own line.
+--- starter python
+w, h = map(int, input().split())
+# area, perimeter, diagonal (3 decimals)
+--- test
+3 4
+~~~
+12
+14
+5.000
+--- test hidden
+1 1
+~~~
+1
+4
+1.414
+--- hint
+The diagonal is `(w*w + h*h) ** 0.5`. `**` is the power operator.
+--- solution python
+w, h = map(int, input().split())
+print(w * h)
+print(2 * (w + h))
+diagonal = (w * w + h * h) ** 0.5      # ** 0.5 is a square root; math.sqrt works too
+print(f"{diagonal:.3f}")
+--- walk
+**Integers stay integers.** `w * h` with two ints is an int, so it prints `12`, not `12.0`. Only `/` and `** 0.5` give floats.
+
+--- exercise
+title: Echo lines until the end
+level: easy
+--- prompt
+Read lines until the input ends. For each line print its number (starting at 1), a colon, a space and the line in upper case. Finally print `lines: N`.
+--- starter python
+import sys
+for line in sys.stdin:
+    pass   # line still ends with "\n"
+--- test
+hello
+python
+~~~
+1: HELLO
+2: PYTHON
+lines: 2
+--- test hidden
+one
+~~~
+1: ONE
+lines: 1
+--- hint
+`enumerate(sys.stdin, start=1)` gives (number, line) pairs. `line.rstrip("\n")` removes the newline.
+--- solution python
+import sys
+
+count = 0
+for count, line in enumerate(sys.stdin, start=1):   # count keeps its last value after the loop
+    print(f"{count}: {line.rstrip(chr(10)).upper()}")
+print(f"lines: {count}")
+--- walk
+**`sys.stdin` is iterable.** Looping over it gives one line at a time, each still ending in `\n`. That's the standard way to read "until the end" in Python; `input()` would raise `EOFError` instead.
+
+=== lesson py-types
+title: Values, types and operators
+minutes: 18
+--- body
+In Python, **variables are names attached to values**. The value has a type; the name doesn't. A name can later refer to a value of another type.
+
+```python
+x = 5          # int
+x = "five"     # now a str: allowed
+print(type(x)) # <class 'str'>
+```
+
+## The core types
+
+| Type | Examples | Notes |
+|---|---|---|
+| `int` | `0`, `-7`, `10**100` | **unlimited size**: no overflow, unlike C |
+| `float` | `3.14`, `1e-9` | 64-bit IEEE double, the same as C's `double` |
+| `bool` | `True`, `False` | capitalised; a subclass of int |
+| `str` | `"hi"`, `'hi'` | immutable text |
+| `NoneType` | `None` | "no value", like `null` |
+
+## Operators that differ from C
+
+| Python | Meaning |
+|---|---|
+| `7 / 2` | `3.5` (true division) |
+| `7 // 2` | `3` (floor division) |
+| `-7 // 2` | `-4` (floors towards −∞, C gives −3) |
+| `-7 % 2` | `1` (the result has the sign of the divisor) |
+| `2 ** 10` | `1024` (power) |
+| `and`, `or`, `not` | logical operators (not `&&` and `||`) |
+| `a < b < c` | chained comparison: `a < b and b < c` |
+
+## Conversions
+
+```python
+int("42"), float("2.5"), str(7), int(3.99)   # 42, 2.5, "7", 3 (truncates)
+round(2.675, 2)       # 2.67: floats can't represent 2.675 exactly
+```
+
+## Truthiness
+
+In conditions, `0`, `0.0`, `""`, `[]`, `{}` and `None` count as false; everything else counts as true. So `if items:` means "if the list isn't empty".
+
+## Multiple assignment and swapping
+
+```python
+a, b = 1, 2
+a, b = b, a      # swap without a temporary variable
+```
+--- quiz
+? What is `-7 // 2` in Python?
+- -3
++ -4
+- -3.5
+- 3
+> // floors towards negative infinity.
+? What happens with `2 ** 100` in Python?
++ It gives the exact 31-digit integer
+- It overflows
+- It gives a float
+- Error
+> Python ints grow as needed.
+? Which value is truthy?
+- 0
+- ""
+- []
++ "0"
+> A non-empty string is true, even "0".
+? `1 < x < 10` means...
++ 1 < x and x < 10
+- (1 < x) < 10, comparing a bool with 10
+- A syntax error
+- x is between 1 and 10 exclusive only for ints
+> Python chains comparisons.
+--- exercise
+title: Time conversion
+level: easy
+--- prompt
+Read a number of seconds s (0 ≤ s ≤ 10^12). Print it as `D days HH:MM:SS`, with hours, minutes and seconds as two digits.
+--- test
+3661
+~~~
+0 days 01:01:01
+--- test
+90061
+~~~
+1 days 01:01:01
+--- test hidden huge
+1000000000000
+~~~
+11574074 days 01:46:40
+--- hint
+`divmod(a, b)` returns `(a // b, a % b)` in one go.
+--- solution python
+s = int(input())
+days, rest = divmod(s, 86400)        # 86400 seconds in a day
+hours, rest = divmod(rest, 3600)
+minutes, seconds = divmod(rest, 60)
+print(f"{days} days {hours:02d}:{minutes:02d}:{seconds:02d}")
+--- walk
+**`divmod`.** Each step splits off one unit: days first, then hours from what's left, and so on.
+--- walk
+**`:02d`.** In an f-string, `02d` means "integer, at least 2 wide, padded with zeros". Big numbers like 10^12 are no problem: Python ints never overflow.
+
+--- exercise
+title: Integer facts
+level: easy
+--- prompt
+Read an integer n (it may be huge: Python integers have no size limit). Print: the number of digits (ignoring the sign), whether it's `even` or `odd`, n squared, and n in binary without the `0b` prefix (for negative n, a leading `-`).
+--- test
+12
+~~~
+2
+even
+144
+1100
+--- test hidden big
+-123456789012345678901
+~~~
+?
+--- hint
+`len(str(abs(n)))` counts digits. `bin(n)` gives `'0b1100'` or `'-0b1100'`.
+--- solution python
+n = int(input())
+print(len(str(abs(n))))                 # abs drops the sign before counting
+print("even" if n % 2 == 0 else "odd")  # % is never negative for a positive divisor
+print(n * n)                            # no overflow: ints grow as needed
+print(bin(n).replace("0b", ""))         # '-0b101' -> '-101'
+--- walk
+**Arbitrary precision.** In C, n * n would overflow for n above about 3 billion. Python's `int` is a bignum: it allocates more digits as needed, at the cost of speed.
+
+--- exercise
+title: Float pitfalls
+level: medium
+--- prompt
+Read two decimal numbers a and b. Print `a + b` rounded to 2 decimals, then `equal` or `different` depending on whether `a + b` is within 1e-9 of 0.3, then `a // b` and `a % b` (floor division and remainder, both rounded to 2 decimals).
+--- test
+0.1 0.2
+~~~
+0.30
+equal
+0.00
+0.10
+--- test hidden negative
+-7.5 2
+~~~
+-5.50
+different
+-4.00
+0.50
+--- hint
+`abs(x - y) < 1e-9` instead of `x == y` for floats. Python's `//` rounds toward minus infinity, and `%` takes the sign of the divisor.
+--- solution python
+a, b = map(float, input().split())
+s = a + b
+print(f"{s:.2f}")
+print("equal" if abs(s - 0.3) < 1e-9 else "different")   # 0.1 + 0.2 is 0.30000000000000004
+print(f"{a // b:.2f}")      # floor: -7.5 // 2 is -4.0, not -3.0
+print(f"{a % b:.2f}")       # result has the sign of b: -7.5 % 2 is 0.5
+--- walk
+**Never compare floats with ==.** 0.1 and 0.2 have no exact binary representation, so their sum is a hair above 0.3. Compare with a tolerance instead.
+--- walk
+**Floor, not truncation.** C truncates toward zero (-7.5 / 2 → -3); Python floors (→ -4). The remainder follows: a = b·(a // b) + a % b always holds.
+
+=== lesson py-control
+title: Conditions and loops
+minutes: 18
+--- body
+## if / elif / else
+
+```python
+if score >= 90:
+    grade = "A"
+elif score >= 75:
+    grade = "B"
+else:
+    grade = "C"
+
+label = "even" if n % 2 == 0 else "odd"     # conditional expression
+```
+
+## for loops iterate over things
+
+Python's `for` walks over the items of a sequence. There's no `for (i = 0; i < n; i++)`; you use `range`:
+
+```python
+for i in range(5):          # 0 1 2 3 4
+for i in range(2, 10, 3):   # 2 5 8
+for i in range(10, 0, -1):  # 10 9 ... 1
+for ch in "abc":            # a b c
+for i, x in enumerate(items):   # index and value together
+for a, b in zip(xs, ys):        # two lists side by side
+```
+
+`range(a, b)` stops **before** b, exactly like C's `i < b`.
+
+## while
+
+```python
+while n > 0:
+    digits += 1
+    n //= 10
+```
+
+## break, continue and loop-else
+
+`break` leaves the loop; `continue` skips to the next iteration. A `for` or `while` can have an `else:` block that runs only if the loop finished **without** `break`. It's handy for searches:
+
+```python
+for d in range(2, n):
+    if n % d == 0:
+        print("composite")
+        break
+else:
+    print("prime")
+```
+
+## Reading many lines
+
+For lots of input, read everything at once: it's much faster than calling `input()` in a loop.
+
+```python
+import sys
+data = sys.stdin.read().split()   # every whitespace-separated token
+```
+--- quiz
+? `list(range(1, 10, 4))` is...
++ [1, 5, 9]
+- [1, 4, 7, 10]
+- [1, 5, 9, 13]
+- [4, 8]
+> Start at 1, step 4, stop before 10.
+? When does a loop's `else` block run?
++ When the loop ends without break
+- When the loop body never runs
+- Always after the loop
+- When break happens
+> It's the "not found" branch of a search loop.
+? Which gives index and value together?
+- range(items)
++ enumerate(items)
+- zip(items)
+- items.index()
+> for i, x in enumerate(items).
+? What's the fastest way to read 10^5 numbers?
+- input() in a loop
++ sys.stdin.read().split()
+- int(input()) 10^5 times
+- eval(input())
+> One read of the whole input.
+--- exercise
+title: FizzBuzz with a twist
+level: easy
+--- prompt
+Read n. For each i from 1 to n print: `FizzBuzz` if i is divisible by 3 and 5, `Fizz` if by 3, `Buzz` if by 5, `Prime` if i is a prime number, and otherwise the number itself.
+--- test
+15
+~~~
+1
+Prime
+Fizz
+4
+Buzz
+Fizz
+Prime
+8
+Fizz
+Buzz
+Prime
+Fizz
+Prime
+14
+FizzBuzz
+--- hint
+Check Fizz/Buzz first: 3 and 5 are prime but print Fizz and Buzz. For the prime test, try divisors up to √i.
+--- solution python
+def is_prime(k):
+    if k < 2:
+        return False
+    d = 2
+    while d * d <= k:              # a factor larger than sqrt(k) pairs with a smaller one
+        if k % d == 0:
+            return False
+        d += 1
+    return True
+
+n = int(input())
+for i in range(1, n + 1):
+    if i % 15 == 0:
+        print("FizzBuzz")
+    elif i % 3 == 0:
+        print("Fizz")
+    elif i % 5 == 0:
+        print("Buzz")
+    elif is_prime(i):
+        print("Prime")
+    else:
+        print(i)
+--- walk
+**Order of the checks.** `elif` stops at the first true branch, so the most specific condition (divisible by 15) goes first, and Fizz/Buzz come before Prime.
+
+--- exercise
+title: Number guessing referee
+level: easy
+--- prompt
+The first line has the secret number. Each following line is a guess. For each guess print `higher`, `lower` or `correct in K` (K = number of guesses so far) and stop reading after a correct guess. If the input ends first, print `gave up after K`.
+--- test
+42
+50
+25
+42
+7
+~~~
+lower
+higher
+correct in 3
+--- test hidden
+10
+1
+2
+~~~
+higher
+higher
+gave up after 2
+--- solution python
+import sys
+
+secret = int(sys.stdin.readline())
+k = 0
+for line in sys.stdin:
+    k += 1
+    g = int(line)
+    if g < secret:
+        print("higher")
+    elif g > secret:
+        print("lower")
+    else:
+        print(f"correct in {k}")
+        break                         # leaves the loop, skipping the else below
+else:
+    print(f"gave up after {k}")      # for-else: runs only if the loop did NOT break
+--- walk
+**for-else.** The `else` of a loop runs when the loop finishes normally, not when it's left with `break`. It's exactly "searched everything and didn't find it".
+
+--- exercise
+title: Diamond
+level: medium
+--- prompt
+Read an odd n (1 ≤ n ≤ 19). Print a diamond of `*` that is n rows tall and n characters wide at the middle, with no trailing spaces.
+--- test
+5
+~~~
+  *
+ ***
+*****
+ ***
+  *
+--- test hidden
+1
+~~~
+*
+--- solution python
+n = int(input())
+half = n // 2
+for row in range(n):
+    stars = n - 2 * abs(half - row)        # 1, 3, ..., n, ..., 3, 1
+    print(" " * ((n - stars) // 2) + "*" * stars)   # str * int repeats
+--- walk
+**One formula instead of two loops.** The distance from the middle row, `abs(half - row)`, tells you how many stars are missing on each side. Thinking in terms of that distance avoids a separate loop for the bottom half.
+
+=== lesson py-functions
+title: Functions
+minutes: 18
+--- body
+```python
+def area(width, height=1):          # height has a default value
+    """Return the area of a rectangle."""   # a docstring
+    return width * height
+
+area(3, 4)            # 12
+area(5)               # 5
+area(height=2, width=3)   # keyword arguments: any order
+```
+
+A function without `return` returns `None`.
+
+## Returning several values
+
+```python
+def min_max(xs):
+    return min(xs), max(xs)        # really one tuple
+
+lo, hi = min_max([3, 1, 4])        # unpacked into two names
+```
+
+## Arguments are references to objects
+
+Python passes **references**. If the function changes a mutable object (like a list), the caller sees the change; rebinding the parameter name doesn't affect the caller.
+
+```python
+def add_item(lst):
+    lst.append(99)        # mutates the caller's list
+
+def rebind(lst):
+    lst = [0]             # only changes the local name
+
+nums = [1]
+add_item(nums)   # nums is [1, 99]
+rebind(nums)     # nums is still [1, 99]
+```
+
+## The mutable default trap
+
+```python
+def bad(x, seen=[]):      # the SAME list is reused on every call!
+    seen.append(x)
+    return seen
+
+def good(x, seen=None):
+    if seen is None:
+        seen = []
+    seen.append(x)
+    return seen
+```
+
+Default values are created **once**, when the `def` runs.
+
+## Scope
+
+Names assigned inside a function are local. To assign a module-level variable from inside a function, declare it `global`; for an enclosing function's variable, `nonlocal`. Mostly, avoid both: return values instead.
+
+## Recursion
+
+Python allows recursion, but its default limit is about 1000 calls deep. `sys.setrecursionlimit(10**6)` raises it, but very deep recursion can still crash the interpreter; convert deep recursion to a loop or an explicit stack.
+
+## Lambdas
+
+```python
+square = lambda x: x * x
+words.sort(key=lambda w: (len(w), w))     # by length, then alphabetically
+```
+--- quiz
+? What does a function without a return statement return?
++ None
+- 0
+- An error
+- The last expression
+> None is Python's "no value".
+? `def f(lst): lst.append(1)` — does the caller's list change?
++ Yes: the function mutates the same object
+- No: Python copies arguments
+- Only if declared global
+- Only for tuples
+> Mutation is visible; rebinding isn't.
+? Why is `def f(x, acc=[])` dangerous?
++ The default list is created once and shared between calls
+- Lists can't be defaults
+- It's a syntax error
+- acc is always empty
+> Use None as the default and create the list inside.
+? `sorted(words, key=len)` sorts by...
++ length
+- alphabetical order
+- reverse order
+- nothing: key is ignored
+> key computes the value to compare.
+--- exercise
+title: Collatz lengths with memoisation
+level: medium
+--- prompt
+The Collatz step maps n to n/2 if n is even, else 3n + 1. The **length** of n is the number of terms until reaching 1, counting both n and 1 (so length(1) = 1, length(2) = 2, length(3) = 8).
+
+Read q queries, each a number up to 10^6. For each, print the length. Write a function `length(n)` that caches results in a dictionary so repeated work is skipped.
+--- test
+3
+1
+3
+27
+~~~
+1
+8
+112
+--- test hidden
+2
+837799
+6
+~~~
+525
+9
+--- hint
+Walk forward from n until you reach a number already in the cache, remembering the path; then fill in the cache backwards along the path. That avoids deep recursion.
+--- solution python
+import sys
+
+cache = {1: 1}
+
+def length(n):
+    path = []
+    while n not in cache:          # walk until we hit something known
+        path.append(n)
+        n = n // 2 if n % 2 == 0 else 3 * n + 1
+    known = cache[n]
+    for m in reversed(path):       # each earlier term is one step longer
+        known += 1
+        cache[m] = known
+    return known
+
+data = sys.stdin.read().split()
+q = int(data[0])
+print("\n".join(str(length(int(x))) for x in data[1:1 + q]))
+--- walk
+**Memoisation.** Many numbers share the tail of their sequence. Storing every length computed means each later query stops as soon as it reaches a known number.
+--- walk
+**Iteration instead of recursion.** A recursive `length(n) = 1 + length(next(n))` is shorter, but some chains are hundreds of steps long and would hit Python's recursion limit. Keeping the path in a list avoids that.
+
+--- exercise
+title: Flexible statistics function
+level: medium
+--- prompt
+Write `stats(*nums, precision=2)` returning a tuple (minimum, maximum, mean rounded to `precision`). Each input line has integers, optionally followed by `p=K`. Print the three values separated by spaces, or `empty` for a line with no numbers.
+--- starter python
+def stats(*nums, precision=2):
+    ...
+--- test
+3 1 2
+10 20 p=0
+p=3
+~~~
+1 3 2.0
+10 20 15.0
+empty
+--- test hidden
+5 p=1
+~~~
+5 5 5.0
+--- solution python
+import sys
+
+def stats(*nums, precision=2):
+    """*nums packs any number of positional arguments into a tuple."""
+    if not nums:
+        return None
+    return min(nums), max(nums), round(sum(nums) / len(nums), precision)
+
+for line in sys.stdin:
+    nums, kwargs = [], {}
+    for tok in line.split():
+        if tok.startswith("p="):
+            kwargs["precision"] = int(tok[2:])
+        else:
+            nums.append(int(tok))
+    result = stats(*nums, **kwargs)        # * unpacks a list, ** unpacks a dict into keywords
+    print("empty" if result is None else " ".join(map(str, result)))
+--- walk
+**Packing and unpacking.** In a definition, `*nums` collects extra positional arguments into a tuple. In a call, `*nums` spreads a list out into separate arguments and `**kwargs` spreads a dict into keyword arguments.
+--- walk
+**`round` returns a float here.** `round(15.0, 0)` is `15.0`, not `15`, because the argument was a float. Only `round(x)` with no digits returns an int.
+
+--- exercise
+title: Power set with recursion
+level: medium
+--- prompt
+Read distinct words on one line. Print every subset, one per line, words separated by spaces in their original order, in the order produced by "leave the first word out, then put it in". The empty subset prints as `{}`.
+--- test
+a b c
+~~~
+{}
+c
+b
+b c
+a
+a c
+a b
+a b c
+--- solution python
+def subsets(words):
+    """Returns a list of lists. Base case: the only subset of [] is []."""
+    if not words:
+        return [[]]
+    rest = subsets(words[1:])                    # all subsets without the first word
+    return rest + [[words[0]] + s for s in rest]  # ...then the same ones with it
+
+for s in subsets(input().split()):
+    print(" ".join(s) if s else "{}")
+--- walk
+**Trust the recursive call.** Subsets of `a b c` are the subsets of `b c`, each either without or with `a`. Writing that sentence as code gives the whole function; there are 2ⁿ results because each word doubles the list.
+
+=== exam py-exam-1
+title: Python exam 1: basics
+minutes: 25
+--- quiz
+? What does `print(7 // 2, 7 / 2)` print?
++ 3 3.5
+- 3 3
+- 3.5 3.5
+- 4 3.5
+> // floors; / divides exactly.
+? Output?
+```python
+x = [1, 2]
+y = x
+y.append(3)
+print(len(x))
+```
++ 3
+- 2
+- Error
+- 1
+> x and y name the same list.
+? Which is a SyntaxError?
+- print(1 if True else 2)
++ if x = 5:
+- a, b = b, a
+- for i in range(3): pass
+> Use == for comparison.
+? `bool("False")` is...
++ True
+- False
+- Error
+- None
+> Any non-empty string is truthy.
+? `for i in range(3): pass` then `print(i)` prints...
++ 2
+- 3
+- NameError
+- 0
+> The loop variable keeps its last value after the loop.
+--- task
+title: Digit statistics
+level: medium
+--- prompt
+Read a non-negative integer as text (up to 1000 digits). Print the number of digits, the digit sum, the most frequent digit (the smallest on ties), and `yes` if the number is divisible by 3, otherwise `no`, one per line.
+--- test
+1223
+~~~
+4
+8
+2
+no
+--- test hidden
+0
+~~~
+1
+0
+0
+yes
+--- solution python
+s = input().strip()
+counts = [0] * 10
+for ch in s:
+    counts[int(ch)] += 1
+total = sum(int(ch) for ch in s)
+best = max(range(10), key=lambda d: (counts[d], -d))   # most frequent, then smallest
+print(len(s))
+print(total)
+print(best)
+print("yes" if total % 3 == 0 else "no")
+
+=== group Collections
+
+=== lesson py-lists
+title: Lists and tuples
+minutes: 20
+--- body
+A **list** is Python's dynamic array: ordered, mutable, can hold anything.
+
+```python
+xs = [3, 1, 4]
+xs.append(1)          # [3, 1, 4, 1]       O(1) amortised
+xs.insert(0, 9)       # [9, 3, 1, 4, 1]    O(n)
+xs.pop()              # removes and returns the last: O(1)
+xs.pop(0)             # removes the first: O(n), use collections.deque for queues
+xs.remove(4)          # first 4
+len(xs), xs[0], xs[-1]   # -1 is the last element
+4 in xs               # O(n) membership test
+xs.sort()             # in place;  sorted(xs) returns a new list
+xs.reverse()          # in place;  xs[::-1] returns a reversed copy
+```
+
+## Slicing
+
+`xs[start:stop:step]`, with stop excluded, and any part optional:
+
+```python
+xs = [0, 1, 2, 3, 4, 5]
+xs[1:4]     # [1, 2, 3]
+xs[:2]      # [0, 1]
+xs[3:]      # [3, 4, 5]
+xs[::2]     # [0, 2, 4]
+xs[::-1]    # [5, 4, 3, 2, 1, 0]
+```
+
+A slice is a **copy**. `ys = xs[:]` copies a list; `ys = xs` just names the same list.
+
+## List comprehensions
+
+```python
+squares = [x * x for x in range(10)]
+evens = [x for x in nums if x % 2 == 0]
+grid = [[0] * cols for _ in range(rows)]   # NOT [[0] * cols] * rows
+```
+
+The last line matters: `[[0] * cols] * rows` makes `rows` references to **one** inner list, so changing one row changes them all.
+
+## Tuples
+
+A tuple is an **immutable** list: `p = (3, 4)`. Use it for fixed groups of values (coordinates, records, returned pairs). Tuples can be dictionary keys and set members; lists can't.
+
+## Sorting with keys
+
+```python
+people.sort(key=lambda p: (-p[1], p[0]))   # by score descending, then name
+```
+
+Python's sort is **stable** and O(n log n).
+--- quiz
+? `xs = [1, 2, 3]; ys = xs[:]; ys.append(4)` — what is len(xs)?
++ 3
+- 4
+- Error
+- 0
+> A full slice makes a copy.
+? What's wrong with `grid = [[0] * 3] * 3`?
++ All three rows are the same list object
+- It makes a 9-element list
+- It's a syntax error
+- Nothing
+> Use a comprehension to make separate rows.
+? Cost of `xs.pop(0)` on a list of n elements?
+- O(1)
++ O(n)
+- O(log n)
+- O(n²)
+> Everything shifts left. deque.popleft() is O(1).
+? Which can be a dictionary key?
++ (1, 2)
+- [1, 2]
+- {1, 2}
+- {1: 2}
+> Keys must be immutable (hashable).
+--- exercise
+title: Rotate a matrix
+level: medium
+link: LeetCode 48 Rotate Image | https://leetcode.com/problems/rotate-image/
+--- prompt
+Read n and an n × n matrix. Print it rotated 90° **clockwise**, rows on separate lines with values separated by spaces.
+--- test
+3
+1 2 3
+4 5 6
+7 8 9
+~~~
+7 4 1
+8 5 2
+9 6 3
+--- test hidden
+1
+5
+~~~
+5
+--- hint
+Clockwise rotation = reverse the rows, then transpose. `zip(*m)` transposes.
+--- solution python
+n = int(input())
+m = [list(map(int, input().split())) for _ in range(n)]
+rotated = [list(row) for row in zip(*m[::-1])]   # reverse rows, then transpose
+for row in rotated:
+    print(*row)                                  # * unpacks: print(7, 4, 1)
+--- walk
+**`zip(*rows)`.** `*m` passes each row as a separate argument; `zip` then groups the first elements of every row, then the second elements, and so on: that's the transpose.
+--- walk
+**`print(*row)`.** Unpacking a list into `print` prints its items separated by spaces.
+
+--- exercise
+title: Merge sorted lists
+level: easy
+--- prompt
+Two lines, each with integers in non-decreasing order (a line may be empty). Print the merged sorted list using the two-pointer method (not `sorted`).
+--- test
+1 4 9
+2 3 10 11
+~~~
+1 2 3 4 9 10 11
+--- test hidden
+5
+~~~
+5
+--- solution python
+import sys
+
+lines = sys.stdin.read().split("\n")
+a = list(map(int, lines[0].split())) if len(lines) > 0 else []
+b = list(map(int, lines[1].split())) if len(lines) > 1 else []
+i = j = 0
+out = []
+while i < len(a) and j < len(b):
+    if a[i] <= b[j]:          # <= keeps the merge stable
+        out.append(a[i]); i += 1
+    else:
+        out.append(b[j]); j += 1
+out.extend(a[i:])             # at most one of these adds anything
+out.extend(b[j:])
+print(" ".join(map(str, out)))
+--- walk
+**Leftovers.** When one list runs out, everything left in the other is already sorted and larger, so slicing it on in one go finishes the merge.
+
+--- exercise
+title: Matrix operations with comprehensions
+level: medium
+--- prompt
+Read `r c` and an r×c integer matrix. Print its transpose, then a blank-free line `row sums: …`, then `col sums: …`, then the main-diagonal sum of the transpose (for a non-square matrix, the diagonal stops at the shorter side).
+--- test
+2 3
+1 2 3
+4 5 6
+~~~
+1 4
+2 5
+3 6
+row sums: 6 15
+col sums: 5 7 9
+diagonal: 6
+--- solution python
+r, c = map(int, input().split())
+m = [list(map(int, input().split())) for _ in range(r)]
+t = [list(col) for col in zip(*m)]        # zip(*m) pairs up the i-th items of every row
+for row in t:
+    print(" ".join(map(str, row)))
+print("row sums:", " ".join(str(sum(row)) for row in m))
+print("col sums:", " ".join(str(sum(col)) for col in t))
+print("diagonal:", sum(t[i][i] for i in range(min(r, c))))
+--- walk
+**`zip(*m)` is transpose.** `*m` passes each row as a separate argument, and `zip` takes the first items of all of them, then the second items, and so on: those are the columns.
+--- walk
+**Don't build a grid with `[[0] * c] * r`.** That makes r references to the same inner list; changing one row changes all of them. Use a comprehension, as here.
+
+=== lesson py-strings
+title: Strings
+minutes: 18
+--- body
+Strings are **immutable** sequences of Unicode characters. Every "change" creates a new string.
+
+```python
+s = "Hello, World"
+s.lower(), s.upper()          # 'hello, world', 'HELLO, WORLD'
+s.split(", ")                 # ['Hello', 'World']
+"-".join(["a", "b", "c"])     # 'a-b-c'
+s.replace("l", "L")           # 'HeLLo, WorLd'
+s.find("o"), s.count("l")     # 4, 3
+s.startswith("He"), s.strip() # True, whitespace removed from both ends
+s[0], s[-1], s[7:]            # 'H', 'd', 'World'
+s.isdigit(), s.isalpha()      # character class tests
+ord("a"), chr(98)             # 97, 'b'
+```
+
+## Building strings efficiently
+
+Because strings are immutable, `s += x` in a loop can copy the whole string each time: O(n²) in the worst case. Collect pieces in a list and `join` once:
+
+```python
+parts = []
+for x in items:
+    parts.append(str(x))
+result = " ".join(parts)
+```
+
+## f-strings
+
+```python
+f"{name:>10}"     # right-align in 10 characters
+f"{x:.3f}"        # 3 decimals
+f"{n:,}"          # 1,234,567
+f"{n:b}"          # binary
+f"{x=}"           # 'x=42': handy for debugging
+```
+
+## Comparing strings
+
+`==` compares contents (unlike C's `==` on `char*`). `<` compares lexicographically by code point, so `"Z" < "a"` is True. For case-insensitive order, sort with `key=str.lower`.
+--- quiz
+? `"a,b,,c".split(",")` is...
++ ['a', 'b', '', 'c']
+- ['a', 'b', 'c']
+- ['a,b,,c']
+- Error
+> Empty fields are kept when you give a separator.
+? Why is `"".join(parts)` preferred over repeated `+=` in a loop?
++ Strings are immutable, so += may copy the string every time
+- += is a syntax error for strings
+- join sorts the parts
+- There's no difference
+> One join is O(total length).
+? `s = "abc"; s[0] = "z"` gives...
++ TypeError: strings are immutable
+- "zbc"
+- "zabc"
+- No change, no error
+> Build a new string instead: "z" + s[1:].
+? `"Z" < "a"` is...
++ True
+- False
+- Error
+- None
+> Uppercase letters have smaller code points.
+--- exercise
+title: Caesar cipher and word stats
+level: easy
+--- prompt
+The first line is a shift k (0–25). The second line is a sentence. Print the sentence with each letter shifted k places forward in the alphabet (wrapping z to a, keeping case; other characters unchanged), then the number of words, then the longest word of the **original** sentence (the first on ties). Words are separated by spaces.
+--- test
+3
+Hello, World zz
+~~~
+Khoor, Zruog cc
+3
+Hello,
+--- test hidden
+0
+a
+~~~
+a
+1
+a
+--- solution python
+k = int(input())
+line = input()
+
+def shift(ch):
+    if "a" <= ch <= "z":
+        return chr((ord(ch) - ord("a") + k) % 26 + ord("a"))
+    if "A" <= ch <= "Z":
+        return chr((ord(ch) - ord("A") + k) % 26 + ord("A"))
+    return ch
+
+print("".join(shift(ch) for ch in line))
+words = line.split()
+print(len(words))
+print(max(words, key=len))       # max keeps the first of equal lengths
+--- walk
+**Shift with modular arithmetic.** Turn the letter into 0–25, add k, take `% 26` to wrap around, and turn it back with `chr`.
+--- walk
+**`max(…, key=len)`.** It compares by length and returns the first maximal element, which gives the "first on ties" rule for free.
+
+--- exercise
+title: Run-length encoding both ways
+level: medium
+--- prompt
+Each line is `E text` (encode) or `D text` (decode). Encoding writes each run as count then character (`aaab` → `3a1b`); decoding reverses it (counts may have several digits).
+--- test
+E aaabccdddd
+D 3a1b
+D 12x
+~~~
+3a1b2c4d
+aaab
+xxxxxxxxxxxx
+--- solution python
+import sys
+from itertools import groupby
+
+def encode(s):
+    # groupby yields (char, iterator over that run)
+    return "".join(f"{len(list(run))}{ch}" for ch, run in groupby(s))
+
+def decode(s):
+    out, num = [], ""
+    for ch in s:
+        if ch.isdigit():
+            num += ch                 # counts can be several digits long
+        else:
+            out.append(ch * int(num))
+            num = ""
+    return "".join(out)
+
+for line in sys.stdin:
+    mode, text = line.split()
+    print(encode(text) if mode == "E" else decode(text))
+--- walk
+**`groupby` finds runs.** It groups consecutive equal items, which is exactly run-length encoding. Build output pieces in a list and `"".join` them at the end: repeated `+=` on strings copies the whole string each time.
+
+--- exercise
+title: Longest common prefix and palindromes
+level: easy
+--- prompt
+Read words on one line. Print their longest common prefix (or `-` if there's none), then each word that is a palindrome (ignoring case) in the original order, space-separated, or `none`.
+--- test
+racecar race rad
+~~~
+ra
+racecar
+--- test hidden
+Level noon kayak
+~~~
+-
+Level noon kayak
+--- solution python
+import os
+
+words = input().split()
+prefix = os.path.commonprefix(words)     # works on any list of strings
+print(prefix if prefix else "-")
+pals = [w for w in words if w.lower() == w.lower()[::-1]]   # [::-1] reverses
+print(" ".join(pals) if pals else "none")
+--- walk
+**Slicing with a step.** `s[::-1]` walks the string backwards. It's the idiomatic reversal, and works on lists and tuples too.
+
+=== lesson py-dicts
+title: Dictionaries and sets
+minutes: 20
+--- body
+A **dict** maps keys to values using a hash table: average O(1) lookup, insert and delete. A **set** is a hash table of keys only.
+
+```python
+age = {"ada": 36, "alan": 41}
+age["grace"] = 85            # insert or update
+age.get("bob", 0)            # 0 if missing (age["bob"] would raise KeyError)
+"ada" in age                 # True: O(1)
+del age["alan"]
+for name, a in age.items():  # keys and values; dicts keep insertion order
+    ...
+```
+
+## Counting
+
+```python
+from collections import Counter, defaultdict
+c = Counter("mississippi")        # Counter({'i': 4, 's': 4, 'p': 2, 'm': 1})
+c.most_common(2)                  # [('i', 4), ('s', 4)]
+
+groups = defaultdict(list)        # missing keys start as []
+for w in words:
+    groups[len(w)].append(w)
+```
+
+## Sets
+
+```python
+seen = set()
+seen.add(3)
+a = {1, 2, 3}; b = {2, 3, 4}
+a | b, a & b, a - b, a ^ b        # union, intersection, difference, symmetric difference
+```
+
+Use a set when you only ask "is it there?". Checking `x in some_list` is O(n); `x in some_set` is O(1).
+
+## Comprehensions
+
+```python
+squares = {x: x * x for x in range(5)}
+unique_lengths = {len(w) for w in words}
+```
+
+## Keys must be hashable
+
+Strings, numbers and tuples (of hashable things) can be keys. Lists, dicts and sets can't, because they can change.
+--- quiz
+? `d = {}; d["x"]` raises...
++ KeyError
+- None
+- 0
+- IndexError
+> Use d.get("x") or a defaultdict.
+? Average cost of `x in s` for a set s?
++ O(1)
+- O(n)
+- O(log n)
+- O(n log n)
+> Sets are hash tables.
+? `{1, 2, 3} & {2, 3, 4}` is...
++ {2, 3}
+- {1, 2, 3, 4}
+- {1, 4}
+- {1}
+> & is intersection.
+? Do Python dicts keep insertion order?
++ Yes, since Python 3.7
+- No, never
+- Only for string keys
+- Only if sorted
+> Iteration follows insertion order.
+--- exercise
+title: Group anagrams
+level: medium
+link: LeetCode 49 Group Anagrams | https://leetcode.com/problems/group-anagrams/
+--- prompt
+Read words (all on one line). Group words that are anagrams of each other. Print each group on one line with its words in their original order, and print the groups in order of their first word's appearance.
+--- test
+eat tea tan ate nat bat
+~~~
+eat tea ate
+tan nat
+bat
+--- test hidden single
+abc
+~~~
+abc
+--- hint
+Two words are anagrams exactly when their sorted letters are equal. Use `"".join(sorted(w))` as a dictionary key.
+--- solution python
+words = input().split()
+groups = {}                                   # key -> list of words; keeps first-seen order
+for w in words:
+    key = "".join(sorted(w))
+    groups.setdefault(key, []).append(w)
+for g in groups.values():
+    print(" ".join(g))
+--- walk
+**A canonical form as the key.** Sorting the letters gives the same string for every anagram, so it identifies the group.
+--- walk
+**Insertion order.** Dicts remember the order keys were first inserted, which is exactly the required group order.
+
+--- exercise
+title: Two-sum with a dictionary
+level: easy
+--- prompt
+The first line has a target, the second the numbers. Print the indexes `i j` (i < j) of the first pair found scanning left to right whose values add to the target, or `none`. Use one pass and a dict.
+--- test
+9
+2 7 11 15
+~~~
+0 1
+--- test hidden
+6
+3 3
+~~~
+0 1
+--- solution python
+target = int(input())
+nums = list(map(int, input().split()))
+seen = {}                         # value -> index where we saw it
+for j, x in enumerate(nums):
+    if target - x in seen:        # the partner appeared earlier
+        print(seen[target - x], j)
+        break
+    seen[x] = j
+else:
+    print("none")
+--- walk
+**Store what you've seen, look up what you need.** For each number, its partner is `target - x`. A dict lookup is O(1) on average, so the whole thing is O(n) instead of checking every pair (O(n²)).
+
+--- exercise
+title: Inverted index
+level: medium
+--- prompt
+Each line is a document (number them from 1). Then answer: for every distinct lowercase word, in alphabetical order, print `word: doc numbers` (each document once, increasing). Words are separated by spaces; strip `.,!?` from their ends and lowercase them.
+--- test
+The cat sat.
+A cat, a hat!
+Hat on the cat?
+~~~
+a: 2
+cat: 1 2 3
+hat: 2 3
+on: 3
+sat: 1
+the: 1 3
+--- solution python
+import sys
+from collections import defaultdict
+
+index = defaultdict(set)              # word -> set of documents containing it
+for doc, line in enumerate(sys.stdin, start=1):
+    for raw in line.split():
+        word = raw.strip(".,!?").lower()
+        if word:
+            index[word].add(doc)
+for word in sorted(index):
+    print(f"{word}: {' '.join(map(str, sorted(index[word])))}")
+--- walk
+**`defaultdict(set)`.** Missing keys start as an empty set, so `index[word].add(doc)` works without checking first. A set ignores repeats, so a word appearing twice in one document is recorded once.
+
+=== lesson py-classes
+title: Classes and objects
+minutes: 22
+--- body
+Python classes cover the same OOP ideas as the C++ track, with less ceremony.
+
+```python
+class Account:
+    interest = 0.04                       # class attribute: shared by all instances
+
+    def __init__(self, owner, balance=0): # the constructor
+        self.owner = owner                # instance attributes live on self
+        self._balance = balance           # leading _ = "internal, please don't touch"
+
+    def deposit(self, amount):
+        if amount <= 0:
+            raise ValueError("amount must be positive")
+        self._balance += amount
+
+    @property
+    def balance(self):                    # read like an attribute: acc.balance
+        return self._balance
+
+    def __repr__(self):                   # how the object prints
+        return f"Account({self.owner!r}, {self._balance})"
+
+acc = Account("Ada", 100)
+acc.deposit(50)
+print(acc.balance, acc)                   # 150 Account('Ada', 150)
+```
+
+`self` is the object the method was called on, like C++'s `this`, but written explicitly as the first parameter.
+
+## No real private members
+
+Python relies on convention: `_name` means internal. `__name` triggers name mangling (renamed to `_Account__name`) to avoid clashes in subclasses, but it isn't security.
+
+## Inheritance and polymorphism
+
+```python
+class Savings(Account):
+    def add_interest(self):
+        self._balance *= 1 + self.interest
+
+class Shape:
+    def area(self):
+        raise NotImplementedError
+
+class Circle(Shape):
+    def __init__(self, r): self.r = r
+    def area(self): return 3.14159 * self.r ** 2
+```
+
+All methods are "virtual": calling `shape.area()` runs the version for the object's actual class. `super().__init__(...)` calls the parent's constructor.
+
+## Special ("dunder") methods
+
+Operator overloading works by defining methods: `__add__` for `+`, `__eq__` for `==`, `__lt__` for `<` (which makes `sorted` work), `__len__` for `len()`, `__str__` for `print`, `__getitem__` for `obj[i]`.
+
+## dataclasses
+
+For classes that mainly hold data:
+
+```python
+from dataclasses import dataclass
+
+@dataclass(order=True)
+class Point:
+    x: int
+    y: int
+# __init__, __repr__, __eq__ and comparisons are generated
+```
+--- quiz
+? What is `self`?
++ The object the method was called on
+- The class
+- A keyword like this
+- A global variable
+> Python passes it explicitly as the first argument.
+? How do you make a Python attribute truly private?
++ You can't: _name is a convention
+- private keyword
+- __private__ decorator
+- Put it in a module
+> Python trusts the programmer.
+? Which method makes `a < b` work for your class?
++ __lt__
+- __less__
+- __cmp__
+- __gt__ only
+> __lt__ is also what sort uses.
+? In Python, are methods virtual by default?
++ Yes: the object's actual class decides
+- No, you need a decorator
+- Only in abstract classes
+- Only with super()
+> Every method call is dynamic.
+--- exercise
+title: A vector class
+level: medium
+--- prompt
+Write a class `Vec` for 2D vectors with `__add__`, `__sub__`, `__mul__` (by a number), `__eq__`, `__abs__` (length) and `__repr__` returning `Vec(x, y)`.
+
+Input: two lines `x y` (integers) and a number k. Print `a + b`, `a - b`, `a * k`, `abs(a)` with 3 decimals, and `a == b`.
+--- test
+3 4
+1 1
+2
+~~~
+Vec(4, 5)
+Vec(2, 3)
+Vec(6, 8)
+5.000
+False
+--- test hidden
+0 0
+0 0
+5
+~~~
+Vec(0, 0)
+Vec(0, 0)
+Vec(0, 0)
+0.000
+True
+--- solution python
+import math
+
+class Vec:
+    def __init__(self, x, y):
+        self.x, self.y = x, y
+    def __add__(self, o):
+        return Vec(self.x + o.x, self.y + o.y)
+    def __sub__(self, o):
+        return Vec(self.x - o.x, self.y - o.y)
+    def __mul__(self, k):
+        return Vec(self.x * k, self.y * k)
+    def __eq__(self, o):
+        return isinstance(o, Vec) and (self.x, self.y) == (o.x, o.y)
+    def __abs__(self):
+        return math.hypot(self.x, self.y)
+    def __repr__(self):
+        return f"Vec({self.x}, {self.y})"
+
+a = Vec(*map(int, input().split()))
+b = Vec(*map(int, input().split()))
+k = int(input())
+print(a + b)
+print(a - b)
+print(a * k)
+print(f"{abs(a):.3f}")
+print(a == b)
+--- walk
+**Operators are methods.** `a + b` calls `a.__add__(b)`, and `print(v)` uses `__repr__` (when there's no `__str__`). This is the Python version of the C++ operator overloading lesson.
+--- walk
+**`isinstance` in `__eq__`.** Comparing with something that isn't a Vec returns False instead of crashing on `o.x`.
+
+--- exercise
+title: Bank account with properties
+level: medium
+--- prompt
+Write `Account` with a read-only `balance` property, `deposit(x)` and `withdraw(x)` that raise `ValueError` with a message for a non-positive amount or insufficient funds, and a `__str__` giving `name: balance`. Commands: `open name`, `dep name x`, `wd name x`, `show name`. Print `error: MESSAGE` when an operation raises.
+--- test
+open ann
+dep ann 100
+wd ann 30
+wd ann 500
+dep ann -5
+show ann
+~~~
+error: insufficient funds
+error: amount must be positive
+ann: 70
+--- solution python
+import sys
+
+class Account:
+    def __init__(self, name):
+        self.name = name
+        self._balance = 0            # leading underscore: "internal, please don't touch"
+
+    @property
+    def balance(self):               # read like an attribute: acct.balance
+        return self._balance         # no setter, so acct.balance = 5 raises AttributeError
+
+    def deposit(self, x):
+        if x <= 0:
+            raise ValueError("amount must be positive")
+        self._balance += x
+
+    def withdraw(self, x):
+        if x <= 0:
+            raise ValueError("amount must be positive")
+        if x > self._balance:
+            raise ValueError("insufficient funds")
+        self._balance -= x
+
+    def __str__(self):
+        return f"{self.name}: {self.balance}"
+
+accounts = {}
+for line in sys.stdin:
+    p = line.split()
+    try:
+        if p[0] == "open":
+            accounts[p[1]] = Account(p[1])
+        elif p[0] == "dep":
+            accounts[p[1]].deposit(int(p[2]))
+        elif p[0] == "wd":
+            accounts[p[1]].withdraw(int(p[2]))
+        elif p[0] == "show":
+            print(accounts[p[1]])     # print calls __str__
+    except ValueError as e:
+        print(f"error: {e}")
+--- walk
+**Properties instead of getters.** `@property` lets callers write `acct.balance` while you keep control: there's no setter, so the balance can only change through deposit and withdraw.
+
+--- exercise
+title: Shapes with inheritance and sorting
+level: medium
+--- prompt
+Each line is `circle r`, `rect w h` or `square s`. Build objects from a `Shape` base class (with `area()` and `name`), where `Square` inherits from `Rect`. Print the shapes sorted by area, largest first, as `name area` with 2 decimals (use π from `math`).
+--- test
+rect 2 3
+circle 1
+square 2
+~~~
+rect 6.00
+square 4.00
+circle 3.14
+--- solution python
+import sys, math
+
+class Shape:
+    name = "shape"                   # class attribute, shared by all instances
+    def area(self):
+        raise NotImplementedError    # subclasses must override this
+
+class Circle(Shape):
+    name = "circle"
+    def __init__(self, r): self.r = r
+    def area(self): return math.pi * self.r ** 2
+
+class Rect(Shape):
+    name = "rect"
+    def __init__(self, w, h): self.w, self.h = w, h
+    def area(self): return self.w * self.h
+
+class Square(Rect):
+    name = "square"
+    def __init__(self, s):
+        super().__init__(s, s)       # a square is a rectangle with equal sides
+
+kinds = {"circle": Circle, "rect": Rect, "square": Square}   # classes are values too
+shapes = []
+for line in sys.stdin:
+    kind, *nums = line.split()
+    shapes.append(kinds[kind](*map(float, nums)))
+for s in sorted(shapes, key=lambda s: s.area(), reverse=True):
+    print(f"{s.name} {s.area():.2f}")
+--- walk
+**A dict of classes.** Mapping the command word straight to the class replaces an if/elif chain, and `*map(float, nums)` passes however many numbers that shape needs.
+
+=== lesson py-errors
+title: Exceptions and debugging
+minutes: 15
+--- body
+Python reports errors as **exceptions** with a **traceback**: the chain of calls that led to the error, most recent call **last**.
+
+```text
+Traceback (most recent call last):
+  File "main.py", line 7, in <module>
+    print(average([]))
+  File "main.py", line 3, in average
+    return sum(xs) / len(xs)
+ZeroDivisionError: division by zero
+```
+
+Read the **last line** first (what went wrong), then the line above it (where).
+
+## Common exceptions
+
+| Exception | Typical cause |
+|---|---|
+| `NameError` | misspelled name, or used before assignment |
+| `TypeError` | wrong type: `"3" + 4`, calling a non-function |
+| `ValueError` | right type, bad value: `int("abc")` |
+| `IndexError` | list index out of range |
+| `KeyError` | missing dictionary key |
+| `AttributeError` | `None.append(…)`, misspelled method |
+| `ZeroDivisionError` | dividing by zero |
+| `RecursionError` | recursion too deep (often a missing base case) |
+| `EOFError` | `input()` with no input left |
+
+## Handling them
+
+```python
+try:
+    n = int(text)
+except ValueError:
+    print("not a number")
+else:
+    print("ok", n)          # runs only if no exception
+finally:
+    print("always runs")    # cleanup
+```
+
+Catch **specific** exceptions. A bare `except:` also catches typos in your own code and makes bugs invisible.
+
+## Raising your own
+
+```python
+def withdraw(self, amount):
+    if amount > self.balance:
+        raise ValueError(f"short by {amount - self.balance}")
+```
+
+## assert
+
+`assert cond, "message"` raises `AssertionError` when cond is false. Use it to check your own assumptions while debugging.
+--- quiz
+? In a traceback, where is the line that actually failed?
++ Just above the final error line
+- At the top
+- In the first File line
+- Nowhere
+> Most recent call last.
+? `int("3.5")` raises...
++ ValueError
+- TypeError
+- Nothing: it returns 3
+- SyntaxError
+> Use int(float("3.5")) if you mean truncation.
+? When does an `else:` block after try/except run?
++ When the try block raised no exception
+- Always
+- When an exception was caught
+- Never
+> finally runs in every case.
+? Why avoid a bare `except:`?
++ It also hides unrelated bugs, even typos
+- It's a syntax error
+- It's slower
+- It can't catch ValueError
+> Catch the specific exceptions you expect.
+--- exercise
+title: Robust number parser
+level: medium
+--- prompt
+Each input line should contain a number. For each line print:
+
+- `int N` if it's an integer (like `42` or `-7`),
+- `float X` (with 2 decimals) if it's a valid float but not an integer (like `3.14` or `1e3`),
+- `invalid: TEXT` otherwise (blank lines included, shown as `invalid: `).
+
+At the end print `sum=S` with 2 decimals, adding every valid number.
+--- test
+42
+3.14159
+abc
+-7
+1e3
+~~~
+int 42
+float 3.14
+invalid: abc
+int -7
+float 1000.00
+sum=1038.14
+--- test hidden blank and spaces
+ 5
+
+x1
+~~~
+int 5
+invalid:
+invalid: x1
+sum=5.00
+--- hint
+Try `int(text)` first inside try/except ValueError; if that fails, try `float(text)`. Strip whitespace first.
+--- solution python
+import sys
+
+lines = sys.stdin.read().split("\n")
+if lines and lines[-1] == "":
+    lines.pop()                      # the final newline isn't a blank line
+total = 0.0
+for raw in lines:
+    text = raw.strip()
+    try:
+        n = int(text)                # "3.5" and "1e3" fail here
+        print("int", n)
+        total += n
+        continue
+    except ValueError:
+        pass
+    try:
+        x = float(text)
+        print(f"float {x:.2f}")
+        total += x
+    except ValueError:
+        print(f"invalid: {text}")
+print(f"sum={total:.2f}")
+--- walk
+**Try the stricter conversion first.** `int` accepts only whole numbers, so `42` is reported as int; `float` then catches decimals and exponents.
+--- walk
+**Exceptions as control flow.** In Python, "try it and handle the failure" is normal style (EAFP: easier to ask forgiveness than permission), rather than checking every character first.
+
+--- exercise
+title: Safe division table
+level: easy
+--- prompt
+Each line has two tokens a and b. Print `a / b` with 3 decimals, or `bad number` if either isn't a number, or `division by zero`. Use try/except, not if-checks.
+--- test
+7 2
+1 0
+x 3
+~~~
+3.500
+division by zero
+bad number
+--- solution python
+import sys
+
+for line in sys.stdin:
+    a, b = line.split()
+    try:
+        print(f"{float(a) / float(b):.3f}")
+    except ValueError:               # float("x") raises ValueError
+        print("bad number")
+    except ZeroDivisionError:        # x / 0.0 raises this in Python (no inf like C)
+        print("division by zero")
+--- walk
+**EAFP.** "Easier to ask forgiveness than permission" is Python's usual style: just try the operation and handle the specific exceptions. Catch the narrowest exception types you expect; a bare `except:` would also hide your own bugs.
+
+--- exercise
+title: Custom exceptions and finally
+level: medium
+--- prompt
+Define `InsufficientStock(Exception)`. Read stock levels as `item qty` lines, then a line `---`, then orders `item qty`. For each order, print `shipped item qty` or `error: ...` (unknown item, or `only N item left`). After every order, print `checked` from a `finally` block. Finally print the remaining stock alphabetically.
+--- test
+apple 5
+pear 2
+---
+apple 3
+pear 5
+kiwi 1
+~~~
+shipped apple 3
+checked
+error: only 2 pear left
+checked
+error: unknown item kiwi
+checked
+apple 2
+pear 2
+--- solution python
+import sys
+
+class InsufficientStock(Exception):
+    """Our own exception type, so callers can catch exactly this problem."""
+    def __init__(self, item, left):
+        super().__init__(f"only {left} {item} left")   # the message str(e) returns
+
+stock = {}
+lines = iter(sys.stdin.read().splitlines())
+for line in lines:
+    if line == "---":
+        break
+    item, qty = line.split()
+    stock[item] = int(qty)
+
+def ship(item, qty):
+    if item not in stock:
+        raise KeyError(item)
+    if stock[item] < qty:
+        raise InsufficientStock(item, stock[item])
+    stock[item] -= qty
+
+for line in lines:                  # the same iterator continues after "---"
+    item, qty = line.split()
+    try:
+        ship(item, int(qty))
+        print(f"shipped {item} {qty}")
+    except InsufficientStock as e:
+        print(f"error: {e}")
+    except KeyError as e:
+        print(f"error: unknown item {e.args[0]}")
+    finally:
+        print("checked")             # runs whether or not an exception happened
+for item in sorted(stock):
+    print(item, stock[item])
+--- walk
+**`finally` always runs.** It runs after the try block, after an except block, and even if the except block itself raises or returns. It's where cleanup goes (closing files, releasing locks).
+--- walk
+**`str(KeyError('x'))` adds quotes.** That's why the solution uses `e.args[0]` for the plain item name.
+
+
+=== group Going further
+
+=== lesson py-iterators
+title: Iterators, generators and comprehensions
+minutes: 25
+--- body
+A `for` loop in Python works on anything **iterable**: lists, strings, dicts, files, ranges. Under the hood it calls `iter(x)` to get an **iterator**, then `next()` on it until `StopIteration`.
+
+```python
+it = iter([10, 20])
+next(it)   # 10
+next(it)   # 20
+next(it)   # raises StopIteration: the for loop catches this and stops
+```
+
+## Generators
+
+A function with `yield` is a **generator**: calling it returns an iterator, and each `next()` runs the body until the next `yield`.
+
+```python
+def countdown(n):
+    while n > 0:
+        yield n        # pause here, hand n to the caller
+        n -= 1
+
+for x in countdown(3):
+    print(x)          # 3, 2, 1
+```
+
+Generators are **lazy**: they produce values only when asked. `range(10**12)` and a generator over a huge file use almost no memory.
+
+## Comprehensions and generator expressions
+
+| Syntax | Builds |
+|---|---|
+| `[x*x for x in xs if x > 0]` | a list |
+| `{x % 3 for x in xs}` | a set |
+| `{w: len(w) for w in words}` | a dict |
+| `(x*x for x in xs)` | a lazy generator |
+
+`sum(x*x for x in xs)` never builds the list at all.
+
+## Handy built-ins
+
+`enumerate`, `zip`, `reversed`, `sorted`, `any`, `all`, `min`/`max` with `key=`, and the `itertools` module (`accumulate`, `combinations`, `permutations`, `product`, `chain`, `islice`).
+--- quiz
+? What does calling a generator function return?
++ An iterator; the body hasn't run yet
+- The first yielded value
+- A list of all yielded values
+- None
+> The body runs only when next() is called.
+? Which uses the least memory for summing a billion squares?
++ sum(x*x for x in range(10**9))
+- sum([x*x for x in range(10**9)])
+- sum(list(map(lambda x: x*x, range(10**9))))
+- They're all the same
+> The generator expression never builds the list.
+? What does `any(x > 5 for x in xs)` do when the first element is 9?
++ Stops immediately and returns True
+- Checks every element, then returns True
+- Returns 9
+- Raises an error
+> any and all short-circuit.
+--- exercise
+title: Fibonacci generator
+level: easy
+--- prompt
+Write a generator `fib()` that yields Fibonacci numbers forever (0, 1, 1, 2, …). Read n and print the first n of them, then the first one that has at least 20 digits.
+--- test
+8
+~~~
+0 1 1 2 3 5 8 13
+12200160415121876738
+--- solution python
+from itertools import islice
+
+def fib():
+    a, b = 0, 1
+    while True:              # infinite: the caller decides when to stop
+        yield a
+        a, b = b, a + b
+
+n = int(input())
+print(" ".join(map(str, islice(fib(), n))))        # islice: the first n items of any iterator
+print(next(x for x in fib() if len(str(x)) >= 20)) # first match, then stop
+--- walk
+**Infinite is fine when lazy.** `fib()` never ends, but `islice` and `next` only ask for as many values as they need.
+
+--- exercise
+title: Sliding windows with a generator
+level: medium
+--- prompt
+Read k on the first line and numbers on the second. Write a generator `windows(xs, k)` yielding each run of k consecutive numbers as a tuple, and print each window's average with 2 decimals.
+--- test
+3
+1 2 3 4 5
+~~~
+2.00
+3.00
+4.00
+--- test hidden
+5
+1 2
+~~~
+--- solution python
+from collections import deque
+
+def windows(xs, k):
+    window = deque(maxlen=k)        # a deque with maxlen drops the oldest item automatically
+    for x in xs:
+        window.append(x)
+        if len(window) == k:
+            yield tuple(window)
+
+k = int(input())
+nums = map(int, input().split())    # map is lazy too: windows pulls numbers one by one
+for w in windows(nums, k):
+    print(f"{sum(w) / k:.2f}")
+--- walk
+**Pipelines of iterators.** `map` feeds `windows`, which feeds the loop, one value at a time. Nothing is stored except the current window, so this works on input of any length.
+
+--- exercise
+title: Combinations that sum to a target
+level: medium
+--- prompt
+Read a target and a list of numbers. Using `itertools.combinations`, print every combination of exactly 3 numbers (by position, in the order combinations yields them) that sums to the target, then `count: N`.
+--- test
+10
+1 2 3 4 5 6
+~~~
+1 3 6
+1 4 5
+2 3 5
+count: 3
+--- solution python
+from itertools import combinations
+
+target = int(input())
+nums = list(map(int, input().split()))
+count = 0
+for combo in combinations(nums, 3):      # tuples in lexicographic order of positions
+    if sum(combo) == target:
+        print(*combo)                    # print(*t) prints the items separated by spaces
+        count += 1
+print(f"count: {count}")
+--- walk
+**Know the toolbox.** `combinations(xs, r)` (order doesn't matter), `permutations(xs, r)` (order matters) and `product(xs, repeat=r)` (with repetition) replace most hand-written nested loops for brute force.
+
+=== lesson py-stdlib
+title: Data-structure modules: collections, heapq, bisect
+minutes: 25
+--- body
+Python's list and dict cover most needs, but the standard library adds the rest of a DSA course.
+
+## collections
+
+| Type | Use |
+|---|---|
+| `deque` | O(1) append/pop at both ends: queues and BFS (a list's `pop(0)` is O(n)) |
+| `Counter` | counting; `most_common(k)` |
+| `defaultdict(list)` | grouping without checking for missing keys |
+| `namedtuple` / `dataclass` | lightweight records |
+
+## heapq: a min-heap on a list
+
+```python
+import heapq
+h = []
+heapq.heappush(h, 5); heapq.heappush(h, 1)
+heapq.heappop(h)          # 1, the smallest
+heapq.nsmallest(3, xs)    # without sorting everything
+```
+
+For a max-heap, push negated keys. Push tuples `(priority, item)` to order by priority.
+
+## bisect: binary search on a sorted list
+
+```python
+import bisect
+xs = [1, 3, 3, 7]
+bisect.bisect_left(xs, 3)    # 1: first position where 3 could go
+bisect.bisect_right(xs, 3)   # 3: after the last 3
+bisect.insort(xs, 5)         # insert keeping the list sorted
+```
+
+## functools.lru_cache
+
+`@lru_cache(maxsize=None)` (or `@cache`) memoises a function: the classic way to turn a recursive solution into top-down DP.
+--- quiz
+? Why use deque for a BFS queue instead of a list?
++ list.pop(0) shifts every element, O(n); deque.popleft() is O(1)
+- deque is sorted
+- lists can't hold tuples
+- deque uses less memory per item
+> A list is an array; removing the front shifts everything.
+? How do you get a max-heap from heapq?
++ Push negated values (or negated priorities)
+- heapq.maxheap()
+- Pass reverse=True
+- Sort the list descending first
+> heapq is only a min-heap.
+? `bisect_left([1, 2, 2, 2, 5], 2)` returns
++ 1
+- 2
+- 3
+- 4
+> The first index where 2 could be inserted keeping order.
+--- exercise
+title: K closest points
+level: medium
+--- prompt
+Read k, then points `x y` one per line. Print the k points closest to the origin, closest first (ties: smaller x, then smaller y), using `heapq.nsmallest`.
+--- test
+2
+1 3
+-2 2
+5 8
+0 1
+~~~
+0 1
+-2 2
+--- solution python
+import sys, heapq
+
+data = sys.stdin.read().split()
+k = int(data[0])
+pts = [(int(data[i]), int(data[i + 1])) for i in range(1, len(data), 2)]
+# The key is a tuple: tuples compare item by item, which gives the tie-breaks for free.
+for x, y in heapq.nsmallest(k, pts, key=lambda p: (p[0] ** 2 + p[1] ** 2, p[0], p[1])):
+    print(x, y)
+--- walk
+**Squared distance is enough.** Comparing x² + y² orders points the same way as the real distance, without square roots or rounding.
+
+--- exercise
+title: Count in ranges with bisect
+level: medium
+--- prompt
+The first line has numbers (unsorted). Each following line is a query `lo hi`. For each, print how many numbers are in [lo, hi], in O(log n) per query.
+--- test
+5 1 9 3 3 7
+3 5
+0 100
+8 8
+~~~
+3
+6
+0
+--- solution python
+import sys, bisect
+
+lines = sys.stdin.read().splitlines()
+xs = sorted(map(int, lines[0].split()))     # sort once: O(n log n)
+for q in lines[1:]:
+    lo, hi = map(int, q.split())
+    # everything < lo is left of bisect_left(lo); everything <= hi is left of bisect_right(hi)
+    print(bisect.bisect_right(xs, hi) - bisect.bisect_left(xs, lo))
+--- walk
+**Two binary searches.** The count in a closed range is "how many are ≤ hi" minus "how many are < lo". Each is one bisect call.
+
+--- exercise
+title: Grid paths with lru_cache
+level: medium
+--- prompt
+Read `r c` and a grid of `.` (open) and `#` (wall). Moving only right or down, print the number of paths from the top-left to the bottom-right. Write it recursively and memoise with `functools.cache`.
+--- test
+3 3
+...
+.#.
+...
+~~~
+2
+--- test hidden
+2 2
+.#
+#.
+~~~
+0
+--- solution python
+import sys
+from functools import cache
+
+sys.setrecursionlimit(10000)          # recursion depth can reach r + c
+r, c = map(int, input().split())
+g = [input() for _ in range(r)]
+
+@cache                                # remembers the result for each (i, j)
+def paths(i, j):
+    if i >= r or j >= c or g[i][j] == "#":
+        return 0
+    if (i, j) == (r - 1, c - 1):
+        return 1
+    return paths(i + 1, j) + paths(i, j + 1)
+
+print(paths(0, 0))
+--- walk
+**Memoisation turns exponential into O(r·c).** Without the cache, the same cells are recomputed through many different routes. With it, each (i, j) is computed once.
+
+=== lesson py-dsa
+title: Classic algorithms in Python
+minutes: 30
+--- body
+The algorithms from the C track look shorter in Python. Speed matters more here, because Python is slow per operation: aim for the right complexity and use built-ins (written in C) for inner loops.
+
+## Graphs as dicts of lists
+
+```python
+from collections import defaultdict, deque
+adj = defaultdict(list)
+for u, v in edges:
+    adj[u].append(v); adj[v].append(u)
+
+def bfs(start):
+    dist = {start: 0}
+    q = deque([start])
+    while q:
+        u = q.popleft()
+        for v in adj[u]:
+            if v not in dist:
+                dist[v] = dist[u] + 1
+                q.append(v)
+    return dist
+```
+
+## Dijkstra with heapq
+
+```python
+dist = {s: 0}
+pq = [(0, s)]
+while pq:
+    d, u = heapq.heappop(pq)
+    if d > dist.get(u, inf):
+        continue                      # stale entry
+    for v, w in adj[u]:
+        if d + w < dist.get(v, inf):
+            dist[v] = d + w
+            heapq.heappush(pq, (d + w, v))
+```
+
+## Speed tips
+
+- Read all input at once: `sys.stdin.read().split()`.
+- Prefer `sorted`, `sum`, `min`, slicing and comprehensions over manual loops.
+- Recursion is limited to about 1000 frames by default; use `sys.setrecursionlimit` or an explicit stack.
+--- quiz
+? Why might a correct O(n²) Python solution time out where the same C code passes?
++ Each Python operation costs tens of times more than in C
+- Python can't do nested loops
+- Python ints are slower to compare only when large
+- Python sorts are O(n²)
+> The constant factor is much bigger, so complexity matters even more.
+? What does `if d > dist[u]: continue` do in Dijkstra?
++ Skips an outdated heap entry for a node that was already improved
+- Detects negative cycles
+- Stops the algorithm
+- Marks u as visited for the first time
+> heapq has no decrease-key, so old entries are skipped instead.
+--- exercise
+title: Shortest path in a grid maze
+level: medium
+--- prompt
+Read `r c` and a grid with `S` (start), `E` (end), `.` (open) and `#` (wall). Moving up/down/left/right, print the fewest steps from S to E, or -1.
+--- test
+3 4
+S.#.
+.#..
+...E
+~~~
+5
+--- test hidden
+2 2
+S#
+#E
+~~~
+-1
+--- solution python
+from collections import deque
+
+r, c = map(int, input().split())
+g = [input() for _ in range(r)]
+start = next((i, j) for i in range(r) for j in range(c) if g[i][j] == "S")
+dist = {start: 0}
+q = deque([start])
+answer = -1
+while q:
+    i, j = q.popleft()
+    if g[i][j] == "E":
+        answer = dist[(i, j)]        # BFS reaches E first by a shortest route
+        break
+    for di, dj in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        ni, nj = i + di, j + dj
+        if 0 <= ni < r and 0 <= nj < c and g[ni][nj] != "#" and (ni, nj) not in dist:
+            dist[(ni, nj)] = dist[(i, j)] + 1
+            q.append((ni, nj))
+print(answer)
+--- walk
+**Chained comparisons.** `0 <= ni < r` is Python for `0 <= ni and ni < r`. Tuples as dict keys make a "visited with distance" map in one line.
+
+--- exercise
+title: Dijkstra on a road map
+level: hard
+--- prompt
+The first line has `n m`; then m lines `a b w` for two-way roads between named towns; the last line is `from to`. Print the shortest distance and the route (`a -> b -> c`), or `unreachable`.
+--- test
+4 4
+pune mumbai 150
+pune nashik 210
+mumbai nashik 170
+nashik surat 250
+pune surat
+~~~
+460
+pune -> nashik -> surat
+--- test hidden
+2 1
+a b 5
+a c
+~~~
+unreachable
+--- solution python
+import sys, heapq
+from collections import defaultdict
+
+data = sys.stdin.read().split()
+n, m = int(data[0]), int(data[1])
+adj = defaultdict(list)
+pos = 2
+for _ in range(m):
+    a, b, w = data[pos], data[pos + 1], int(data[pos + 2])
+    pos += 3
+    adj[a].append((b, w))
+    adj[b].append((a, w))
+src, dst = data[pos], data[pos + 1]
+
+dist, prev = {src: 0}, {}
+pq = [(0, src)]
+while pq:
+    d, u = heapq.heappop(pq)
+    if d > dist[u]:
+        continue                         # outdated entry
+    for v, w in adj[u]:
+        if d + w < dist.get(v, float("inf")):
+            dist[v], prev[v] = d + w, u  # remember how we got here
+            heapq.heappush(pq, (d + w, v))
+
+if dst not in dist:
+    print("unreachable")
+else:
+    route = [dst]
+    while route[-1] != src:
+        route.append(prev[route[-1]])    # walk the prev links backwards
+    print(dist[dst])
+    print(" -> ".join(reversed(route)))
+--- walk
+**Recovering the path.** Dijkstra only gives distances unless you record, for each node, which node improved it last. Following those links from the destination gives the route in reverse.
+
+--- exercise
+title: Longest increasing subsequence in O(n log n)
+level: hard
+--- prompt
+Read numbers on one line. Print the length of the longest strictly increasing subsequence using the patience-sorting method with `bisect`.
+--- test
+10 9 2 5 3 7 101 18
+~~~
+4
+--- test hidden
+7 7 7
+~~~
+1
+--- solution python
+import bisect
+
+tails = []        # tails[k] = smallest possible last value of an increasing run of length k+1
+for x in map(int, input().split()):
+    i = bisect.bisect_left(tails, x)     # first tail >= x
+    if i == len(tails):
+        tails.append(x)                  # x extends the longest run
+    else:
+        tails[i] = x                     # x makes a run of length i+1 end lower
+print(len(tails))
+--- walk
+**Keep the tails as small as possible.** A smaller last value can be extended by more future numbers. `tails` stays sorted, so binary search finds where each number fits: O(n log n) instead of the O(n²) DP.
+
+=== lesson py-decorators
+title: Closures, decorators and context managers
+minutes: 20
+--- body
+Functions in Python are objects: you can pass them, return them and store them.
+
+## Closures
+
+A nested function remembers the variables of the function it was created in:
+
+```python
+def make_counter():
+    count = 0
+    def inc():
+        nonlocal count      # assign to the enclosing variable, not a new local
+        count += 1
+        return count
+    return inc
+c = make_counter(); c(); c()    # 2
+```
+
+## Decorators
+
+A decorator is a function that takes a function and returns a replacement. `@timer` above a `def` means `f = timer(f)`.
+
+```python
+import functools
+def logged(fn):
+    @functools.wraps(fn)          # keep fn's name and docstring
+    def wrapper(*args, **kwargs):
+        print("calling", fn.__name__, args)
+        return fn(*args, **kwargs)
+    return wrapper
+```
+
+## Context managers: `with`
+
+`with open(path) as f:` guarantees the file is closed, even if an exception happens. Any object with `__enter__` and `__exit__` works, and `contextlib.contextmanager` turns a generator into one:
+
+```python
+from contextlib import contextmanager
+@contextmanager
+def section(name):
+    print("begin", name)
+    try:
+        yield              # the body of the with block runs here
+    finally:
+        print("end", name)
+```
+--- quiz
+? What does `@d` above `def f():` mean?
++ f = d(f)
+- d is called every time f returns
+- f is renamed d
+- f inherits from d
+> A decorator replaces the function with whatever it returns.
+? Why is `nonlocal` needed in a closure that does `count += 1`?
++ Without it, assignment makes count a new local variable
+- To make count global
+- Closures can't read outer variables otherwise
+- It's only needed in Python 2
+> Reading works without it; assigning needs it.
+? When does `__exit__` of a context manager run?
++ When the with block ends, normally or by an exception
+- Only if no exception happened
+- When the object is garbage-collected
+- Never automatically
+> That's the guarantee that makes with useful for cleanup.
+--- exercise
+title: Counting calls with a decorator
+level: medium
+--- prompt
+Write a decorator `counted` that records how many times a function is called in `fn.calls`. Apply it to a naive recursive `fib(n)`. Read numbers n (one per line); for each print `fib(n) = X in K calls` (reset the count before each).
+--- test
+5
+10
+~~~
+fib(5) = 5 in 15 calls
+fib(10) = 55 in 177 calls
+--- solution python
+import sys, functools
+
+def counted(fn):
+    @functools.wraps(fn)
+    def wrapper(*args):
+        wrapper.calls += 1          # functions can carry attributes
+        return fn(*args)
+    wrapper.calls = 0
+    return wrapper
+
+@counted
+def fib(n):
+    # The recursive calls go through the name fib, which now means the wrapper,
+    # so they are counted too.
+    return n if n < 2 else fib(n - 1) + fib(n - 2)
+
+for line in sys.stdin:
+    n = int(line)
+    fib.calls = 0
+    value = fib(n)
+    print(f"fib({n}) = {value} in {fib.calls} calls")
+--- walk
+**Why 177 calls for fib(10)?** Naive Fibonacci makes 2·fib(n+1) − 1 calls: exponential growth. Add `@functools.cache` under `@counted` and the count drops to n + 1.
+
+--- exercise
+title: A timer context manager (simulated clock)
+level: medium
+--- prompt
+Each line is `start NAME`, `tick T` (the clock moves forward T units) or `end`. Sections nest. Use a context-manager-like stack: at each `end`, print the section name with its duration, indented 2 spaces per enclosing section.
+--- test
+start build
+tick 2
+start compile
+tick 5
+end
+start link
+tick 1
+end
+end
+~~~
+  compile 5
+  link 1
+build 8
+--- solution python
+import sys
+
+clock = 0
+stack = []                      # (name, start time) of the sections still open
+for line in sys.stdin:
+    p = line.split()
+    if p[0] == "start":
+        stack.append((p[1], clock))          # like __enter__
+    elif p[0] == "tick":
+        clock += int(p[1])
+    elif p[0] == "end":
+        name, began = stack.pop()            # like __exit__: the innermost open section
+        print("  " * len(stack) + f"{name} {clock - began}")
+--- walk
+**`with` blocks are a stack.** The most recently entered context is always the first to exit. That's why nested `with` statements, and this simulation, use last-in-first-out order.
+
+=== exam py-exam-final
+title: Python final exam
+minutes: 35
+--- quiz
+? Output?
+```python
+def f(x, acc=[]):
+    acc.append(x)
+    return len(acc)
+f(1); print(f(2))
+```
++ 2
+- 1
+- Error
+- 0
+> The default list is shared between calls.
+? `sorted(["b", "A", "a"])` is...
++ ['A', 'a', 'b']
+- ['a', 'A', 'b']
+- ['A', 'b', 'a']
+- ['b', 'a', 'A']
+> Uppercase comes first by code point.
+? Which is O(1) on average?
++ key in dict
+- item in list
+- list.insert(0, x)
+- list.index(x)
+> Hash tables give average O(1).
+? Output?
+```python
+xs = [1, 2, 3, 4]
+print(xs[-1], xs[1:3], xs[::-2])
+```
++ 4 [2, 3] [4, 2]
+- 4 [2, 3, 4] [4, 2]
+- 1 [2, 3] [4, 3]
+- 4 [1, 2] [3, 1]
+> Negative step walks backwards from the end.
+? Which line raises KeyError?
+- d.get("x")
++ d["x"] on an empty dict
+- "x" in d
+- d.setdefault("x", 0)
+> Only direct indexing raises.
+? What does `super().__init__(name)` do in a subclass's __init__?
++ Runs the parent class's constructor
+- Creates a new parent object
+- Calls the method twice
+- Nothing in Python 3
+> It initialises the inherited part.
+--- task
+title: Library loans
+level: hard
+--- prompt
+Process commands, one per line until the end of input:
+
+- `ADD title copies`: add copies of a book (titles are single words; adding again increases the count)
+- `LOAN person title`: lend a copy, printing `ok`, or `unavailable` if no copy is free, or `unknown book`
+- `RETURN person title`: print `ok`, or `not loaned` if that person doesn't have it
+- `REPORT`: print each title alphabetically as `title free/total`, then each person with loans alphabetically as `person: titles` (their titles sorted, comma-separated)
+--- test
+ADD dune 2
+ADD emma 1
+LOAN ann dune
+LOAN bob dune
+LOAN cat dune
+LOAN ann emma
+RETURN bob emma
+RETURN bob dune
+LOAN zed hobbit
+REPORT
+~~~
+ok
+ok
+unavailable
+ok
+not loaned
+ok
+unknown book
+dune 1/2
+emma 0/1
+ann: dune, emma
+--- solution python
+import sys
+from collections import defaultdict
+
+total = {}
+free = {}
+loans = defaultdict(list)          # person -> titles they hold
+
+for line in sys.stdin:
+    parts = line.split()
+    if not parts:
+        continue
+    cmd = parts[0]
+    if cmd == "ADD":
+        t, c = parts[1], int(parts[2])
+        total[t] = total.get(t, 0) + c
+        free[t] = free.get(t, 0) + c
+    elif cmd == "LOAN":
+        p, t = parts[1], parts[2]
+        if t not in total:
+            print("unknown book")
+        elif free[t] == 0:
+            print("unavailable")
+        else:
+            free[t] -= 1
+            loans[p].append(t)
+            print("ok")
+    elif cmd == "RETURN":
+        p, t = parts[1], parts[2]
+        if t in loans.get(p, []):
+            loans[p].remove(t)
+            free[t] += 1
+            print("ok")
+        else:
+            print("not loaned")
+    elif cmd == "REPORT":
+        for t in sorted(total):
+            print(f"{t} {free[t]}/{total[t]}")
+        for p in sorted(loans):
+            if loans[p]:
+                print(f"{p}: {', '.join(sorted(loans[p]))}")

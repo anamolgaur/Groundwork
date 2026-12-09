@@ -1,0 +1,1939 @@
+=== track javascript
+title: JavaScript
+short: JS
+lang: js
+blurb: JavaScript from zero: how engines run it, values and the type coercion traps, functions and closures, arrays and objects, classes and prototypes, asynchronous code with promises, and errors.
+--- intro
+JavaScript runs every web page, and with Node.js it runs servers and tools too. Your code here runs in your browser's own engine, inside an isolated worker.
+
+Reading input: `prompt()` (or `input()`) returns the next line of input as a string, or `null` at the end. `require('fs').readFileSync(0, 'utf8')` returns all of the input at once, as on Node-based judges.
+
+=== group Basics
+
+=== lesson js-intro
+title: How JavaScript runs
+minutes: 15
+--- body
+JavaScript is run by an **engine**: V8 in Chrome, Edge and Node.js; SpiderMonkey in Firefox; JavaScriptCore in Safari. Modern engines combine both approaches from the foundations track:
+
+1. **Parse** the source into a tree.
+2. **Interpret** it quickly as bytecode, so the program starts immediately.
+3. **Profile** while running: functions that run a lot are "hot".
+4. **JIT-compile** hot functions to machine code, using the types seen so far. If a later call breaks those assumptions (say, a string arrives where only numbers came before), the engine **deoptimises** back to bytecode.
+
+That's why JavaScript is far faster than a pure interpreter, but why code that keeps types consistent runs fastest.
+
+## One thread, an event loop
+
+JavaScript runs your code on one thread. Slow things (timers, network, files) don't block it: they're started, and their callbacks are queued to run later by the **event loop**. You'll see this in the async lesson.
+
+## Hello, world
+
+```js
+const name = prompt();          // the next line of input
+console.log(`Hello, ${name}!`); // template literal: backticks and ${…}
+```
+
+## Declaring variables
+
+| Keyword | Reassign? | Scope | Use |
+|---|---|---|---|
+| `const` | no | block `{ }` | the default choice |
+| `let` | yes | block `{ }` | counters, accumulators |
+| `var` | yes | whole function, and hoisted | old code only: avoid |
+
+`const` means the **name** can't be reassigned. A `const` array can still be modified with `push`.
+
+## Semicolons
+
+JavaScript inserts missing semicolons automatically (ASI), but there are edge cases where it guesses wrong. Writing them yourself is the safe habit.
+--- quiz
+? What does a JIT compiler do?
++ Compiles frequently run code to machine code while the program runs
+- Compiles everything before running
+- Only interprets
+- Checks types before running
+> Just-in-time: compiled when it turns out to be hot.
+? `const xs = [1]; xs.push(2);` is...
++ allowed: const stops reassignment, not mutation
+- an error
+- allowed only with let
+- a warning
+> xs still names the same array.
+? Which declaration should you avoid in new code?
+- const
+- let
++ var
+- none
+> var is function-scoped and hoisted, which causes surprises.
+? How many threads run your JavaScript code?
++ One, with an event loop for asynchronous work
+- One per function
+- As many as CPU cores
+- Two
+> Callbacks queue up and run one at a time.
+--- exercise
+title: Greeting and count
+level: easy
+--- prompt
+Read a name on the first line and a number n on the second. Print `Hi, NAME!` n times, numbered: `1: Hi, Ada!`.
+--- starter js
+const name = prompt();
+const n = Number(prompt());
+// your loop here
+--- test
+Ada
+2
+~~~
+1: Hi, Ada!
+2: Hi, Ada!
+--- test hidden zero
+Lin
+0
+~~~
+--- solution js
+const name = prompt();
+const n = Number(prompt());
+for (let i = 1; i <= n; i++) {
+  console.log(`${i}: Hi, ${name}!`);
+}
+--- walk
+**`Number(prompt())`.** Input is always text. `Number("2")` converts it; `Number("abc")` gives `NaN` (Not a Number), which fails every comparison, so the loop wouldn't run.
+
+--- exercise
+title: Read until the end
+level: easy
+--- prompt
+Read lines until `prompt()` returns `null`. Print each line reversed, then `total characters: N` (not counting newlines).
+--- starter js
+let line;
+while ((line = prompt()) !== null) {
+  // ...
+}
+--- test
+abc
+hello
+~~~
+cba
+olleh
+total characters: 8
+--- solution js
+let line;
+let total = 0;
+// prompt() returns null once the input is exhausted
+while ((line = prompt()) !== null) {
+  // Strings have no reverse(): split into an array of characters, reverse, join back
+  console.log(line.split("").reverse().join(""));
+  total += line.length;
+}
+console.log(`total characters: ${total}`);
+--- walk
+**Assignment inside the condition.** `(line = prompt()) !== null` stores the line and tests it in one step. The parentheses matter: without them, `!==` would bind first.
+
+--- exercise
+title: Temperature table
+level: easy
+--- prompt
+Read `from to step` (Celsius). Print a line `C F` for each temperature, with Fahrenheit to one decimal place.
+--- test
+0 30 10
+~~~
+0 32.0
+10 50.0
+20 68.0
+30 86.0
+--- test hidden negative
+-40 -40 1
+~~~
+-40 -40.0
+--- solution js
+// split(" ") gives strings; map(Number) converts each one
+const [from, to, step] = prompt().split(" ").map(Number);
+for (let c = from; c <= to; c += step) {
+  const f = c * 9 / 5 + 32;
+  console.log(`${c} ${f.toFixed(1)}`);   // toFixed returns a string with exactly 1 decimal
+}
+--- walk
+**Destructuring.** `const [a, b, c] = array` names the first three items in one line. It's the JavaScript equivalent of Python's `a, b, c = ...`.
+
+=== lesson js-types
+title: Values, types and coercion
+minutes: 18
+--- body
+JavaScript has seven primitive types and objects:
+
+| Type | Examples | Notes |
+|---|---|---|
+| number | `42`, `3.14`, `NaN`, `Infinity` | **all** numbers are 64-bit doubles |
+| bigint | `10n ** 30n` | exact big integers |
+| string | `'hi'`, `"hi"`, `` `hi ${x}` `` | immutable |
+| boolean | `true`, `false` | |
+| undefined | `undefined` | a variable with no value |
+| null | `null` | "deliberately nothing" |
+| symbol | `Symbol('id')` | unique keys |
+| object | `{}`, `[]`, functions, dates… | everything else |
+
+## Numbers are doubles
+
+```js
+0.1 + 0.2              // 0.30000000000000004
+Number.MAX_SAFE_INTEGER   // 9007199254740991 = 2^53 − 1
+2 ** 53 + 1            // 9007199254740992: precision lost
+7 / 2                  // 3.5
+Math.floor(7 / 2)      // 3
+Math.trunc(-7 / 2)     // -3 (like C);  Math.floor gives -4
+```
+
+Above 2^53, use `BigInt`: `12345678901234567890n * 2n`.
+
+## Coercion: == versus ===
+
+`==` converts types before comparing, with rules few people remember: `"" == 0` is true, `"0" == false` is true, `null == undefined` is true. **Always use `===` and `!==`**, which compare without conversion.
+
+`+` with a string concatenates: `"3" + 4` is `"34"`, but `"3" * 4` is `12`.
+
+## Truthy and falsy
+
+Falsy: `false`, `0`, `-0`, `0n`, `""`, `null`, `undefined`, `NaN`. Everything else is truthy, including `"0"`, `[]` and `{}` (unlike Python, where an empty list is false).
+
+## Checking types
+
+```js
+typeof 42          // 'number'
+typeof null        // 'object'  (a famous historical bug)
+Array.isArray([])  // true
+Number.isNaN(x)    // the reliable NaN test; NaN !== NaN
+```
+
+## Default values
+
+```js
+const size = input ?? 10;   // ?? uses 10 only for null/undefined
+const n = count || 1;       // || also replaces 0 and "": usually not what you want
+```
+--- quiz
+? What is `"5" + 3`?
++ "53"
+- 8
+- "8"
+- NaN
+> + with a string concatenates.
+? Which comparison should you use?
++ ===
+- ==
+- =
+- Either, they're the same
+> === never converts types.
+? Is an empty array `[]` truthy?
++ Yes
+- No
+- Only in strict mode
+- It's undefined
+> All objects are truthy.
+? What is the largest integer every number can represent exactly?
++ 2^53 − 1
+- 2^31 − 1
+- 2^63 − 1
+- unlimited
+> Doubles have 53 bits of precision; use BigInt beyond.
+--- exercise
+title: Big factorial
+level: medium
+--- prompt
+Read n (0 ≤ n ≤ 100). Print n! exactly, then the number of its digits, then the number of trailing zeros.
+--- test
+5
+~~~
+120
+3
+1
+--- test
+25
+~~~
+15511210043330985984000000
+26
+6
+--- test hidden zero
+0
+~~~
+1
+1
+0
+--- hint
+Regular numbers lose precision after 2^53. Use BigInt: `let f = 1n; for (let i = 2n; i <= BigInt(n); i++) f *= i;`.
+--- solution js
+const n = Number(prompt());
+let f = 1n;                              // BigInt: exact at any size
+for (let i = 2n; i <= BigInt(n); i++) f *= i;
+const s = f.toString();
+console.log(s);
+console.log(s.length);
+console.log(s.length - s.replace(/0+$/, '').length);   // zeros removed from the end
+--- walk
+**Why BigInt.** 25! has 26 digits; a double keeps only about 16 significant digits, so its last digits would be wrong. BigInt arithmetic is exact.
+--- walk
+**Trailing zeros from the string.** The regex `/0+$/` matches the zeros at the end; the difference in length counts them. (Mathematically it's the number of factors of 5 in n!.)
+
+--- exercise
+title: Type report
+level: easy
+--- prompt
+For each input line, print what `typeof` gives for the value it parses to with this rule: `true`/`false` → boolean, `null` → null (print `null`, not typeof's answer), a valid number → number, anything else → string. Print `value: kind`.
+--- test
+42
+true
+hello
+null
+3.5e2
+~~~
+42: number
+true: boolean
+hello: string
+null: null
+3.5e2: number
+--- solution js
+function parse(text) {
+  if (text === "true") return true;
+  if (text === "false") return false;
+  if (text === "null") return null;
+  // Number("") is 0 and Number("  ") is 0, so check for blank text first
+  if (text.trim() !== "" && !Number.isNaN(Number(text))) return Number(text);
+  return text;
+}
+let line;
+while ((line = prompt()) !== null) {
+  const v = parse(line);
+  // typeof null is "object": a famous historical bug, so handle it separately
+  const kind = v === null ? "null" : typeof v;
+  console.log(`${line}: ${kind}`);
+}
+--- walk
+**`typeof null === "object"`.** It's a bug from the first version of JavaScript that can never be fixed without breaking the web. Always test `v === null` explicitly.
+--- walk
+**`Number.isNaN` vs `isNaN`.** The global `isNaN("abc")` converts first and returns true; `Number.isNaN` only returns true for the actual NaN value. Prefer the latter.
+
+--- exercise
+title: Safe integers and BigInt
+level: medium
+--- prompt
+Read n (up to 100). Print 2ⁿ computed with ordinary numbers, then `exact` or `inexact` depending on whether it is within `Number.MAX_SAFE_INTEGER`, then 2ⁿ computed exactly with BigInt.
+--- test
+10
+~~~
+1024
+exact
+1024
+--- test hidden big
+60
+~~~
+1152921504606847000
+inexact
+1152921504606846976
+--- test hidden huge
+100
+~~~
+1.2676506002282294e+30
+inexact
+1267650600228229401496703205376
+--- solution js
+const n = Number(prompt());
+const approx = 2 ** n;                       // a double: exact only up to 2^53
+console.log(String(approx));
+console.log(approx <= Number.MAX_SAFE_INTEGER ? "exact" : "inexact");
+const exact = 2n ** BigInt(n);               // BigInt literals end in n; never mix with numbers
+console.log(exact.toString());
+--- walk
+**Doubles have 53 bits of mantissa.** Above 2⁵³ − 1 (`Number.MAX_SAFE_INTEGER`), not every integer can be represented. Powers of two are stored exactly, but JavaScript prints a double with only as many digits as it needs to identify it, so 2⁶⁰ prints as `1152921504606847000`. BigInt has no limit and prints every digit.
+
+=== lesson js-functions
+title: Functions and closures
+minutes: 20
+--- body
+```js
+function add(a, b) { return a + b; }        // declaration: hoisted
+const mul = function (a, b) { return a * b; };  // expression
+const square = x => x * x;                  // arrow function
+const greet = (name = 'world') => `hi ${name}`;  // default parameter
+const sum = (...nums) => nums.reduce((a, b) => a + b, 0);  // rest parameters
+```
+
+Functions are **values**: you can store them, pass them and return them. Functions that take or return functions are **higher-order**.
+
+## Closures
+
+A function remembers the variables of the scope it was created in, even after that scope has finished:
+
+```js
+function counter() {
+  let count = 0;                 // private to this counter
+  return () => ++count;
+}
+const next = counter();
+next(); next();                  // 1, 2
+const other = counter();
+other();                         // 1: its own count
+```
+
+Closures are how JavaScript does private state, callbacks and memoisation.
+
+## The classic loop trap
+
+```js
+for (var i = 0; i < 3; i++) setTimeout(() => console.log(i));  // 3 3 3
+for (let i = 0; i < 3; i++) setTimeout(() => console.log(i));  // 0 1 2
+```
+
+`var` creates one variable shared by all callbacks; `let` creates a fresh one per iteration.
+
+## this
+
+In a regular function, `this` depends on **how** the function is called (`obj.method()` sets `this = obj`). Arrow functions don't have their own `this`: they use the surrounding one. Use arrows for callbacks inside methods.
+
+## Destructuring
+
+```js
+const [first, ...rest] = [1, 2, 3];        // 1, [2, 3]
+const { x, y = 0 } = { x: 5 };             // 5, 0
+function area({ w, h }) { return w * h; } // destructure a parameter
+```
+--- quiz
+? What does a closure capture?
++ The variables of the scope where the function was created
+- A copy of the values at creation time
+- Only global variables
+- Nothing
+> It keeps the variables themselves alive.
+? `for (var i = 0; i < 3; i++) setTimeout(() => console.log(i));` prints...
++ 3 3 3
+- 0 1 2
+- 2 2 2
+- nothing
+> One shared var; with let it prints 0 1 2.
+? Arrow functions differ from regular functions in that they...
++ don't have their own this
+- can't take parameters
+- are always async
+- can't return values
+> They use this from the surrounding code.
+? `const [a, ...b] = [1, 2, 3]` gives b =
++ [2, 3]
+- 2
+- [1, 2, 3]
+- undefined
+> Rest collects the remaining elements.
+--- exercise
+title: Memoise a function
+level: medium
+--- prompt
+Write `memo(fn)` that returns a version of a one-argument function which caches its results in a `Map`, and counts how many times the **real** function ran.
+
+Use it to compute the number of ways to climb n stairs taking 1, 2 or 3 steps at a time (ways(0) = 1, ways(negative) = 0), recursively through the memoised function. For each input n (one per line, n ≤ 70), print `ways calls` where calls is the running total of real calls so far.
+
+Use BigInt for the answer: it exceeds 2^53.
+--- test
+4
+10
+~~~
+7 7
+274 13
+--- test hidden large
+70
+~~~
+?
+--- hint
+`const ways = memo(n => n < 0 ? 0n : n === 0 ? 1n : ways(n - 1) + ways(n - 2) + ways(n - 3));`. The inner calls must go through the memoised `ways`, not the raw function.
+--- solution js
+function memo(fn) {
+  const cache = new Map();
+  const wrapped = x => {
+    if (!cache.has(x)) {
+      wrapped.calls++;                    // the real function runs only on a miss
+      cache.set(x, fn(x));
+    }
+    return cache.get(x);
+  };
+  wrapped.calls = 0;
+  return wrapped;
+}
+
+// Refers to `ways` (the memoised version) inside, so recursion hits the cache.
+const ways = memo(n => (n < 0 ? 0n : n === 0 ? 1n : ways(n - 1) + ways(n - 2) + ways(n - 3)));
+
+let line;
+while ((line = prompt()) !== null) {
+  if (line.trim() === '') continue;
+  const n = Number(line);
+  console.log(`${ways(n)} ${ways.calls}`);
+}
+--- walk
+**The cache lives in a closure.** Each memoised function has its own private `cache`, and nothing outside can touch it.
+--- walk
+**Counting real calls.** For n = 4 the real function runs for 4, 3, 2, 1, 0, −1 and −2: 7 calls. Then n = 10 needs only 10 down to 5, 6 more calls, making 13. Without memoisation, the calls would grow exponentially.
+
+--- exercise
+title: Counter factory
+level: easy
+--- prompt
+Write `makeCounter(start, step)` returning an object with `next()`, `reset()` and `value()` methods that share private state through a closure. Commands: `new name start step`, `next name`, `reset name`, `value name`. Print the result of `next` and `value`.
+--- test
+new a 10 5
+next a
+next a
+new b 0 1
+next b
+reset a
+value a
+value b
+~~~
+15
+20
+1
+10
+1
+--- solution js
+function makeCounter(start, step) {
+  let current = start;          // private: only the three functions below can see it
+  return {
+    next() { current += step; return current; },
+    reset() { current = start; },
+    value() { return current; },
+  };
+}
+
+const counters = new Map();
+let line;
+while ((line = prompt()) !== null) {
+  const [cmd, name, a, b] = line.split(" ");
+  if (cmd === "new") counters.set(name, makeCounter(Number(a), Number(b)));
+  else if (cmd === "next") console.log(counters.get(name).next());
+  else if (cmd === "reset") counters.get(name).reset();
+  else if (cmd === "value") console.log(counters.get(name).value());
+}
+--- walk
+**Closures as private fields.** Each call to `makeCounter` creates a new `current` variable. The returned methods close over it, and nothing else can reach it.
+
+--- exercise
+title: Compose and pipe
+level: medium
+--- prompt
+Write `pipe(...fns)` returning a function that applies `fns` left to right. The first line is a list of steps among `double`, `inc`, `square`, `neg`; each following line is a number. Print the result of the pipeline for each number.
+--- test
+inc double square
+1
+-3
+~~~
+16
+16
+--- test hidden empty
+neg
+5
+~~~
+-5
+--- solution js
+// reduce threads a value through each function in turn
+const pipe = (...fns) => (x) => fns.reduce((acc, f) => f(acc), x);
+
+const steps = {
+  double: (x) => x * 2,
+  inc: (x) => x + 1,
+  square: (x) => x * x,
+  neg: (x) => -x,
+};
+
+const pipeline = pipe(...prompt().split(" ").map((name) => steps[name]));
+let line;
+while ((line = prompt()) !== null) {
+  console.log(pipeline(Number(line)));
+}
+--- walk
+**Rest and spread.** In the parameter list, `...fns` gathers all arguments into an array (rest). In the call, `...array` spreads an array into separate arguments.
+
+=== lesson js-arrays
+title: Arrays and their methods
+minutes: 20
+--- body
+```js
+const xs = [3, 1, 4];
+xs.push(1); xs.pop();            // end: O(1)
+xs.unshift(9); xs.shift();       // start: O(n)
+xs.length; xs.at(-1);            // last element
+xs.includes(4); xs.indexOf(4);   // O(n) search
+xs.slice(1, 3);                  // copy of [1, 3)
+xs.splice(1, 1);                 // remove 1 element at index 1 (mutates)
+[...xs, 5];                      // spread: a new array
+```
+
+## The functional trio
+
+```js
+const nums = [1, 2, 3, 4, 5];
+nums.map(x => x * x);                  // [1, 4, 9, 16, 25]
+nums.filter(x => x % 2 === 0);         // [2, 4]
+nums.reduce((acc, x) => acc + x, 0);   // 15
+nums.some(x => x > 4); nums.every(x => x > 0);
+nums.find(x => x > 2); nums.findIndex(x => x > 2);
+```
+
+They don't modify the original array; they return new values.
+
+## The sort trap
+
+**`sort()` with no comparator sorts as strings:**
+
+```js
+[10, 9, 1].sort();               // [1, 10, 9]   !
+[10, 9, 1].sort((a, b) => a - b); // [1, 9, 10]
+words.sort((a, b) => a.localeCompare(b));
+people.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
+```
+
+The comparator returns a negative number if a comes first, positive if b comes first, 0 if equal. `sort` mutates the array; `toSorted()` returns a sorted copy.
+
+## Creating arrays
+
+```js
+Array(5).fill(0);                          // [0, 0, 0, 0, 0]
+Array.from({ length: 3 }, (_, i) => i * i); // [0, 1, 4]
+Array.from({ length: r }, () => Array(c).fill(0));   // a grid with separate rows
+```
+
+## Map and Set
+
+For key–value lookups and membership tests, use `Map` and `Set`, not plain objects: any key type, a `size`, and guaranteed insertion order.
+
+```js
+const count = new Map();
+for (const w of words) count.set(w, (count.get(w) ?? 0) + 1);
+const seen = new Set(nums); seen.has(3);
+```
+--- quiz
+? `[10, 9, 1].sort()` gives...
++ [1, 10, 9]
+- [1, 9, 10]
+- [10, 9, 1]
+- an error
+> The default sort compares strings.
+? Which method does NOT create a new array?
++ sort
+- map
+- filter
+- slice
+> sort works in place; toSorted copies.
+? `[1, 2, 3].reduce((a, x) => a + x, 10)` is...
++ 16
+- 6
+- 10
+- [11, 12, 13]
+> The second argument is the starting value.
+? Best structure for "have I seen this value?"
++ Set
+- Array with includes
+- Object with numeric keys only
+- String
+> Set.has is O(1) on average.
+--- exercise
+title: Leaderboard
+level: medium
+--- prompt
+Each input line is `name score`. A player may appear several times: keep their **best** score. Print the players sorted by best score descending, then name ascending, as `rank. name score`. Players with equal scores share a rank (standard competition ranking: 1, 2, 2, 4).
+--- test
+ada 50
+bob 70
+cat 70
+ada 90
+dan 10
+~~~
+1. ada 90
+2. bob 70
+2. cat 70
+4. dan 10
+--- test hidden one
+zed 0
+~~~
+1. zed 0
+--- hint
+A `Map` from name to best score; then `[...map].sort(...)`. For the rank: if a score equals the previous one, reuse the previous rank; otherwise rank = position + 1.
+--- solution js
+const best = new Map();
+let line;
+while ((line = prompt()) !== null) {
+  const [name, s] = line.trim().split(/\s+/);
+  if (!name) continue;
+  const score = Number(s);
+  if (!best.has(name) || score > best.get(name)) best.set(name, score);
+}
+const rows = [...best].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+let rank = 0;
+rows.forEach(([name, score], i) => {
+  if (i === 0 || score !== rows[i - 1][1]) rank = i + 1;   // ties keep the previous rank
+  console.log(`${rank}. ${name} ${score}`);
+});
+--- walk
+**`b[1] - a[1] || …`.** If the scores differ, the subtraction is non-zero and decides. If they're equal it's 0, which is falsy, so `||` falls through to comparing names.
+
+--- exercise
+title: Group and summarise
+level: medium
+--- prompt
+Each line is `name department salary`. Print each department alphabetically as `dept: count, average (rounded to the nearest integer), top earner`, using array methods (no `for` loops).
+--- test
+ann eng 120
+bob ops 80
+cid eng 100
+dee ops 95
+eve hr 70
+~~~
+eng: 2, 110, ann
+hr: 1, 70, eve
+ops: 2, 88, dee
+--- solution js
+const rows = [];
+let line;
+while ((line = prompt()) !== null) {
+  const [name, dept, salary] = line.split(" ");
+  rows.push({ name, dept, salary: Number(salary) });   // shorthand: { name } means { name: name }
+}
+// Build { dept: [rows...] } with reduce
+const groups = rows.reduce((acc, r) => {
+  (acc[r.dept] ??= []).push(r);    // ??= assigns only if the left side is null/undefined
+  return acc;
+}, {});
+Object.keys(groups).sort().forEach((dept) => {
+  const list = groups[dept];
+  const avg = Math.round(list.reduce((s, r) => s + r.salary, 0) / list.length);
+  const top = list.reduce((best, r) => (r.salary > best.salary ? r : best));
+  console.log(`${dept}: ${list.length}, ${avg}, ${top.name}`);
+});
+--- walk
+**`reduce` without an initial value** starts with the first element as the accumulator. That's handy for "best so far", but throws on an empty array, so give an initial value when the array might be empty.
+
+--- exercise
+title: Flatten, dedupe and chunk
+level: medium
+--- prompt
+The input is a JSON array that may be nested (e.g. `[1,[2,[3,1]],4]`), then a chunk size k on the second line. Print the flattened array without duplicates (first occurrence wins) as JSON, then the chunks of size k as JSON.
+--- test
+[1,[2,[3,1]],4,[[5]]]
+2
+~~~
+[1,2,3,4,5]
+[[1,2],[3,4],[5]]
+--- solution js
+const nested = JSON.parse(prompt());
+const k = Number(prompt());
+const flat = nested.flat(Infinity);          // flatten every level
+const unique = [...new Set(flat)];           // a Set keeps insertion order and drops repeats
+// Array.from({length}, fn) builds an array by index
+const chunks = Array.from({ length: Math.ceil(unique.length / k) }, (_, i) =>
+  unique.slice(i * k, i * k + k)
+);
+console.log(JSON.stringify(unique));
+console.log(JSON.stringify(chunks));
+--- walk
+**`[...new Set(xs)]`** is the idiomatic dedupe. Sets compare with `===`, so it works for numbers and strings but treats two equal-looking objects as different.
+
+=== exam js-exam-1
+title: JavaScript exam 1
+minutes: 25
+--- quiz
+? What does `console.log(typeof NaN)` print?
++ number
+- NaN
+- undefined
+- object
+> NaN is a number value.
+? `0.1 + 0.2 === 0.3` is...
++ false
+- true
+- an error
+- undefined
+> Floating-point rounding; compare with a tolerance.
+? Output?
+```js
+const f = () => { let n = 0; return () => ++n; };
+const a = f(), b = f();
+a(); a();
+console.log(a(), b());
+```
++ 3 1
+- 3 3
+- 1 1
+- 2 1
+> Each call to f makes a separate n.
+? `[1, 2, 3].map(x => x * 2).filter(x => x > 2)` is...
++ [4, 6]
+- [2, 4, 6]
+- [6]
+- [3]
+> map first, then filter.
+? `null ?? 5` and `0 ?? 5` are...
++ 5 and 0
+- 5 and 5
+- null and 0
+- 0 and 0
+> ?? replaces only null and undefined.
+--- task
+title: Word frequency
+level: medium
+--- prompt
+Read all input. Split it into words (sequences of letters a–z, case-insensitive; everything else separates words). Print the 3 most frequent words as `word count`, by count descending then alphabetically (fewer if there are fewer distinct words).
+--- test
+The cat and the hat. The END, and the end!
+~~~
+the 4
+and 2
+end 2
+--- test hidden
+Hello
+~~~
+hello 1
+--- solution js
+const text = require('fs').readFileSync(0, 'utf8').toLowerCase();
+const words = text.match(/[a-z]+/g) ?? [];
+const count = new Map();
+for (const w of words) count.set(w, (count.get(w) ?? 0) + 1);
+[...count]
+  .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+  .slice(0, 3)
+  .forEach(([w, c]) => console.log(`${w} ${c}`));
+
+=== group Objects and beyond
+
+=== lesson js-objects
+title: Objects, classes and prototypes
+minutes: 22
+--- body
+## Object literals
+
+```js
+const user = { name: 'Ada', age: 36, greet() { return `Hi, I'm ${this.name}`; } };
+user.age += 1;
+user['name'];                  // bracket access, for computed keys
+const { name, ...others } = user;
+const copy = { ...user, age: 40 };   // shallow copy with one change
+Object.keys(user); Object.entries(user);
+JSON.stringify(user); JSON.parse('{"a":1}');
+```
+
+## Classes
+
+```js
+class Account {
+  #balance = 0;                       // # makes it truly private
+  static count = 0;
+  constructor(owner) {
+    this.owner = owner;
+    Account.count++;
+  }
+  deposit(x) {
+    if (x <= 0) throw new RangeError('amount must be positive');
+    this.#balance += x;
+    return this;                      // allows chaining
+  }
+  get balance() { return this.#balance; }
+}
+
+class Savings extends Account {
+  constructor(owner, rate) { super(owner); this.rate = rate; }
+  addInterest() { return this.deposit(this.balance * this.rate); }
+}
+```
+
+## Prototypes: what classes really are
+
+JavaScript objects inherit from other objects. Every object has a hidden link, its **prototype**. When you read `obj.x` and obj doesn't have x, the engine looks at its prototype, then the prototype's prototype, and so on: the **prototype chain**.
+
+`class` is cleaner syntax over this: methods live on `Account.prototype`, and every Account object's prototype is `Account.prototype`. `Savings.prototype`'s prototype is `Account.prototype`, which is how inheritance works.
+
+```js
+const s = new Savings('Lin', 0.1);
+Object.getPrototypeOf(s) === Savings.prototype;          // true
+s instanceof Account;                                    // true: Account.prototype is on the chain
+```
+
+## Equality of objects
+
+`===` on objects compares **identity**, not contents: `{a: 1} === {a: 1}` is false. Compare fields yourself, or compare `JSON.stringify` output for simple data.
+--- quiz
+? How do you make a truly private field in a class?
++ Prefix it with # (this.#x)
+- Prefix it with _
+- Use the private keyword
+- You can't
+> # fields are enforced by the language.
+? `{a: 1} === {a: 1}` is...
++ false
+- true
+- an error
+- undefined
+> Two different objects, even with equal contents.
+? Where do class methods live?
++ On the class's prototype object
+- Copied into every instance
+- In a global table
+- In the constructor
+> Instances find them through the prototype chain.
+? `{...obj}` makes a...
++ shallow copy
+- deep copy
+- reference to obj
+- frozen object
+> Nested objects are still shared.
+--- exercise
+title: Shopping cart
+level: medium
+--- prompt
+Write a class `Cart` with a private `#items` Map (name → {price, qty}), and methods `add(name, price, qty)` (adding to an existing item increases qty and updates its price), `remove(name, qty)` (removing more than present removes the item; unknown items throw an Error with message `no such item: NAME`), and a getter `total`.
+
+Commands, one per line: `add name price qty`, `remove name qty`, `total` (print with 2 decimals), `list` (print `name xqty = subtotal` per item, in insertion order, subtotal with 2 decimals, or `empty`). Print `error: message` for thrown errors.
+--- test
+add apple 0.5 4
+add bread 2.25 1
+add apple 0.6 1
+list
+remove apple 2
+remove milk 1
+remove bread 5
+total
+~~~
+apple x5 = 3.00
+bread x1 = 2.25
+error: no such item: milk
+1.80
+--- test hidden empty
+list
+total
+~~~
+empty
+0.00
+--- solution js
+class Cart {
+  #items = new Map();                       // private: only Cart's methods can see it
+  add(name, price, qty) {
+    const cur = this.#items.get(name);
+    this.#items.set(name, { price, qty: (cur ? cur.qty : 0) + qty });
+  }
+  remove(name, qty) {
+    const cur = this.#items.get(name);
+    if (!cur) throw new Error(`no such item: ${name}`);
+    if (qty >= cur.qty) this.#items.delete(name);
+    else cur.qty -= qty;
+  }
+  get total() {
+    let t = 0;
+    for (const { price, qty } of this.#items.values()) t += price * qty;
+    return t;
+  }
+  lines() {
+    return [...this.#items].map(([n, { price, qty }]) => `${n} x${qty} = ${(price * qty).toFixed(2)}`);
+  }
+}
+
+const cart = new Cart();
+let line;
+while ((line = prompt()) !== null) {
+  const [cmd, name, a, b] = line.trim().split(/\s+/);
+  try {
+    if (cmd === 'add') cart.add(name, Number(a), Number(b));
+    else if (cmd === 'remove') cart.remove(name, Number(a));
+    else if (cmd === 'total') console.log(cart.total.toFixed(2));
+    else if (cmd === 'list') {
+      const ls = cart.lines();
+      console.log(ls.length ? ls.join('\n') : 'empty');
+    }
+  } catch (e) {
+    console.log(`error: ${e.message}`);
+  }
+}
+--- walk
+**Private fields.** `#items` can't be read or changed from outside the class, not even with `cart['#items']`. That's real encapsulation, unlike the `_name` convention.
+--- walk
+**A getter.** `get total()` is called like a property (`cart.total`, no parentheses), but computes the value each time.
+
+--- exercise
+title: Deep equality
+level: medium
+--- prompt
+Each pair of lines holds two JSON values. Print `equal` if they are structurally equal (same keys and values at every level, key order irrelevant), else `different`.
+--- test
+{"a":1,"b":[1,2]}
+{"b":[1,2],"a":1}
+[1,2,3]
+[1,2]
+{"x":{"y":null}}
+{"x":{"y":0}}
+~~~
+equal
+different
+different
+--- solution js
+function deepEqual(a, b) {
+  if (a === b) return true;                              // same primitive (or same object)
+  if (typeof a !== "object" || typeof b !== "object" || a === null || b === null) return false;
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  const ka = Object.keys(a), kb = Object.keys(b);
+  if (ka.length !== kb.length) return false;
+  return ka.every((k) => Object.hasOwn(b, k) && deepEqual(a[k], b[k]));   // recurse
+}
+let first;
+while ((first = prompt()) !== null) {
+  const second = prompt();
+  console.log(deepEqual(JSON.parse(first), JSON.parse(second)) ? "equal" : "different");
+}
+--- walk
+**`===` on objects compares identity.** Two separately created objects are never `===`, even with the same contents. Structural comparison has to walk both values, as here.
+
+--- exercise
+title: Class hierarchy with getters and static
+level: medium
+--- prompt
+Write `class Vehicle` with `name`, `wheels`, a getter `description`, and a static counter of how many vehicles were made; `Bike extends Vehicle` (2 wheels) and `Car extends Vehicle` (4 wheels, plus `seats`). Each line is `bike NAME` or `car NAME SEATS`. Print each description, then `made: N`.
+--- test
+bike roadster
+car mini 4
+car van 9
+~~~
+roadster: 2 wheels
+mini: 4 wheels, 4 seats
+van: 4 wheels, 9 seats
+made: 3
+--- solution js
+class Vehicle {
+  static made = 0;                       // one value shared by the class, not per object
+  constructor(name, wheels) {
+    this.name = name;
+    this.wheels = wheels;
+    Vehicle.made++;
+  }
+  get description() {                    // used like a property: v.description
+    return `${this.name}: ${this.wheels} wheels`;
+  }
+}
+class Bike extends Vehicle {
+  constructor(name) { super(name, 2); }  // super(...) must run before using this
+}
+class Car extends Vehicle {
+  constructor(name, seats) {
+    super(name, 4);
+    this.seats = seats;
+  }
+  get description() {
+    return `${super.description}, ${this.seats} seats`;   // reuse the parent's getter
+  }
+}
+let line;
+while ((line = prompt()) !== null) {
+  const [kind, name, seats] = line.split(" ");
+  const v = kind === "bike" ? new Bike(name) : new Car(name, Number(seats));
+  console.log(v.description);
+}
+console.log(`made: ${Vehicle.made}`);
+--- walk
+**`super.description`** calls the parent's getter with the current `this`, so the subclass extends the text instead of repeating it.
+
+=== lesson js-async
+title: Asynchronous code: callbacks, promises, async/await
+minutes: 22
+--- body
+Some operations take time: a timer, a network request, reading a file. JavaScript doesn't wait for them. It starts them and carries on; when they finish, a callback is queued and the **event loop** runs it once the current code has finished.
+
+```js
+console.log('A');
+setTimeout(() => console.log('B'), 0);
+console.log('C');
+// A, C, B: even a 0 ms timer waits for the current code to finish
+```
+
+## Promises
+
+A **Promise** is an object representing a value that will be available later. It's pending, then either fulfilled with a value or rejected with an error.
+
+```js
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+wait(100).then(() => console.log('100 ms later'));
+```
+
+## async / await
+
+`async` functions return promises; `await` pauses the function (not the whole program) until a promise settles:
+
+```js
+async function main() {
+  console.log('start');
+  await wait(50);
+  console.log('after 50 ms');
+  try {
+    await Promise.reject(new Error('boom'));
+  } catch (e) {
+    console.log('caught', e.message);
+  }
+}
+main();
+```
+
+## Running things in parallel
+
+```js
+const results = await Promise.all([task1(), task2(), task3()]);   // all at once
+const first = await Promise.race([slow(), timeout(1000)]);        // whichever settles first
+```
+
+`await` inside a `for` loop runs the tasks one after another; `Promise.all` runs them concurrently.
+
+## Microtasks before macrotasks
+
+Promise callbacks (`.then`, code after `await`) are **microtasks**: they run as soon as the current code finishes, **before** any timer callback.
+
+```js
+setTimeout(() => console.log('timeout'));
+Promise.resolve().then(() => console.log('promise'));
+console.log('sync');
+// sync, promise, timeout
+```
+--- quiz
+? Order of output?
+```js
+setTimeout(() => console.log(1));
+Promise.resolve().then(() => console.log(2));
+console.log(3);
+```
++ 3 2 1
+- 1 2 3
+- 3 1 2
+- 2 3 1
+> Synchronous code, then microtasks (promises), then timers.
+? What does an async function return?
++ A Promise
+- Its value directly
+- undefined
+- A callback
+> Even `return 5` becomes a promise of 5.
+? Does `await` block the whole program?
++ No, only the async function it's in
+- Yes
+- Only in browsers
+- Only for timers
+> Other code keeps running on the event loop.
+? To run three independent async tasks at the same time and wait for all...
++ await Promise.all([a(), b(), c()])
+- await a(); await b(); await c();
+- Promise.race
+- setTimeout
+> Sequential awaits wait for each before starting the next.
+--- exercise
+title: Simulated downloads
+level: medium
+--- prompt
+Each input line is `name ms`: a fake download that takes ms milliseconds (use `setTimeout`). Start **all** of them at once, print `done NAME` as each finishes (so shorter ones print first; ties in input order), and then print `all done in ~T ms`, where T is the **largest** ms (not the sum), rounded to the nearest 100.
+--- test
+big 300
+small 100
+mid 200
+~~~
+done small
+done mid
+done big
+all done in ~300 ms
+--- test hidden single
+one 50
+~~~
+done one
+all done in ~100 ms
+--- hint
+`const fake = (name, ms) => new Promise(res => setTimeout(() => { console.log('done ' + name); res(); }, ms));`. Then `await Promise.all(...)`.
+--- solution js
+const fake = (name, ms) =>
+  new Promise(resolve =>
+    setTimeout(() => {
+      console.log(`done ${name}`);
+      resolve(ms);
+    }, ms));
+
+async function main() {
+  const jobs = [];
+  let line;
+  while ((line = prompt()) !== null) {
+    const [name, ms] = line.trim().split(/\s+/);
+    if (name) jobs.push(fake(name, Number(ms)));   // started immediately
+  }
+  const times = await Promise.all(jobs);           // wait for every one
+  const longest = Math.max(...times);
+  console.log(`all done in ~${Math.round(longest / 100) * 100} ms`);
+}
+main();
+--- walk
+**Starting is separate from waiting.** Calling `fake(...)` starts the timer straight away. Collecting the promises and awaiting `Promise.all` once means they all run concurrently, so the total is the longest one, not the sum.
+
+--- exercise
+title: Promise.all versus sequential
+level: medium
+--- prompt
+Each line is `name ms`. A fake fetch resolves after ms milliseconds (use `setTimeout`). First run them one after another with `await` in a loop and print the names in finishing order, then the simulated total (the sum). Then run them with `Promise.all` and print the names in input order, then the simulated total (the maximum).
+--- test
+a 30
+b 10
+c 20
+~~~
+a
+b
+c
+sequential: 60
+a b c
+parallel: 30
+--- solution js
+const jobs = [];
+let line;
+while ((line = prompt()) !== null) {
+  const [name, ms] = line.split(" ");
+  jobs.push({ name, ms: Number(ms) });
+}
+// A promise that resolves with name after ms milliseconds
+const fakeFetch = ({ name, ms }) => new Promise((resolve) => setTimeout(() => resolve(name), ms));
+
+async function main() {
+  for (const job of jobs) {
+    console.log(await fakeFetch(job));          // waits for each before starting the next
+  }
+  console.log(`sequential: ${jobs.reduce((s, j) => s + j.ms, 0)}`);
+  // All start at once; Promise.all keeps results in input order, whatever finishes first
+  const names = await Promise.all(jobs.map(fakeFetch));
+  console.log(names.join(" "));
+  console.log(`parallel: ${Math.max(...jobs.map((j) => j.ms))}`);
+}
+main();
+--- walk
+**`await` in a loop serialises.** Each iteration waits for the previous one. Start the promises first (with `map`) and await them together when they don't depend on each other.
+
+--- exercise
+title: Event loop order
+level: hard
+--- prompt
+Each line names a scheduling call: `sync X`, `micro X` (queueMicrotask), `macro X` (setTimeout 0) or `promise X` (Promise.resolve().then). Schedule them all in order, each printing X, and let the event loop run. The output is the order they print.
+--- test
+macro 1
+sync 2
+promise 3
+micro 4
+sync 5
+~~~
+2
+5
+3
+4
+1
+--- solution js
+let line;
+while ((line = prompt()) !== null) {
+  const [kind, label] = line.split(" ");
+  const say = () => console.log(label);
+  if (kind === "sync") say();                              // runs right now
+  else if (kind === "micro") queueMicrotask(say);          // after the current script, before timers
+  else if (kind === "promise") Promise.resolve().then(say);// .then callbacks are microtasks too
+  else if (kind === "macro") setTimeout(say, 0);           // a new task, after all microtasks
+}
+--- walk
+**Three stages.** First the whole script runs (sync). Then the microtask queue is drained completely (promises and queueMicrotask, in the order they were queued). Only then does the next macrotask (setTimeout) run.
+
+=== lesson js-errors
+title: Errors and debugging
+minutes: 15
+--- body
+```js
+try {
+  JSON.parse('{bad json}');
+} catch (err) {
+  console.log(err.name, err.message);   // SyntaxError …
+} finally {
+  console.log('cleanup');
+}
+throw new RangeError('index out of range');
+```
+
+## Error types you'll meet
+
+| Error | Typical cause |
+|---|---|
+| `ReferenceError: x is not defined` | misspelled name, or used before `let`/`const` |
+| `TypeError: Cannot read properties of undefined (reading 'x')` | accessing a property of `undefined`, often an array index past the end, or a missing return |
+| `TypeError: x is not a function` | calling something that isn't a function, often a typo in a method name |
+| `TypeError: Assignment to constant variable` | reassigning a `const` |
+| `SyntaxError` | the code can't be parsed (thrown before anything runs) |
+| `RangeError: Maximum call stack size exceeded` | runaway recursion |
+
+## Silent failures
+
+JavaScript often doesn't throw where other languages would:
+
+- `[1, 2][5]` is `undefined`, not an error;
+- `"abc" * 2` is `NaN`;
+- `obj.misspeled` is `undefined`.
+
+The error surfaces later, far from the cause. Optional chaining (`a?.b?.c`) and `??` make the "maybe missing" cases explicit. TypeScript, the next track, catches most of these before the code runs.
+
+## Custom errors
+
+```js
+class ValidationError extends Error {
+  constructor(field, msg) { super(msg); this.name = 'ValidationError'; this.field = field; }
+}
+```
+
+## Debugging
+
+`console.log` is fine, but log **labelled** values: `console.log({ i, total })` prints `{ i: 3, total: 10 }`. `console.table(rows)` prints arrays of objects as a table.
+--- quiz
+? `const a = [1, 2]; a[5]` gives...
++ undefined
+- RangeError
+- null
+- 0
+> JavaScript returns undefined for missing indexes.
+? `TypeError: Cannot read properties of undefined (reading 'name')` most likely means...
++ you accessed .name on something that is undefined
+- name is misspelled in the class
+- name is a reserved word
+- the file has a syntax error
+> Find out why the object is undefined.
+? What does `user?.address?.city` give when address is missing?
++ undefined, without throwing
+- TypeError
+- null
+- ""
+> Optional chaining stops at the first null or undefined.
+? In which order do the blocks run when no error is thrown?
++ try, then finally
+- try, catch, finally
+- catch, finally
+- finally, try
+> catch runs only when something is thrown.
+--- exercise
+title: Validate records
+level: medium
+--- prompt
+Each input line should be a JSON object with fields `name` (non-empty string) and `age` (integer from 0 to 150). For each line print `ok NAME`, or `error line N: MESSAGE` where MESSAGE is one of:
+
+- `invalid JSON`
+- `name must be a non-empty string`
+- `age must be an integer from 0 to 150`
+
+(Check name before age.) At the end print `valid=V invalid=I`.
+--- test
+{"name": "Ada", "age": 36}
+{"name": "", "age": 3}
+{"name": "Bob", "age": 200}
+not json
+{"name": "Cy", "age": 2.5}
+~~~
+ok Ada
+error line 2: name must be a non-empty string
+error line 3: age must be an integer from 0 to 150
+error line 4: invalid JSON
+error line 5: age must be an integer from 0 to 150
+valid=1 invalid=4
+--- test hidden array and null
+[1, 2]
+null
+~~~
+error line 1: name must be a non-empty string
+error line 2: name must be a non-empty string
+valid=0 invalid=2
+--- hint
+Throw a custom `ValidationError` from a `validate(obj)` function, and catch both it and `SyntaxError` (from JSON.parse) in the loop. Watch out: `JSON.parse('null')` succeeds and gives `null`.
+--- solution js
+class ValidationError extends Error {}
+
+function validate(obj) {
+  // obj?.name is undefined for null, arrays and numbers: no TypeError
+  if (typeof obj?.name !== 'string' || obj.name === '') throw new ValidationError('name must be a non-empty string');
+  if (!Number.isInteger(obj.age) || obj.age < 0 || obj.age > 150) throw new ValidationError('age must be an integer from 0 to 150');
+}
+
+let line, n = 0, valid = 0, invalid = 0;
+while ((line = prompt()) !== null) {
+  n++;
+  try {
+    let obj;
+    try { obj = JSON.parse(line); }
+    catch { throw new ValidationError('invalid JSON'); }   // turn SyntaxError into our message
+    validate(obj);
+    console.log(`ok ${obj.name}`);
+    valid++;
+  } catch (e) {
+    if (!(e instanceof ValidationError)) throw e;          // a real bug: don't hide it
+    console.log(`error line ${n}: ${e.message}`);
+    invalid++;
+  }
+}
+console.log(`valid=${valid} invalid=${invalid}`);
+--- walk
+**Only catch what you expect.** The outer catch handles ValidationError and rethrows anything else. A typo in your own code would still crash loudly instead of being reported as invalid input.
+--- walk
+**`Number.isInteger`.** It's false for 2.5, for strings like "36", and for NaN, so it covers every non-integer case in one check.
+
+--- exercise
+title: Retry with custom errors
+level: medium
+--- prompt
+Define `class TemporaryError extends Error`. The first line is the maximum number of attempts. Each following line is an operation's results per attempt, e.g. `fail fail ok` or `fatal`. Write `withRetry(op, max)` that retries on TemporaryError only. Print `ok after K` or `gave up after K` or `fatal: MESSAGE`.
+--- test
+3
+ok
+fail ok
+fail fail fail ok
+fatal
+~~~
+ok after 1
+ok after 2
+gave up after 3
+fatal: disk on fire
+--- solution js
+class TemporaryError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = "TemporaryError";        // shows in stack traces instead of "Error"
+  }
+}
+
+function withRetry(op, max) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      op();
+      return `ok after ${attempt}`;
+    } catch (e) {
+      if (!(e instanceof TemporaryError)) throw e;   // only swallow the errors we expect
+      if (attempt === max) return `gave up after ${attempt}`;
+    }
+  }
+}
+
+const max = Number(prompt());
+let line;
+while ((line = prompt()) !== null) {
+  const results = line.split(" ");
+  let call = 0;
+  const op = () => {
+    const r = results[call++] ?? "fail";
+    if (r === "fail") throw new TemporaryError("try again");
+    if (r === "fatal") throw new Error("disk on fire");
+  };
+  try {
+    console.log(withRetry(op, max));
+  } catch (e) {
+    console.log(`fatal: ${e.message}`);
+  }
+}
+--- walk
+**Rethrow what you don't handle.** Catching every error and retrying would retry a permanent failure forever. Checking `instanceof` and rethrowing everything else keeps unexpected errors visible.
+
+--- exercise
+title: JSON validation report
+level: easy
+--- prompt
+Each line should be a JSON object with a string `name` and a positive integer `age`. Print `ok NAME`, or `line N: invalid JSON`, or `line N: bad field FIELD` (check name first).
+--- test
+{"name":"ada","age":36}
+{"name":"bob","age":-1}
+{name:"x"}
+{"age":5}
+~~~
+ok ada
+line 2: bad field age
+line 3: invalid JSON
+line 4: bad field name
+--- solution js
+let line, n = 0;
+while ((line = prompt()) !== null) {
+  n++;
+  let obj;
+  try {
+    obj = JSON.parse(line);               // throws SyntaxError on invalid JSON
+  } catch {
+    console.log(`line ${n}: invalid JSON`);
+    continue;
+  }
+  if (typeof obj.name !== "string") console.log(`line ${n}: bad field name`);
+  else if (!Number.isInteger(obj.age) || obj.age <= 0) console.log(`line ${n}: bad field age`);
+  else console.log(`ok ${obj.name}`);
+}
+--- walk
+**JSON is stricter than JavaScript.** Keys must be in double quotes, so `{name:"x"}` is a valid object literal in code but invalid JSON.
+
+
+=== group Going further
+
+=== lesson js-strings
+title: Strings and regular expressions
+minutes: 25
+--- body
+Strings are immutable sequences of UTF-16 code units. Every method returns a new string.
+
+## Everyday methods
+
+| Method | Does |
+|---|---|
+| `s.trim()`, `trimStart()`, `trimEnd()` | strip whitespace |
+| `s.split(sep)`, `arr.join(sep)` | to and from arrays |
+| `s.includes(x)`, `startsWith`, `endsWith` | tests |
+| `s.slice(a, b)` | substring, negative indexes count from the end |
+| `s.padStart(n, "0")` | left-pad |
+| `s.replaceAll(a, b)` | replace every occurrence |
+| `s.at(-1)` | last character |
+
+## Regular expressions
+
+A regex is a pattern: `/\d+/g` matches runs of digits.
+
+| Piece | Means |
+|---|---|
+| `\d \w \s` | digit, word character, whitespace |
+| `[a-z]`, `[^,]` | a set, a negated set |
+| `+ * ? {2,4}` | repetition |
+| `^ $` | start and end |
+| `( )`, `(?<name> )` | capture groups |
+| flags `g i m` | all matches, ignore case, multi-line |
+
+```js
+"2026-12-08".match(/^(\d{4})-(\d{2})-(\d{2})$/);   // ["2026-12-08", "2026", "12", "08"]
+[..."a1b22".matchAll(/\d+/g)].map(m => m[0]);       // ["1", "22"]
+"a-b_c".replace(/[-_]/g, " ");                      // "a b c"
+```
+
+## Unicode
+
+`"é".length` can be 1 or 2, and emoji are 2. To loop over real characters use `for (const ch of s)` or `[...s]`, which split by code point.
+--- quiz
+? What does `"hello".slice(-3)` give?
++ "llo"
+- "hel"
+- "lo"
+- an error
+> Negative indexes count from the end.
+? Without the g flag, `s.replace(/a/, "b")` replaces
++ only the first match
+- every match
+- nothing
+- the last match
+> Use the g flag or replaceAll for all of them.
+? `[..."😀"].length` is
++ 1
+- 2
+- 4
+- 0
+> Spreading a string splits it by code point, while .length counts UTF-16 units (2).
+--- exercise
+title: Extract and validate
+level: medium
+--- prompt
+For each line, print `email`, `phone`, `date` or `unknown`: an email is `word@word.word` (words of letters, digits, dots, underscores or hyphens; the last part at least 2 letters), a phone is exactly 10 digits optionally preceded by `+91 `, and a date is `YYYY-MM-DD` with month 01–12 and day 01–31.
+--- test
+ada@example.com
++91 9876543210
+2026-12-08
+2026-13-01
+not an email@
+~~~
+email
+phone
+date
+unknown
+unknown
+--- solution js
+const patterns = [
+  ["email", /^[\w.-]+@[\w-]+(\.[\w-]+)*\.[a-zA-Z]{2,}$/],
+  ["phone", /^(\+91 )?\d{10}$/],                       // \+ : a literal plus sign
+  ["date", /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/],
+];
+let line;
+while ((line = prompt()) !== null) {
+  // find returns the first [kind, regex] pair whose regex matches the whole line
+  const hit = patterns.find(([, re]) => re.test(line));
+  console.log(hit ? hit[0] : "unknown");
+}
+--- walk
+**Anchor your patterns.** Without `^` and `$`, `/\d{10}/` would also match inside a 15-digit string. Alternation with groups like `(0[1-9]|1[0-2])` limits ranges that a plain `\d\d` can't.
+
+--- exercise
+title: Template filler
+level: medium
+--- prompt
+The first line is a template containing placeholders like `{name}` or `{name|default}`. Each following line is `key=value`. Print the template with placeholders replaced (use the default when the key is missing; leave a missing placeholder with no default as it is).
+--- test
+Hi {name}, your order {id} ships {when|soon}. {missing}
+name=Ada
+id=42
+~~~
+Hi Ada, your order 42 ships soon. {missing}
+--- solution js
+const template = prompt();
+const values = new Map();
+let line;
+while ((line = prompt()) !== null) {
+  const eq = line.indexOf("=");
+  values.set(line.slice(0, eq), line.slice(eq + 1));    // values may contain "=" themselves
+}
+// The callback receives the full match and each capture group
+const out = template.replace(/\{(\w+)(?:\|([^}]*))?\}/g, (whole, key, fallback) =>
+  values.has(key) ? values.get(key) : fallback ?? whole
+);
+console.log(out);
+--- walk
+**A function as the replacement.** `replace` calls it for every match with the groups as arguments, so each placeholder can be decided separately. `(?: )` groups without capturing.
+
+=== lesson js-generators
+title: Iterators, generators and the spread syntax
+minutes: 20
+--- body
+`for...of`, spread `[...x]`, destructuring and `Array.from` all work with any **iterable**: an object with a `[Symbol.iterator]()` method returning an iterator (an object with `next()` returning `{ value, done }`).
+
+## Generators
+
+`function*` defines a generator; `yield` hands out one value and pauses.
+
+```js
+function* range(start, end, step = 1) {
+  for (let i = start; i < end; i += step) yield i;
+}
+[...range(0, 10, 3)];      // [0, 3, 6, 9]
+```
+
+Generators are lazy, so they can be infinite:
+
+```js
+function* naturals() { let n = 0; while (true) yield n++; }
+function* take(it, k) { for (const x of it) { if (k-- <= 0) return; yield x; } }
+[...take(naturals(), 3)];  // [0, 1, 2]
+```
+
+## Making your own class iterable
+
+```js
+class Bag {
+  #items = [];                 // # makes a field truly private
+  add(x) { this.#items.push(x); return this; }
+  *[Symbol.iterator]() { yield* this.#items; }   // yield* delegates to another iterable
+}
+```
+--- quiz
+? What does a generator function return when called?
++ An iterator; its body hasn't started yet
+- The first yielded value
+- An array
+- undefined
+> The body runs as next() is called.
+? Which of these works on any iterable, not just arrays?
++ for...of
+- for...in
+- arr.length
+- arr.map
+> for...in loops over property keys, which is rarely what you want.
+--- exercise
+title: Lazy pipeline
+level: medium
+--- prompt
+Write generators `naturals()`, `filter(it, pred)`, `map(it, fn)` and `take(it, k)`. Read k and print the first k squares of numbers that are divisible by 3 or 5, starting from 1, space-separated.
+--- test
+5
+~~~
+9 25 36 81 100
+--- solution js
+function* naturals() { let n = 1; while (true) yield n++; }
+function* filter(it, pred) { for (const x of it) if (pred(x)) yield x; }
+function* map(it, fn) { for (const x of it) yield fn(x); }
+function* take(it, k) {
+  if (k <= 0) return;
+  for (const x of it) {
+    yield x;
+    if (--k === 0) return;     // stop pulling from the infinite source
+  }
+}
+const k = Number(prompt());
+const result = take(map(filter(naturals(), (n) => n % 3 === 0 || n % 5 === 0), (n) => n * n), k);
+console.log([...result].join(" "));
+--- walk
+**Pull-based.** Nothing runs until the spread asks `take` for a value; `take` asks `map`, which asks `filter`, which asks `naturals`. Only as many numbers are generated as needed.
+
+--- exercise
+title: An iterable linked list
+level: medium
+--- prompt
+Implement `class LinkedList` with `push(x)`, `unshift(x)`, private size via `#size`, a `size` getter, and `[Symbol.iterator]`. Commands: `push X`, `unshift X`, `print` (items space-separated, or `empty`), `size`.
+--- test
+push 2
+push 3
+unshift 1
+print
+size
+~~~
+1 2 3
+3
+--- solution js
+class LinkedList {
+  #head = null;
+  #tail = null;
+  #size = 0;
+  push(value) {                       // add at the end in O(1) thanks to #tail
+    const node = { value, next: null };
+    if (this.#tail) this.#tail.next = node; else this.#head = node;
+    this.#tail = node;
+    this.#size++;
+  }
+  unshift(value) {                    // add at the front
+    this.#head = { value, next: this.#head };
+    if (!this.#tail) this.#tail = this.#head;
+    this.#size++;
+  }
+  get size() { return this.#size; }
+  *[Symbol.iterator]() {              // makes for...of and [...list] work
+    for (let n = this.#head; n; n = n.next) yield n.value;
+  }
+}
+const list = new LinkedList();
+let line;
+while ((line = prompt()) !== null) {
+  const [cmd, x] = line.split(" ");
+  if (cmd === "push") list.push(x);
+  else if (cmd === "unshift") list.unshift(x);
+  else if (cmd === "print") console.log(list.size ? [...list].join(" ") : "empty");
+  else if (cmd === "size") console.log(list.size);
+}
+--- walk
+**`#private` fields** are enforced by the language: code outside the class can't read `list.#head` at all (it's a syntax error), unlike the `_name` convention.
+
+=== lesson js-dsa
+title: Data structures and algorithms in JavaScript
+minutes: 25
+--- body
+JavaScript has arrays, `Map` and `Set` built in, but no heap, no sorted map and no deque. For interviews and contests you write those yourself.
+
+## Queues
+
+`arr.shift()` is O(n). For BFS, use an index into the array instead of shifting:
+
+```js
+const q = [start];
+for (let head = 0; head < q.length; head++) {
+  const u = q[head];
+  // push neighbours onto q
+}
+```
+
+## A binary heap
+
+```js
+class MinHeap {
+  #a = [];
+  get size() { return this.#a.length; }
+  push(x) { /* add at the end, sift up */ }
+  pop()   { /* swap root with last, pop, sift down */ }
+}
+```
+
+## Sorting numbers
+
+`[10, 9, 1].sort()` gives `[1, 10, 9]`: the default compares as strings. Always pass `(a, b) => a - b`.
+
+## Maps vs objects for dictionaries
+
+Use `Map` when keys come from input: object keys are always strings, and a key like `__proto__` or `constructor` can collide with built-in properties.
+--- quiz
+? Why avoid `queue.shift()` in a BFS over a million nodes?
++ shift moves every remaining element, making BFS O(n²)
+- shift returns the wrong element
+- shift only works on strings
+- it doesn't, shift is O(1)
+> Use a head index or a real deque.
+? What does `[2, 10, 1].sort()` return?
++ [1, 10, 2]
+- [1, 2, 10]
+- [10, 2, 1]
+- an error
+> The default comparator compares string forms.
+--- exercise
+title: A min-heap class
+level: medium
+--- prompt
+Implement `MinHeap` with `push`, `pop`, `peek` and `size`. Commands: `push X`, `pop` (print the value or `empty`), `peek`, `size`. Then, as a final check, the program should also be able to sort: the command `sort` followed by numbers prints them sorted using the heap.
+--- test
+push 5
+push 1
+push 3
+peek
+pop
+size
+sort 9 4 7 1
+pop
+pop
+pop
+~~~
+1
+1
+2
+1 4 7 9
+3
+5
+empty
+--- solution js
+class MinHeap {
+  #a = [];
+  get size() { return this.#a.length; }
+  peek() { return this.#a[0]; }
+  push(x) {
+    const a = this.#a;
+    a.push(x);
+    let i = a.length - 1;
+    while (i > 0) {                                   // sift up: swap with parent while smaller
+      const p = (i - 1) >> 1;
+      if (a[p] <= a[i]) break;
+      [a[p], a[i]] = [a[i], a[p]];
+      i = p;
+    }
+  }
+  pop() {
+    const a = this.#a;
+    const top = a[0];
+    const last = a.pop();
+    if (a.length) {
+      a[0] = last;                                    // move the last leaf to the root
+      let i = 0;
+      while (true) {                                  // sift down: swap with the smaller child
+        const l = 2 * i + 1, r = l + 1;
+        let m = i;
+        if (l < a.length && a[l] < a[m]) m = l;
+        if (r < a.length && a[r] < a[m]) m = r;
+        if (m === i) break;
+        [a[m], a[i]] = [a[i], a[m]];
+        i = m;
+      }
+    }
+    return top;
+  }
+}
+const heap = new MinHeap();
+let line;
+while ((line = prompt()) !== null) {
+  const [cmd, ...rest] = line.split(" ");
+  if (cmd === "push") heap.push(Number(rest[0]));
+  else if (cmd === "pop") console.log(heap.size ? heap.pop() : "empty");
+  else if (cmd === "peek") console.log(heap.peek());
+  else if (cmd === "size") console.log(heap.size);
+  else if (cmd === "sort") {
+    const h = new MinHeap();                          // a separate heap: heapsort
+    rest.map(Number).forEach((x) => h.push(x));
+    const out = [];
+    while (h.size) out.push(h.pop());
+    console.log(out.join(" "));
+  }
+}
+--- walk
+**Index arithmetic.** In an array-backed heap, node i has children 2i + 1 and 2i + 2, and parent ⌊(i − 1) / 2⌋. `>> 1` is integer division by 2.
+
+--- exercise
+title: Course schedule (topological sort)
+level: medium
+--- prompt
+The first line has `n m`; then m lines `a b` meaning course b must come before course a (courses 0…n−1). Print an order to take all courses (Kahn's algorithm, always taking the smallest available course), or `impossible` if there's a cycle.
+--- test
+4 3
+1 0
+2 0
+3 1
+~~~
+0 1 2 3
+--- test hidden cycle
+2 2
+0 1
+1 0
+~~~
+impossible
+--- solution js
+const [n, m] = prompt().split(" ").map(Number);
+const adj = Array.from({ length: n }, () => []);   // not Array(n).fill([]): that shares one array
+const indeg = new Array(n).fill(0);
+for (let i = 0; i < m; i++) {
+  const [a, b] = prompt().split(" ").map(Number);
+  adj[b].push(a);                                   // b -> a
+  indeg[a]++;
+}
+// "smallest available" needs a priority queue; n is small here, so a sorted array is fine
+const ready = [];
+for (let v = 0; v < n; v++) if (indeg[v] === 0) ready.push(v);
+const order = [];
+while (ready.length) {
+  ready.sort((x, y) => y - x);                      // largest first, so pop() gives the smallest
+  const u = ready.pop();
+  order.push(u);
+  for (const v of adj[u]) if (--indeg[v] === 0) ready.push(v);
+}
+console.log(order.length === n ? order.join(" ") : "impossible");
+--- walk
+**Cycle detection for free.** Courses on a cycle never reach in-degree 0, so they're never output. If the order is shorter than n, there was a cycle.
+
+=== exam js-exam-final
+title: JavaScript final exam
+minutes: 30
+--- quiz
+? Output?
+```js
+console.log([1, 2, 3] + [4]);
+```
++ 1,2,34
+- [1, 2, 3, 4]
+- 10
+- an error
+> Arrays convert to strings for +.
+? Which is true?
++ Class methods are shared through the prototype
+- Every object gets its own copy of each method
+- Classes in JS aren't related to prototypes
+- Arrow functions can be constructors
+> class is syntax over prototypes.
+? Output order?
+```js
+async function f() { console.log(1); await null; console.log(2); }
+f(); console.log(3);
+```
++ 1 3 2
+- 1 2 3
+- 3 1 2
+- 1 3
+> Code after await resumes as a microtask.
+? `[3, 20, 100].sort()` is...
++ [100, 20, 3]
+- [3, 20, 100]
+- [20, 3, 100]
+- [100, 3, 20]
+> As strings: "100" < "20" < "3".
+? Which creates a truly private field?
++ #count = 0 in a class body
+- this._count = 0
+- let count in the constructor body, used by methods
+- Object.freeze
+> # is enforced by the language.
+--- task
+title: Event scheduler
+level: hard
+--- prompt
+Each line is `time name` (time is an integer number of milliseconds, up to 500). Schedule every event with `setTimeout` at its time. When it fires, print `t=TIME name`. Events with equal times fire in input order. After the last event, print `events=N`.
+
+Use a Promise per event and `Promise.all` to know when everything has fired.
+--- test
+300 c
+100 a
+100 b
+0 start
+~~~
+t=0 start
+t=100 a
+t=100 b
+t=300 c
+events=4
+--- solution js
+const events = [];
+let line;
+while ((line = prompt()) !== null) {
+  const [t, name] = line.trim().split(/\s+/);
+  if (name) events.push({ t: Number(t), name });
+}
+const fire = ({ t, name }) =>
+  new Promise(resolve => setTimeout(() => { console.log(`t=${t} ${name}`); resolve(); }, t));
+Promise.all(events.map(fire)).then(() => console.log(`events=${events.length}`));

@@ -1,0 +1,2333 @@
+=== track java
+title: Java
+short: Java
+lang: java
+blurb: Java from zero: how javac and the JVM run your code, primitive and reference types, methods, arrays and strings, classes and objects, inheritance and interfaces, collections, generics and exceptions.
+--- intro
+Java can't run inside this page: there's no Java compiler that works in a browser tab without a server. Each exercise shows its tests, and you run your code on your computer (JDK 17 or newer: `java Main.java` compiles and runs a single file) and mark it checked when your output matches. Model solutions and step-by-step explanations are there as usual.
+
+If you've done the C++ OOP lessons, Java will feel familiar: classes, inheritance, interfaces and generics, minus pointers and manual memory management.
+
+=== group Basics
+
+=== lesson java-intro
+title: How Java runs: javac, bytecode and the JVM
+minutes: 15
+--- body
+Java sits between C and Python:
+
+1. **`javac` compiles** your `.java` source into **bytecode** (`.class` files). Like a C compiler, it checks types first and refuses to compile if anything is wrong.
+2. **The JVM (Java Virtual Machine) runs** the bytecode. It starts by interpreting it, then its **JIT compiler** turns frequently run methods into native machine code while the program runs. That's why long-running Java is fast.
+
+```
+Main.java --javac--> Main.class (bytecode) --java (JVM)--> runs, JIT-compiling hot code
+```
+
+The same `.class` file runs on any operating system with a JVM: "write once, run anywhere".
+
+## Your first program
+
+```java
+public class Main {                                   // every function lives in a class
+    public static void main(String[] args) {          // the entry point
+        System.out.println("Hello, Java");
+    }
+}
+```
+
+- The file must be named after its `public` class: `Main.java`.
+- `static` means `main` belongs to the class itself, so the JVM can call it without creating an object.
+- `System.out.println` prints a line; `System.out.print` prints without the newline; `System.out.printf` works like C's printf.
+
+## Running it
+
+```
+javac Main.java     # compile: creates Main.class
+java Main           # run the class
+java Main.java      # JDK 11+: compile and run in one step (what we'll use)
+```
+
+## Memory: the garbage collector
+
+Objects live on the heap, as in C++. But you never call `delete` or `free`: the **garbage collector** finds objects nothing refers to any more and frees them. No dangling pointers and no double frees, at the cost of occasional GC pauses.
+--- quiz
+? What does javac produce?
++ Bytecode in .class files
+- Native machine code
+- An .exe file
+- Python bytecode
+> The JVM runs the bytecode.
+? What does the JIT compiler do?
++ Compiles frequently run bytecode to native code while the program runs
+- Checks types before running
+- Frees unused memory
+- Links libraries
+> Hot code gets fast as the program runs.
+? Why is main declared static?
++ So the JVM can call it without creating an object first
+- So it runs faster
+- So it can't be changed
+- Because all methods must be static
+> static members belong to the class.
+? How is heap memory freed in Java?
++ Automatically, by the garbage collector
+- With delete
+- With free()
+- It's never freed
+> Unreachable objects are collected.
+--- exercise
+title: Hello, Java
+level: easy
+--- prompt
+Print exactly two lines:
+
+```
+Hello, Java
+2 + 3 = 5
+```
+
+Compute the 5 with an expression, not by writing it in the string.
+--- test
+~~~
+Hello, Java
+2 + 3 = 5
+--- solution java
+public class Main {
+    public static void main(String[] args) {
+        System.out.println("Hello, Java");
+        int a = 2, b = 3;
+        // + with a String on the left joins text; the parentheses make a + b add first
+        System.out.println(a + " + " + b + " = " + (a + b));
+    }
+}
+--- walk
+**Why the parentheses?** `+` runs left to right. Once the left side is a String, `+` means "join". Without parentheses, `" = " + a + b` would give `" = 23"`.
+
+--- exercise
+title: Box a message
+level: easy
+--- prompt
+Read one line of text. Print it inside a box of `*`, with one space of padding on each side.
+--- test
+Hello, Java
+~~~
+***************
+* Hello, Java *
+***************
+--- solution java
+import java.util.Scanner;
+
+public class Main {
+    public static void main(String[] args) {
+        Scanner in = new Scanner(System.in);
+        String text = in.nextLine();               // the whole line, spaces included
+        String border = "*".repeat(text.length() + 4);   // String.repeat exists since Java 11
+        System.out.println(border);
+        System.out.println("* " + text + " *");
+        System.out.println(border);
+    }
+}
+--- walk
+**`nextLine()` vs `next()`.** `next()` reads one word (up to whitespace); `nextLine()` reads the rest of the line. Mixing them is a classic bug: after `nextInt()`, a `nextLine()` returns the empty remainder of the number's line.
+
+--- exercise
+title: Command-line style arguments
+level: easy
+--- prompt
+Read a line of words, treat them like `args`, and print how many there are, then each with its index as `args[i] = word`, then the words joined by commas.
+--- test
+build --fast src
+~~~
+3
+args[0] = build
+args[1] = --fast
+args[2] = src
+build,--fast,src
+--- solution java
+import java.util.Scanner;
+
+public class Main {
+    public static void main(String[] args) {
+        Scanner in = new Scanner(System.in);
+        // trim + split on runs of whitespace; \\s+ is the regex "one or more spaces"
+        String[] words = in.nextLine().trim().split("\\s+");
+        System.out.println(words.length);
+        for (int i = 0; i < words.length; i++) {
+            System.out.println("args[" + i + "] = " + words[i]);
+        }
+        System.out.println(String.join(",", words));
+    }
+}
+--- walk
+**`main(String[] args)`.** When you run `java Main build --fast src`, the JVM puts those words in `args`. This exercise reads them from input instead, because the course runner has no command line.
+
+=== lesson java-types
+title: Types, variables and input
+minutes: 20
+--- body
+Java is statically typed like C: every variable has a type fixed at compile time.
+
+## Primitive types
+
+| Type | Size | Notes |
+|---|---|---|
+| `byte`, `short` | 1, 2 bytes | rarely used |
+| `int` | 4 bytes | −2³¹ … 2³¹−1, the default for integers |
+| `long` | 8 bytes | write literals as `10_000_000_000L` |
+| `float`, `double` | 4, 8 bytes | use `double` |
+| `char` | 2 bytes | a UTF-16 code unit: `'a'` |
+| `boolean` | | `true` or `false` (not 0/1 as in C) |
+
+Unlike C, sizes are the same on every machine, and integer overflow is defined: it wraps around silently. `Integer.MAX_VALUE + 1` is `Integer.MIN_VALUE`.
+
+## Reference types
+
+Everything else (String, arrays, your classes) is a **reference type**: the variable holds a reference to an object on the heap, or `null`. Using a null reference throws `NullPointerException`.
+
+```java
+String s = "hi";          // a reference to a String object
+int[] a = new int[5];      // a reference to an array, filled with 0
+var n = 42;               // Java 10+: type inferred (int)
+final int MAX = 100;      // can't be reassigned (like const)
+```
+
+## Comparing: == vs equals
+
+`==` on references compares **which object**, not contents. For strings and other objects use `.equals()`:
+
+```java
+String a = new String("x"), b = new String("x");
+a == b          // false: two different objects
+a.equals(b)     // true: same characters
+```
+
+## Reading input
+
+```java
+import java.util.Scanner;
+
+Scanner in = new Scanner(System.in);
+int n = in.nextInt();          // next token as int
+String word = in.next();       // next token
+String line = in.nextLine();   // rest of the current line
+while (in.hasNextInt()) { ... } // until the input runs out
+```
+
+For large inputs `BufferedReader` is faster, but Scanner is fine here.
+
+## Casting
+
+```java
+int x = (int) 3.9;       // 3: truncates
+double d = 7 / 2;        // 3.0: int division first!
+double e = 7 / 2.0;      // 3.5
+long big = (long) a * b; // widen before multiplying to avoid int overflow
+```
+--- quiz
+? What is `Integer.MAX_VALUE + 1`?
++ Integer.MIN_VALUE (it wraps around)
+- An exception
+- Undefined behaviour
+- A long
+> Java defines overflow, unlike C's signed overflow.
+? How should you compare two Strings' contents?
++ a.equals(b)
+- a == b
+- a = b
+- compare(a, b)
+> == compares references.
+? What does `7 / 2` give in Java?
++ 3
+- 3.5
+- 4
+- 3.0
+> Integer division, as in C.
+? What happens when you call a method on a null reference?
++ NullPointerException is thrown
+- It returns null
+- Undefined behaviour
+- Nothing
+> Java checks this at run time.
+--- exercise
+title: Sum, average and range
+level: easy
+--- prompt
+Read `n`, then `n` integers. Print the sum, the average with 2 decimals (`printf("%.2f%n", …)`), the smallest and the largest, each on its own line. The numbers can be up to 2 000 000 000, so the sum needs a `long`.
+--- test
+4
+3 -1 7 2
+~~~
+11
+2.75
+-1
+7
+--- test hidden big
+2
+2000000000 2000000000
+~~~
+4000000000
+2000000000.00
+2000000000
+2000000000
+--- solution java
+import java.util.Scanner;
+
+public class Main {
+    public static void main(String[] args) {
+        Scanner in = new Scanner(System.in);
+        int n = in.nextInt();
+        long sum = 0;                                  // long: 2 * 2e9 overflows int
+        int min = Integer.MAX_VALUE, max = Integer.MIN_VALUE;
+        for (int i = 0; i < n; i++) {
+            int x = in.nextInt();
+            sum += x;
+            min = Math.min(min, x);
+            max = Math.max(max, x);
+        }
+        System.out.println(sum);
+        System.out.printf("%.2f%n", (double) sum / n); // cast first: otherwise integer division
+        System.out.println(min);
+        System.out.println(max);
+    }
+}
+--- walk
+**`%n` in printf** prints the platform's line separator. `\n` works too, but `%n` is the Java convention.
+
+--- exercise
+title: Overflow detective
+level: medium
+--- prompt
+Read two ints a and b. Print `a * b` computed as int (it may overflow), then as long, then `overflow` or `fits` using `Math.multiplyExact`.
+--- test
+100000 100000
+~~~
+1410065408
+10000000000
+overflow
+--- test hidden fits
+-46340 46340
+~~~
+-2147395600
+-2147395600
+fits
+--- solution java
+import java.util.Scanner;
+
+public class Main {
+    public static void main(String[] args) {
+        Scanner in = new Scanner(System.in);
+        int a = in.nextInt(), b = in.nextInt();
+        System.out.println(a * b);                 // int * int wraps around silently
+        System.out.println((long) a * b);          // cast one side first: the multiply happens in long
+        try {
+            Math.multiplyExact(a, b);              // throws instead of wrapping
+            System.out.println("fits");
+        } catch (ArithmeticException e) {
+            System.out.println("overflow");
+        }
+    }
+}
+--- walk
+**`(long) (a * b)` would be wrong.** The multiplication would happen in int (and overflow) before the cast. Cast an operand, not the result.
+
+--- exercise
+title: Character classifier
+level: easy
+--- prompt
+Read a line. Print counts of uppercase letters, lowercase letters, digits, spaces and others, as `upper U lower L digit D space S other O`.
+--- test
+Hello World 2026!
+~~~
+upper 2 lower 8 digit 4 space 2 other 1
+--- solution java
+import java.util.Scanner;
+
+public class Main {
+    public static void main(String[] args) {
+        String s = new Scanner(System.in).nextLine();
+        int upper = 0, lower = 0, digit = 0, space = 0, other = 0;
+        for (char c : s.toCharArray()) {           // char is a 16-bit UTF-16 unit
+            if (Character.isUpperCase(c)) upper++;
+            else if (Character.isLowerCase(c)) lower++;
+            else if (Character.isDigit(c)) digit++;
+            else if (c == ' ') space++;
+            else other++;
+        }
+        System.out.printf("upper %d lower %d digit %d space %d other %d%n", upper, lower, digit, space, other);
+    }
+}
+--- walk
+**`Character` helpers** work for letters beyond ASCII too (`Character.isLetter('é')` is true), unlike C-style range checks such as `c >= 'a' && c <= 'z'`.
+
+=== lesson java-control
+title: Control flow and methods
+minutes: 18
+--- body
+`if`, `while`, `do … while`, `for` and `switch` work as in C, with two differences: conditions must be `boolean` (`if (n)` is an error for an int), and there's an enhanced for loop:
+
+```java
+int[] xs = {3, 1, 4};
+for (int x : xs) System.out.println(x);
+```
+
+## Switch expressions (Java 14+)
+
+```java
+String name = switch (day) {
+    case 1, 7 -> "weekend";
+    case 2, 3, 4, 5, 6 -> "weekday";
+    default -> throw new IllegalArgumentException("bad day " + day);
+};
+```
+
+The arrow form has no fall-through, so no `break` is needed.
+
+## Methods
+
+Functions in Java are **methods**, always inside a class. Use `static` for ones that don't need an object:
+
+```java
+static int gcd(int a, int b) {
+    return b == 0 ? a : gcd(b, a % b);
+}
+
+static double average(int... xs) {      // varargs: any number of ints, as an array
+    int s = 0;
+    for (int x : xs) s += x;
+    return xs.length == 0 ? 0 : (double) s / xs.length;
+}
+```
+
+## Pass by value, always
+
+Java passes **copies**: a copy of a primitive, or a copy of a reference. A method can change the object a reference points to, but can't make the caller's variable point somewhere else:
+
+```java
+static void f(int[] a, int n) { a[0] = 99; n = 5; a = new int[3]; }
+int[] arr = {1}; int k = 1;
+f(arr, k);   // arr[0] is now 99; k is still 1; arr still the same array
+```
+
+There's no `&` reference parameter like C++. To "return two values", return an array or a small object.
+
+## Overloading
+
+Several methods can share a name if their parameter types differ: `print(int)`, `print(String)`.
+--- quiz
+? Is `if (n)` valid when n is an int?
++ No, the condition must be boolean
+- Yes, as in C
+- Only if n is 0 or 1
+- Only inside loops
+> Write if (n != 0).
+? A method sets its int[] parameter's first element to 99. Does the caller see it?
++ Yes: both references point to the same array
+- No: Java passes by value
+- Only for static methods
+- Only if the array is final
+> The reference is copied; the array isn't.
+? Do arrow-form switch cases fall through?
++ No
+- Yes, without break
+- Only for default
+- Only for strings
+> That's one reason to prefer them.
+? What does `int... xs` declare?
++ A varargs parameter: callers pass any number of ints, received as an array
+- A pointer
+- An optional int
+- A list
+> Like printf's arguments.
+--- exercise
+title: Primes and digit sums with methods
+level: medium
+--- prompt
+Write `static boolean isPrime(int n)` (trial division up to √n) and `static int digitSum(long n)`. Read numbers until the input ends; for each print `n: prime` or `n: composite` or `n: neither` (for n < 2), followed by ` digits=S`.
+--- test
+7
+12
+1
+1000003
+~~~
+7: prime digits=7
+12: composite digits=3
+1: neither digits=1
+1000003: prime digits=4
+--- solution java
+import java.util.Scanner;
+
+public class Main {
+    // Trial division: a divisor above sqrt(n) would pair with one below it.
+    static boolean isPrime(int n) {
+        if (n < 2) return false;
+        for (int d = 2; (long) d * d <= n; d++)   // long: d*d could overflow near Integer.MAX_VALUE
+            if (n % d == 0) return false;
+        return true;
+    }
+
+    static int digitSum(long n) {
+        n = Math.abs(n);
+        int s = 0;
+        while (n > 0) { s += n % 10; n /= 10; }
+        return s;
+    }
+
+    public static void main(String[] args) {
+        Scanner in = new Scanner(System.in);
+        while (in.hasNextInt()) {
+            int n = in.nextInt();
+            String kind = n < 2 ? "neither" : isPrime(n) ? "prime" : "composite";
+            System.out.println(n + ": " + kind + " digits=" + digitSum(n));
+        }
+    }
+}
+--- walk
+**`(long) d * d <= n`.** For n close to 2³¹, `d * d` as an int can overflow to a negative number and the loop never stops. Casting one side to long makes the multiplication 64-bit.
+
+--- exercise
+title: Grade with a switch expression
+level: easy
+--- prompt
+Each line is a score 0–100. Print the letter grade using a switch expression on `score / 10`: 9–10 → A, 8 → B, 7 → C, 6 → D, otherwise F.
+--- test
+95
+80
+71
+42
+100
+~~~
+A
+B
+C
+F
+A
+--- solution java
+import java.util.Scanner;
+
+public class Main {
+    static char grade(int score) {
+        // A switch expression produces a value; arrows never fall through
+        return switch (score / 10) {
+            case 10, 9 -> 'A';
+            case 8 -> 'B';
+            case 7 -> 'C';
+            case 6 -> 'D';
+            default -> 'F';
+        };
+    }
+
+    public static void main(String[] args) {
+        Scanner in = new Scanner(System.in);
+        while (in.hasNextInt()) System.out.println(grade(in.nextInt()));
+    }
+}
+--- walk
+**`hasNextInt()`** is how you read "until the end" with Scanner: it returns false when there's no more input (or the next token isn't an int).
+
+--- exercise
+title: Recursion: GCD, power and digits
+level: medium
+--- prompt
+Each line is `a b`. Print `gcd(a, b)`, `a^b mod 1000000007` (fast exponentiation), and the sum of the digits of a, all computed with recursive static methods.
+--- test
+12 18
+2 10
+999 1
+~~~
+?
+--- solution java
+import java.util.Scanner;
+
+public class Main {
+    static final long MOD = 1_000_000_007L;     // underscores make long literals readable
+
+    static long gcd(long a, long b) { return b == 0 ? a : gcd(b, a % b); }
+
+    static long power(long base, long exp) {
+        if (exp == 0) return 1;
+        long half = power(base, exp / 2);       // compute once, use twice: O(log exp)
+        long result = half * half % MOD;
+        return exp % 2 == 1 ? result * (base % MOD) % MOD : result;
+    }
+
+    static int digitSum(long n) { return n < 10 ? (int) n : (int) (n % 10) + digitSum(n / 10); }
+
+    public static void main(String[] args) {
+        Scanner in = new Scanner(System.in);
+        while (in.hasNextLong()) {
+            long a = in.nextLong(), b = in.nextLong();
+            System.out.println(gcd(a, b) + " " + power(a, b) + " " + digitSum(a));
+        }
+    }
+}
+--- walk
+**Why % MOD after each multiply?** Both factors are below 10⁹ + 7, so their product fits in a long (below 2⁶³). Without the reduction, it would overflow after a few squarings.
+
+=== lesson java-arrays-strings
+title: Arrays and strings
+minutes: 20
+--- body
+## Arrays
+
+```java
+int[] a = new int[5];            // zeros
+int[] b = {5, 3, 8};
+int[][] grid = new int[3][4];    // 3 rows of 4
+a.length                         // a field, not a method
+a[10] = 1;                       // throws ArrayIndexOutOfBoundsException
+```
+
+Unlike C, every index is checked. `java.util.Arrays` has helpers: `Arrays.sort(a)`, `Arrays.toString(a)` → `"[5, 3, 8]"`, `Arrays.fill(a, -1)`, `Arrays.copyOf(a, n)`, `Arrays.equals(a, b)`.
+
+## Strings are immutable
+
+A `String` never changes. Every "modification" creates a new String:
+
+```java
+String s = "hello";
+s.toUpperCase();          // returns "HELLO"; s is still "hello"
+s = s.toUpperCase();      // now s refers to the new String
+```
+
+Common methods: `length()`, `charAt(i)`, `substring(from, to)`, `indexOf(x)`, `contains`, `startsWith`, `split(regex)`, `trim()`, `strip()`, `toCharArray()`, `String.join(", ", list)`, `String.valueOf(x)`, `Integer.parseInt(s)`.
+
+## StringBuilder
+
+Joining strings in a loop with `+` copies the whole string each time: O(n²). Use StringBuilder:
+
+```java
+StringBuilder sb = new StringBuilder();
+for (int i = 0; i < n; i++) sb.append(i).append(' ');
+String result = sb.toString();
+sb.reverse();          // reverses in place
+```
+
+## char arithmetic
+
+`char` is a number: `'a' + 1` is 98, `(char) ('a' + 1)` is `'b'`, and `c - 'a'` gives a letter's index 0–25, handy for counting letters in an `int[26]`.
+--- quiz
+? What does `s.toUpperCase();` (result ignored) do to s?
++ Nothing: Strings are immutable
+- Uppercases s
+- Throws an exception
+- Uppercases the first letter
+> Assign the result.
+? Why use StringBuilder in a loop?
++ String + copies the whole string each time, making the loop O(n²)
+- Strings can't be joined otherwise
+- It's required for printing
+- It uses less type checking
+> StringBuilder appends in amortised O(1).
+? How do you get an array's length?
++ a.length
+- a.length()
+- a.size()
+- sizeof(a)
+> A field on arrays, a method on Strings.
+? `'c' - 'a'` is...
++ 2
+- "c"
+- an error
+- 99
+> chars are numbers.
+--- exercise
+title: Anagram groups
+level: medium
+--- prompt
+Read words until the input ends. Two words are anagrams if they have the same letters with the same counts. Print each group of anagrams on one line, words in input order separated by spaces, groups ordered by their first word's position in the input.
+
+Use a `char[]` key built with `Arrays.sort`.
+--- test
+listen enlist google silent elgoog cat act tac dog
+~~~
+listen enlist silent
+google elgoog
+cat act tac
+dog
+--- solution java
+import java.util.*;
+
+public class Main {
+    public static void main(String[] args) {
+        Scanner in = new Scanner(System.in);
+        // LinkedHashMap remembers insertion order, so groups print in order of first appearance.
+        Map<String, List<String>> groups = new LinkedHashMap<>();
+        while (in.hasNext()) {
+            String w = in.next();
+            char[] cs = w.toCharArray();
+            Arrays.sort(cs);                         // anagrams sort to the same letters
+            String key = new String(cs);
+            groups.computeIfAbsent(key, k -> new ArrayList<>()).add(w);
+        }
+        for (List<String> g : groups.values())
+            System.out.println(String.join(" ", g));
+    }
+}
+--- walk
+**`computeIfAbsent`.** It returns the list for the key, creating an empty one first if the key is new. One line replaces "get, check for null, put".
+
+--- exercise
+title: Matrix multiplication
+level: medium
+--- prompt
+Read `n m p`, an n×m matrix A and an m×p matrix B. Print A×B.
+--- test
+2 3 2
+1 2 3
+4 5 6
+7 8
+9 10
+11 12
+~~~
+58 64
+139 154
+--- solution java
+import java.util.Scanner;
+
+public class Main {
+    public static void main(String[] args) {
+        Scanner in = new Scanner(System.in);
+        int n = in.nextInt(), m = in.nextInt(), p = in.nextInt();
+        long[][] a = new long[n][m], b = new long[m][p], c = new long[n][p];   // zero-initialised
+        for (int i = 0; i < n; i++) for (int j = 0; j < m; j++) a[i][j] = in.nextLong();
+        for (int i = 0; i < m; i++) for (int j = 0; j < p; j++) b[i][j] = in.nextLong();
+        for (int i = 0; i < n; i++)
+            for (int k = 0; k < m; k++)          // i-k-j order reads b row by row: cache friendly
+                for (int j = 0; j < p; j++)
+                    c[i][j] += a[i][k] * b[k][j];
+        StringBuilder out = new StringBuilder();
+        for (long[] row : c) {
+            for (int j = 0; j < p; j++) out.append(j > 0 ? " " : "").append(row[j]);
+            out.append('\n');
+        }
+        System.out.print(out);
+    }
+}
+--- walk
+**Arrays of arrays.** `new long[n][m]` is n separate row arrays. Java zero-fills every new array, so `c` starts at 0 without a loop.
+
+--- exercise
+title: Palindromes and word reversal
+level: easy
+--- prompt
+For each line print `yes` or `no` (is it a palindrome, ignoring case and non-letters/digits?), then the line with its word order reversed.
+--- test
+A man, a plan, a canal: Panama
+hello world
+~~~
+yes
+Panama canal: a plan, a man, A
+no
+world hello
+--- solution java
+import java.util.*;
+
+public class Main {
+    static boolean isPalindrome(String s) {
+        int i = 0, j = s.length() - 1;
+        while (i < j) {
+            char a = s.charAt(i), b = s.charAt(j);
+            if (!Character.isLetterOrDigit(a)) i++;          // skip punctuation and spaces
+            else if (!Character.isLetterOrDigit(b)) j--;
+            else if (Character.toLowerCase(a) != Character.toLowerCase(b)) return false;
+            else { i++; j--; }
+        }
+        return true;
+    }
+
+    public static void main(String[] args) {
+        Scanner in = new Scanner(System.in);
+        while (in.hasNextLine()) {
+            String line = in.nextLine();
+            System.out.println(isPalindrome(line) ? "yes" : "no");
+            List<String> words = Arrays.asList(line.trim().split("\\s+"));
+            Collections.reverse(words);                      // reverses the list in place
+            System.out.println(String.join(" ", words));
+        }
+    }
+}
+--- walk
+**Two pointers without copying.** Instead of building a cleaned-up string, skip unwanted characters from both ends as you go. O(n) time, O(1) extra space.
+
+=== exam java-exam-1
+title: Java exam 1
+minutes: 25
+--- quiz
+? What runs Java bytecode?
++ The JVM
+- The CPU directly
+- javac
+- The operating system's shell
+> java starts a JVM.
+? `"a" + 1 + 2` evaluates to...
++ "a12"
+- "a3"
+- 4
+- an error
+> Once a String is on the left, + joins.
+? Which compares String contents?
++ equals
+- ==
+- compareTo == 1
+- hashCode
+> == compares references.
+? Accessing a[a.length] throws...
++ ArrayIndexOutOfBoundsException
+- NullPointerException
+- nothing; it reads garbage
+- StackOverflowError
+> Java checks every index.
+? What is `(double) (7 / 2)`?
++ 3.0
+- 3.5
+- 4.0
+- 3
+> The division happens first, as ints.
+--- task
+title: Word frequency
+level: medium
+--- prompt
+Read words until the input ends, lowercase them, and print each distinct word with its count as `word count`, sorted by count descending and then alphabetically.
+--- test
+The cat and the hat and THE bat
+~~~
+the 3
+and 2
+bat 1
+cat 1
+hat 1
+--- solution java
+import java.util.*;
+
+public class Main {
+    public static void main(String[] args) {
+        Scanner in = new Scanner(System.in);
+        Map<String, Integer> count = new HashMap<>();
+        while (in.hasNext()) count.merge(in.next().toLowerCase(), 1, Integer::sum);
+        List<Map.Entry<String, Integer>> es = new ArrayList<>(count.entrySet());
+        es.sort((a, b) -> !a.getValue().equals(b.getValue())     // Integer objects: compare with equals
+                ? b.getValue() - a.getValue()
+                : a.getKey().compareTo(b.getKey()));
+        for (var e : es) System.out.println(e.getKey() + " " + e.getValue());
+    }
+}
+
+=== group Objects
+
+=== lesson java-classes
+title: Classes and objects
+minutes: 22
+--- body
+```java
+public class Point {
+    private final double x, y;               // fields: private, set once
+
+    public Point(double x, double y) {       // constructor
+        this.x = x;                          // this.x is the field; x is the parameter
+        this.y = y;
+    }
+
+    public double distanceTo(Point o) {
+        return Math.hypot(x - o.x, y - o.y);
+    }
+
+    @Override
+    public String toString() {               // used by println and string +
+        return "(" + x + ", " + y + ")";
+    }
+}
+
+Point p = new Point(3, 4);
+System.out.println(p.distanceTo(new Point(0, 0)));   // 5.0
+```
+
+## Compared with C++
+
+| | C++ | Java |
+|---|---|---|
+| create | `Point p(3, 4);` or `new` | always `new Point(3, 4)` |
+| variables hold | the object itself | a reference to it |
+| destroy | destructor, RAII | garbage collector; `try`-with-resources for files |
+| default access | private (class) | package-private |
+| `p2 = p1` | copies the object | copies the reference: both name one object |
+
+## Access modifiers
+
+`private` (this class), no modifier (this package), `protected` (package + subclasses), `public` (everyone). Keep fields private and expose methods: that's **encapsulation**, and it lets the class check every change (for example, refuse a negative balance).
+
+## static
+
+A `static` field is shared by all objects of the class; a `static` method has no `this`. `Math.max` and `Integer.parseInt` are static methods.
+
+## equals and hashCode
+
+To use your objects as HashMap keys or in HashSets, override both `equals` (same contents?) and `hashCode` (consistent with equals). A **record** (Java 16+) generates them, plus the constructor, accessors and `toString`:
+
+```java
+record Point(int x, int y) {}
+new Point(1, 2).equals(new Point(1, 2))   // true
+```
+--- quiz
+? After `Point b = a;`, how many Point objects exist?
++ One; a and b refer to it
+- Two
+- Zero
+- It depends on the constructor
+> Assignment copies the reference.
+? What does `this.x = x` do in a constructor?
++ Assigns the parameter x to the field x
+- Assigns the field to itself
+- Declares a new variable
+- Calls another constructor
+> this.x names the field.
+? Why override hashCode along with equals?
++ Hash-based collections need equal objects to have equal hash codes
+- The compiler requires it
+- To make printing work
+- It makes equals faster
+> Otherwise HashMap lookups fail.
+? What does a record give you automatically?
++ Constructor, accessors, equals, hashCode and toString
+- Inheritance from any class
+- Mutable fields
+- A main method
+> A concise immutable data class.
+--- exercise
+title: A Fraction class
+level: medium
+--- prompt
+Write an immutable `Fraction` class with `long` numerator and denominator, always stored in lowest terms with a positive denominator. Methods: `add`, `multiply`, `equals`, `hashCode`, `toString` (`3/4`, or `2` when the denominator is 1). The constructor throws `ArithmeticException` for a zero denominator.
+
+Each input line is `a/b op c/d` with op `+` or `*`. Print the result, or `error` for a zero denominator. Finally print how many distinct results there were (use a HashSet).
+--- test
+1/2 + 1/3
+2/4 * 2/1
+3/-6 + 1/2
+1/0 + 1/2
+1/2 + 1/2
+~~~
+5/6
+1
+0
+error
+1
+distinct 3
+--- solution java
+import java.util.*;
+
+final class Fraction {
+    private final long num, den;
+
+    Fraction(long num, long den) {
+        if (den == 0) throw new ArithmeticException("zero denominator");
+        if (den < 0) { num = -num; den = -den; }        // keep the sign in the numerator
+        long g = gcd(Math.abs(num), den);
+        this.num = num / g;
+        this.den = den / g;
+    }
+
+    private static long gcd(long a, long b) { return b == 0 ? Math.max(a, 1) : gcd(b, a % b); }
+
+    Fraction add(Fraction o) { return new Fraction(num * o.den + o.num * den, den * o.den); }
+    Fraction multiply(Fraction o) { return new Fraction(num * o.num, den * o.den); }
+
+    @Override public boolean equals(Object o) {
+        if (!(o instanceof Fraction f)) return false;    // pattern matching instanceof (Java 16+)
+        return num == f.num && den == f.den;             // lowest terms, so fields equal = values equal
+    }
+    @Override public int hashCode() { return Objects.hash(num, den); }
+    @Override public String toString() { return den == 1 ? Long.toString(num) : num + "/" + den; }
+
+    static Fraction parse(String s) {
+        String[] p = s.split("/");
+        return new Fraction(Long.parseLong(p[0]), Long.parseLong(p[1]));
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Scanner in = new Scanner(System.in);
+        Set<Fraction> seen = new HashSet<>();
+        while (in.hasNext()) {
+            String a = in.next(), op = in.next(), b = in.next();
+            try {
+                Fraction x = Fraction.parse(a), y = Fraction.parse(b);
+                Fraction r = op.equals("+") ? x.add(y) : x.multiply(y);
+                seen.add(r);
+                System.out.println(r);
+            } catch (ArithmeticException e) {
+                System.out.println("error");
+            }
+        }
+        System.out.println("distinct " + seen.size());
+    }
+}
+--- walk
+**Why normalise in the constructor?** If every Fraction is in lowest terms with a positive denominator, equal values have equal fields. Then `equals` is a simple field comparison and `hashCode` agrees with it, so the HashSet counts 1/2+1/2 and 2/4*2/1 as the same value 1.
+--- walk
+**`Math.max(a, 1)` in gcd.** For the fraction 0/5, gcd(0, 5) is 5 and gives 0/1. The max guards the case gcd(0, 0), which can't happen here since the denominator is never 0, but costs nothing.
+
+--- exercise
+title: Immutable Money class
+level: medium
+--- prompt
+Write a final class `Money` holding paise in a `long`, with `plus`, `times(int)`, `compareTo` (implement `Comparable<Money>`), `equals`/`hashCode` and `toString` giving `Rs R.PP`. Each line is an amount like `12.50` and a quantity. Print each line's total, then the grand total and the largest line total.
+--- test
+12.50 3
+99.99 1
+0.05 20
+~~~
+Rs 37.50
+Rs 99.99
+Rs 1.00
+total Rs 138.49
+largest Rs 99.99
+--- solution java
+import java.util.*;
+
+public class Main {
+    // final class + final field + no setters = immutable: safe to share and use as a map key
+    static final class Money implements Comparable<Money> {
+        private final long paise;
+        Money(long paise) { this.paise = paise; }
+
+        static Money parse(String s) {
+            String[] parts = s.split("\\.");
+            long rupees = Long.parseLong(parts[0]);
+            long p = parts.length > 1 ? Long.parseLong((parts[1] + "0").substring(0, 2)) : 0;
+            return new Money(rupees * 100 + p);      // exact: no floating point anywhere
+        }
+        Money plus(Money o) { return new Money(paise + o.paise); }   // returns a NEW object
+        Money times(int k) { return new Money(paise * k); }
+
+        @Override public int compareTo(Money o) { return Long.compare(paise, o.paise); }
+        @Override public boolean equals(Object o) { return o instanceof Money m && m.paise == paise; }
+        @Override public int hashCode() { return Long.hashCode(paise); }
+        @Override public String toString() { return String.format("Rs %d.%02d", paise / 100, paise % 100); }
+    }
+
+    public static void main(String[] args) {
+        Scanner in = new Scanner(System.in);
+        Money total = new Money(0);
+        Money largest = null;
+        while (in.hasNext()) {
+            Money line = Money.parse(in.next()).times(in.nextInt());
+            System.out.println(line);
+            total = total.plus(line);
+            if (largest == null || line.compareTo(largest) > 0) largest = line;
+        }
+        System.out.println("total " + total);
+        System.out.println("largest " + largest);
+    }
+}
+--- walk
+**Never store money in a double.** 0.1 + 0.2 isn't 0.3 in binary floating point. Counting in the smallest unit (paise) with a long keeps every sum exact.
+--- walk
+**`o instanceof Money m`** tests the type and binds a variable in one step (pattern matching, Java 16+), replacing the old cast-after-check.
+
+--- exercise
+title: Static factory and counter
+level: easy
+--- prompt
+Write a class `Ticket` with a private constructor, a static factory `Ticket.issue(name)` that assigns increasing ids starting at 1001, and a static method `issued()` returning how many were issued. Each line is a name; print `#id name` for each, then `issued N`.
+--- test
+ada
+bob
+cy
+~~~
+#1001 ada
+#1002 bob
+#1003 cy
+issued 3
+--- solution java
+import java.util.Scanner;
+
+public class Main {
+    static class Ticket {
+        private static int nextId = 1001;         // static: one counter shared by the class
+        private final int id;
+        private final String name;
+
+        private Ticket(int id, String name) { this.id = id; this.name = name; }   // only issue() can construct
+
+        static Ticket issue(String name) { return new Ticket(nextId++, name); }
+        static int issued() { return nextId - 1001; }
+
+        @Override public String toString() { return "#" + id + " " + name; }
+    }
+
+    public static void main(String[] args) {
+        Scanner in = new Scanner(System.in);
+        while (in.hasNext()) System.out.println(Ticket.issue(in.next()));
+        System.out.println("issued " + Ticket.issued());
+    }
+}
+--- walk
+**Static factories.** A private constructor forces callers through `issue`, which is the one place ids are assigned. Factories can also have descriptive names and return cached objects.
+
+=== lesson java-inheritance
+title: Inheritance, interfaces and polymorphism
+minutes: 22
+--- body
+```java
+abstract class Shape {
+    abstract double area();                      // no body: subclasses must implement it
+    public String toString() { return getClass().getSimpleName() + " " + String.format("%.2f", area()); }
+}
+
+class Circle extends Shape {
+    private final double r;
+    Circle(double r) { this.r = r; }
+    @Override double area() { return Math.PI * r * r; }
+}
+
+class Rect extends Shape {
+    protected final double w, h;
+    Rect(double w, double h) { this.w = w; this.h = h; }
+    @Override double area() { return w * h; }
+}
+
+class Square extends Rect {
+    Square(double s) { super(s, s); }           // call the parent constructor first
+}
+```
+
+## Every method is virtual
+
+In C++ you write `virtual` to get dynamic dispatch. In Java every non-static, non-private, non-final method is dispatched on the object's **actual** class:
+
+```java
+Shape s = new Square(2);
+s.area();          // Rect's area(), because the object is a Square (a Rect)
+```
+
+`@Override` asks the compiler to check that you really are overriding something; a typo in the name becomes an error instead of a new method.
+
+## Interfaces
+
+A class can extend **one** class but implement **many** interfaces. An interface lists methods a class promises to have:
+
+```java
+interface Drawable { void draw(); }
+interface Scalable { Shape scale(double k); default boolean isBig() { return false; } }
+class Circle extends Shape implements Drawable, Scalable { … }
+```
+
+`default` methods give interfaces a body that classes can keep or override.
+
+## Object, the root
+
+Every class extends `Object`, which provides `toString`, `equals`, `hashCode` and `getClass`.
+
+## final
+
+A `final` class can't be extended (String is final); a `final` method can't be overridden; a `final` variable can't be reassigned.
+--- quiz
+? Which methods are dynamically dispatched in Java?
++ All non-static, non-private, non-final instance methods
+- Only those marked virtual
+- Only abstract ones
+- None
+> No virtual keyword is needed.
+? How many classes can a class extend?
++ One (but it can implement many interfaces)
+- Any number
+- Two
+- None
+> Single inheritance of classes.
+? What does @Override do?
++ Makes the compiler check that the method really overrides one
+- Makes the method virtual
+- Hides the parent method
+- Nothing
+> Catches typos in method names.
+? `super(s, s)` in a constructor...
++ calls the parent class's constructor
+- calls the same constructor recursively
+- creates a new object
+- calls the parent's toString
+> It must be the first statement.
+--- exercise
+title: Employees and payroll
+level: medium
+--- prompt
+Write an abstract class `Employee` (name, abstract `double pay()`), with `Salaried` (monthly salary), `Hourly` (rate, hours; hours over 160 are paid 1.5×) and `Commission` (base + 10 % of sales). Also an interface `Bonus { double bonus(); }` implemented only by `Commission` (bonus 500 if sales > 50 000, else 0).
+
+Input lines: `salaried NAME salary`, `hourly NAME rate hours`, `commission NAME base sales`. Print each `NAME pay` (2 decimals) in input order, then `total T`, then `bonuses B` (sum of bonus() for every employee that implements Bonus, found with instanceof).
+--- test
+salaried ada 5000
+hourly lin 20 170
+commission sam 2000 60000
+commission kim 1000 1000
+~~~
+ada 5000.00
+lin 3500.00
+sam 8000.00
+kim 1100.00
+total 17600.00
+bonuses 500.00
+--- solution java
+import java.util.*;
+
+abstract class Employee {
+    final String name;
+    Employee(String name) { this.name = name; }
+    abstract double pay();
+}
+
+interface Bonus { double bonus(); }
+
+class Salaried extends Employee {
+    private final double salary;
+    Salaried(String n, double s) { super(n); salary = s; }
+    @Override double pay() { return salary; }
+}
+
+class Hourly extends Employee {
+    private final double rate, hours;
+    Hourly(String n, double r, double h) { super(n); rate = r; hours = h; }
+    @Override double pay() {
+        double normal = Math.min(hours, 160), over = Math.max(0, hours - 160);
+        return rate * normal + rate * 1.5 * over;
+    }
+}
+
+class Commission extends Employee implements Bonus {
+    private final double base, sales;
+    Commission(String n, double b, double s) { super(n); base = b; sales = s; }
+    @Override double pay() { return base + 0.10 * sales; }
+    @Override public double bonus() { return sales > 50000 ? 500 : 0; }   // interface methods are public
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Scanner in = new Scanner(System.in);
+        List<Employee> staff = new ArrayList<>();
+        while (in.hasNext()) {
+            String kind = in.next(), name = in.next();
+            switch (kind) {
+                case "salaried" -> staff.add(new Salaried(name, in.nextDouble()));
+                case "hourly" -> staff.add(new Hourly(name, in.nextDouble(), in.nextDouble()));
+                case "commission" -> staff.add(new Commission(name, in.nextDouble(), in.nextDouble()));
+                default -> in.nextLine();                 // skip unknown lines
+            }
+        }
+        double total = 0, bonuses = 0;
+        for (Employee e : staff) {
+            double p = e.pay();                           // dynamic dispatch picks the right pay()
+            total += p;
+            System.out.printf("%s %.2f%n", e.name, p);
+            if (e instanceof Bonus b) bonuses += b.bonus();
+        }
+        System.out.printf("total %.2f%n", total);
+        System.out.printf("bonuses %.2f%n", bonuses);
+    }
+}
+--- walk
+**`e instanceof Bonus b`** checks the object's real class at run time and, if it implements Bonus, gives you `b` already cast. Only Commission objects pass.
+--- walk
+**Interface methods are public.** Methods declared in an interface are implicitly `public`, so the implementation must be `public` too; leaving it out is a compile error ("attempting to assign weaker access privileges").
+
+--- exercise
+title: Abstract class with a template method
+level: medium
+--- prompt
+Write `abstract class Report` with a final method `render()` that prints a header line `== TITLE ==`, then `body()` (abstract), then `-- N lines`. Subclasses: `ListReport(items)` prints each item with `- `, `TableReport(rows)` prints rows of `key: value` with keys padded to the longest key. Input: `list` or `table`, a title line, then data lines.
+--- test
+table
+Scores
+ada 90
+bartholomew 75
+~~~
+== Scores ==
+ada        : 90
+bartholomew: 75
+-- 2 lines
+--- test hidden list
+list
+Todo
+milk
+bread
+eggs
+~~~
+== Todo ==
+- milk
+- bread
+- eggs
+-- 3 lines
+--- solution java
+import java.util.*;
+
+public class Main {
+    static abstract class Report {
+        private final String title;
+        protected final List<String> lines;
+        Report(String title, List<String> lines) { this.title = title; this.lines = lines; }
+
+        // final: subclasses can't change the overall shape, only fill in body()
+        final void render() {
+            System.out.println("== " + title + " ==");
+            body();
+            System.out.println("-- " + lines.size() + " lines");
+        }
+        protected abstract void body();       // the step each subclass must supply
+    }
+
+    static class ListReport extends Report {
+        ListReport(String t, List<String> l) { super(t, l); }
+        @Override protected void body() { for (String s : lines) System.out.println("- " + s); }
+    }
+
+    static class TableReport extends Report {
+        TableReport(String t, List<String> l) { super(t, l); }
+        @Override protected void body() {
+            int width = 0;
+            for (String s : lines) width = Math.max(width, s.split(" ")[0].length());
+            for (String s : lines) {
+                String[] kv = s.split(" ", 2);
+                System.out.printf("%-" + width + "s: %s%n", kv[0], kv[1]);   // %-Ns pads on the right
+            }
+        }
+    }
+
+    public static void main(String[] args) {
+        Scanner in = new Scanner(System.in);
+        String kind = in.nextLine(), title = in.nextLine();
+        List<String> lines = new ArrayList<>();
+        while (in.hasNextLine()) lines.add(in.nextLine());
+        Report r = kind.equals("table") ? new TableReport(title, lines) : new ListReport(title, lines);
+        r.render();
+    }
+}
+--- walk
+**The template method pattern.** The base class fixes the algorithm's skeleton (`render`) and leaves one step abstract. Making `render` final stops subclasses from accidentally skipping the header or footer.
+
+--- exercise
+title: Polymorphic animals with interfaces
+level: easy
+--- prompt
+Define `interface Animal { String name(); String sound(); default String speak() {...} }` returning `NAME says SOUND`. Implement Dog, Cat and Cow, and an interface `Pet` with `default boolean indoor()` (Dog and Cat implement both; Cat overrides `indoor` to true, Dog to false). Each line names an animal: print `speak()` and, for pets, `(indoor)` or `(outdoor)`.
+--- test
+dog
+cow
+cat
+~~~
+Dog says woof (outdoor)
+Cow says moo
+Cat says meow (indoor)
+--- solution java
+import java.util.Scanner;
+
+public class Main {
+    interface Animal {
+        String name();
+        String sound();
+        default String speak() { return name() + " says " + sound(); }   // a default method has a body
+    }
+    interface Pet {
+        default boolean indoor() { return false; }
+    }
+    static class Dog implements Animal, Pet {          // a class can implement many interfaces
+        public String name() { return "Dog"; }
+        public String sound() { return "woof"; }
+    }
+    static class Cat implements Animal, Pet {
+        public String name() { return "Cat"; }
+        public String sound() { return "meow"; }
+        @Override public boolean indoor() { return true; }
+    }
+    static class Cow implements Animal {
+        public String name() { return "Cow"; }
+        public String sound() { return "moo"; }
+    }
+
+    public static void main(String[] args) {
+        Scanner in = new Scanner(System.in);
+        while (in.hasNext()) {
+            Animal a = switch (in.next()) {
+                case "dog" -> new Dog();
+                case "cat" -> new Cat();
+                default -> new Cow();
+            };
+            String extra = a instanceof Pet p ? (p.indoor() ? " (indoor)" : " (outdoor)") : "";
+            System.out.println(a.speak() + extra);
+        }
+    }
+}
+--- walk
+**Single inheritance, many interfaces.** A Java class extends one class but can implement any number of interfaces. Default methods let interfaces share behaviour without the diamond problems of C++ multiple inheritance.
+
+=== lesson java-collections
+title: Collections and generics
+minutes: 22
+--- body
+The `java.util` collections are Java's STL:
+
+| Interface | Common class | Like C++ | Notes |
+|---|---|---|---|
+| `List<E>` | `ArrayList` | `vector` | `get(i)`, `add`, `set`, `remove(i)` |
+| `Deque<E>` | `ArrayDeque` | `deque` / `stack` / `queue` | `push/pop/peek`, `offer/poll` |
+| `Set<E>` | `HashSet` / `TreeSet` | `unordered_set` / `set` | |
+| `Map<K,V>` | `HashMap` / `TreeMap` | `unordered_map` / `map` | `getOrDefault`, `merge` |
+| `PriorityQueue<E>` | | `priority_queue` | a **min**-heap by default |
+
+```java
+List<Integer> xs = new ArrayList<>(List.of(3, 1, 2));
+Collections.sort(xs);                         // or xs.sort(null)
+xs.sort(Comparator.reverseOrder());
+
+Map<String, Integer> m = new TreeMap<>();     // keys kept sorted
+m.put("b", 2); m.merge("a", 1, Integer::sum);
+
+Deque<Integer> st = new ArrayDeque<>();       // use as a stack
+st.push(1); st.pop();
+
+PriorityQueue<int[]> pq = new PriorityQueue<>((a, b) -> a[0] - b[0]);
+```
+
+## Generics only take objects
+
+`List<int>` is an error. Use the wrapper classes `Integer`, `Long`, `Double`, `Character`, `Boolean`. Java converts automatically (**autoboxing**), with two traps:
+
+```java
+Integer a = 1000, b = 1000;
+a == b          // false! two Integer objects; use a.equals(b)
+list.remove(1)  // on a List<Integer>: removes INDEX 1, not the value 1
+list.remove(Integer.valueOf(1))   // removes the value
+```
+
+## Writing generic code
+
+```java
+static <T extends Comparable<T>> T maxOf(List<T> xs) {
+    T best = xs.get(0);
+    for (T x : xs) if (x.compareTo(best) > 0) best = x;
+    return best;
+}
+```
+
+Java generics are checked at compile time and then **erased**: at run time a `List<String>` is just a `List`.
+
+## Streams (briefly)
+
+```java
+int sumSq = xs.stream().filter(x -> x % 2 == 1).mapToInt(x -> x * x).sum();
+```
+--- quiz
+? Why is `List<int>` an error?
++ Generics only take reference types; use List<Integer>
+- int is reserved
+- Lists can't hold numbers
+- It needs a size
+> Autoboxing converts between int and Integer.
+? `Integer a = 1000, b = 1000; a == b` is...
++ false: two different objects
+- true
+- a compile error
+- 1000
+> Compare with equals (small values may be cached, which makes this worse).
+? Java's PriorityQueue is by default a...
++ min-heap
+- max-heap
+- sorted list
+- stack
+> The opposite of C++'s priority_queue.
+? Which class keeps map keys sorted?
++ TreeMap
+- HashMap
+- LinkedHashMap
+- ArrayList
+> A red-black tree, like std::map.
+--- exercise
+title: Shortest paths with Dijkstra
+level: hard
+--- prompt
+Read `n m`, then `m` lines `u v w` (an undirected edge with weight w, vertices 0…n−1), then a source `s`. Print the shortest distance from s to each vertex as `v: d`, or `v: unreachable`.
+
+Use `List<List<int[]>>` for the graph and a `PriorityQueue<long[]>` ordered by distance.
+--- test
+5 5
+0 1 4
+0 2 1
+2 1 2
+1 3 5
+2 3 8
+0
+~~~
+0: 0
+1: 3
+2: 1
+3: 8
+4: unreachable
+--- solution java
+import java.util.*;
+
+public class Main {
+    public static void main(String[] args) {
+        Scanner in = new Scanner(System.in);
+        int n = in.nextInt(), m = in.nextInt();
+        List<List<int[]>> g = new ArrayList<>();
+        for (int i = 0; i < n; i++) g.add(new ArrayList<>());
+        for (int i = 0; i < m; i++) {
+            int u = in.nextInt(), v = in.nextInt(), w = in.nextInt();
+            g.get(u).add(new int[]{v, w});               // undirected: store both directions
+            g.get(v).add(new int[]{u, w});
+        }
+        int s = in.nextInt();
+
+        long[] dist = new long[n];
+        Arrays.fill(dist, Long.MAX_VALUE);
+        dist[s] = 0;
+        PriorityQueue<long[]> pq = new PriorityQueue<>(Comparator.comparingLong(a -> a[0]));
+        pq.add(new long[]{0, s});
+        while (!pq.isEmpty()) {
+            long[] top = pq.poll();
+            long d = top[0];
+            int u = (int) top[1];
+            if (d > dist[u]) continue;                   // stale entry: a shorter path was found already
+            for (int[] e : g.get(u)) {
+                int v = e[0];
+                if (d + e[1] < dist[v]) {
+                    dist[v] = d + e[1];
+                    pq.add(new long[]{dist[v], v});
+                }
+            }
+        }
+        for (int v = 0; v < n; v++)
+            System.out.println(v + ": " + (dist[v] == Long.MAX_VALUE ? "unreachable" : dist[v]));
+    }
+}
+--- walk
+**Lazy deletion.** Java's PriorityQueue can't lower a key in place, so we add a new entry and skip outdated ones when they come out (`d > dist[u]`). That's the same trick as the C++ version.
+
+--- exercise
+title: Bracket checker with Deque
+level: easy
+--- prompt
+For each line print `balanced` or `unbalanced at N` (the 1-based position of the first offending character, or line length + 1 if brackets are left open). Brackets are `()[]{}`; ignore other characters.
+--- test
+a(b[c]{d}e)f
+(]
+((
+~~~
+balanced
+unbalanced at 2
+unbalanced at 3
+--- solution java
+import java.util.*;
+
+public class Main {
+    public static void main(String[] args) {
+        Scanner in = new Scanner(System.in);
+        while (in.hasNextLine()) {
+            String s = in.nextLine();
+            Deque<Character> stack = new ArrayDeque<>();   // ArrayDeque: the modern Stack replacement
+            int bad = -1;
+            for (int i = 0; i < s.length() && bad < 0; i++) {
+                char c = s.charAt(i);
+                if ("([{".indexOf(c) >= 0) stack.push(c);
+                else if (")]}".indexOf(c) >= 0) {
+                    char want = "([{".charAt(")]}".indexOf(c));   // the matching opener
+                    if (stack.isEmpty() || stack.pop() != want) bad = i + 1;
+                }
+            }
+            if (bad < 0 && !stack.isEmpty()) bad = s.length() + 1;
+            System.out.println(bad < 0 ? "balanced" : "unbalanced at " + bad);
+        }
+    }
+}
+--- walk
+**Don't use `java.util.Stack`.** It's an old synchronized class built on Vector. `ArrayDeque` is faster, and `Deque` gives both stack (`push`/`pop`) and queue (`offer`/`poll`) operations.
+
+--- exercise
+title: TreeMap for ordered queries
+level: medium
+--- prompt
+Commands: `add X` (add a number; repeats allowed), `remove X` (one copy), `floor X` (largest ≤ X, or `none`), `ceil X` (smallest ≥ X, or `none`), `range A B` (how many numbers in [A, B]). Use a `TreeMap<Integer, Integer>` of counts.
+--- test
+add 5
+add 1
+add 5
+add 9
+floor 6
+ceil 6
+range 1 5
+remove 5
+range 5 9
+floor 0
+~~~
+5
+9
+3
+2
+none
+--- solution java
+import java.util.*;
+
+public class Main {
+    public static void main(String[] args) {
+        Scanner in = new Scanner(System.in);
+        TreeMap<Integer, Integer> count = new TreeMap<>();   // keys kept sorted (a red-black tree)
+        while (in.hasNext()) {
+            String cmd = in.next();
+            int x = in.nextInt();
+            switch (cmd) {
+                case "add" -> count.merge(x, 1, Integer::sum);      // add 1, or start at 1
+                case "remove" -> {
+                    if (count.containsKey(x) && count.merge(x, -1, Integer::sum) == 0) count.remove(x);
+                }
+                case "floor" -> {
+                    Integer k = count.floorKey(x);                  // null when there's none
+                    System.out.println(k == null ? "none" : k);
+                }
+                case "ceil" -> {
+                    Integer k = count.ceilingKey(x);
+                    System.out.println(k == null ? "none" : k);
+                }
+                case "range" -> {
+                    int y = in.nextInt();
+                    int total = 0;
+                    // subMap(from, true, to, true): a live view of keys in [x, y]
+                    for (int c : count.subMap(x, true, y, true).values()) total += c;
+                    System.out.println(total);
+                }
+            }
+        }
+    }
+}
+--- walk
+**TreeMap is Java's `std::map`.** `floorKey`, `ceilingKey`, `headMap`, `tailMap` and `subMap` answer ordered questions in O(log n). HashMap can't, because it has no order.
+
+=== lesson java-exceptions
+title: Exceptions
+minutes: 18
+--- body
+```java
+try {
+    int x = Integer.parseInt(s);          // may throw NumberFormatException
+    System.out.println(100 / x);          // may throw ArithmeticException
+} catch (NumberFormatException e) {
+    System.out.println("not a number: " + s);
+} catch (ArithmeticException e) {
+    System.out.println("division by zero");
+} finally {
+    System.out.println("always runs");
+}
+```
+
+## Checked and unchecked
+
+Java is unusual here:
+
+- **Checked exceptions** (subclasses of `Exception` but not `RuntimeException`, such as `IOException`) must be either caught or declared with `throws` in the method signature. The compiler enforces it.
+- **Unchecked exceptions** (`RuntimeException` and its subclasses: `NullPointerException`, `IllegalArgumentException`, `IndexOutOfBoundsException`, `ArithmeticException`) need no declaration. They usually mean a bug or bad input.
+- **Errors** (`OutOfMemoryError`, `StackOverflowError`) mean the JVM is in trouble; don't catch them.
+
+```java
+static String readFirstLine(String path) throws IOException {      // declares it
+    try (BufferedReader r = new BufferedReader(new FileReader(path))) {   // try-with-resources
+        return r.readLine();
+    }   // r.close() runs here automatically, even if readLine threw
+}
+```
+
+**try-with-resources** is Java's version of RAII for files, sockets and locks.
+
+## Your own exceptions
+
+```java
+class InsufficientFundsException extends Exception {
+    InsufficientFundsException(String msg) { super(msg); }
+}
+```
+
+## Reading a stack trace
+
+```
+Exception in thread "main" java.lang.ArrayIndexOutOfBoundsException: Index 5 out of bounds for length 5
+    at Main.sum(Main.java:7)
+    at Main.main(Main.java:12)
+```
+
+Read top-down: the exception and its message, then where it happened (line 7, in `sum`), then who called that (line 12, in `main`).
+--- quiz
+? Which must be caught or declared with throws?
++ Checked exceptions like IOException
+- NullPointerException
+- All exceptions
+- Errors
+> RuntimeExceptions are unchecked.
+? When does a finally block run?
++ Always, whether or not an exception was thrown
+- Only after an exception
+- Only without an exception
+- Never if there's a return
+> Even after return.
+? What does try-with-resources do?
++ Closes the resource automatically when the block ends
+- Retries the block
+- Catches all exceptions
+- Makes the resource static
+> Java's RAII for things like files.
+? In a stack trace, the first "at" line is...
++ where the exception was thrown
+- main
+- the last line of the file
+- where it was caught
+> Callers follow below it.
+--- exercise
+title: A safe calculator
+level: medium
+--- prompt
+Each input line is `a op b` with op one of `+ - * /`, using integers. Print the result (integer division for `/`), or one of these messages:
+
+- `bad number: X` when a or b isn't an integer (catch `NumberFormatException`),
+- `division by zero` (catch `ArithmeticException`),
+- `bad operator: X` (throw and catch your own checked `BadOperatorException`),
+- `bad line` if the line doesn't have exactly 3 parts.
+
+At the end print `ok N errors E`.
+--- test
+3 + 4
+10 / 0
+x * 2
+8 % 3
+7 / 2
+1 2
+~~~
+7
+division by zero
+bad number: x
+bad operator: %
+3
+bad line
+ok 2 errors 4
+--- solution java
+import java.util.*;
+
+class BadOperatorException extends Exception {          // checked: extends Exception
+    BadOperatorException(String op) { super("bad operator: " + op); }
+}
+
+public class Main {
+    // "throws" is required: BadOperatorException is checked.
+    static long apply(long a, String op, long b) throws BadOperatorException {
+        return switch (op) {
+            case "+" -> a + b;
+            case "-" -> a - b;
+            case "*" -> a * b;
+            case "/" -> a / b;                           // throws ArithmeticException if b == 0
+            default -> throw new BadOperatorException(op);
+        };
+    }
+
+    // Long.parseLong's own message is "For input string: ...", so rethrow with just the text.
+    static long parse(String s) {
+        try { return Long.parseLong(s); }
+        catch (NumberFormatException e) { throw new NumberFormatException(s); }
+    }
+
+    public static void main(String[] args) {
+        Scanner in = new Scanner(System.in);
+        int ok = 0, errors = 0;
+        while (in.hasNextLine()) {
+            String line = in.nextLine().trim();
+            if (line.isEmpty()) continue;
+            String[] p = line.split("\\s+");
+            try {
+                if (p.length != 3) { System.out.println("bad line"); errors++; continue; }
+                long x = parse(p[0]), y = parse(p[2]);
+                System.out.println(apply(x, p[1], y));
+                ok++;
+            } catch (NumberFormatException e) {
+                System.out.println("bad number: " + e.getMessage());   // parse() put the bad text in the message
+                errors++;
+            } catch (ArithmeticException e) {
+                System.out.println("division by zero");
+                errors++;
+            } catch (BadOperatorException e) {
+                System.out.println(e.getMessage());
+                errors++;
+            }
+        }
+        System.out.println("ok " + ok + " errors " + errors);
+    }
+}
+--- walk
+**Order of catch blocks.** Each catch is tried top to bottom and the first matching type wins. If you caught `Exception` first, the more specific blocks would be unreachable, and javac reports that as an error.
+
+--- exercise
+title: try-with-resources
+level: medium
+--- prompt
+Write a class `Connection implements AutoCloseable` that prints `open NAME` when created and `close NAME` when closed, and a method `query(sql)` that throws `IllegalStateException("bad query")` if the text contains `DROP`, else prints `ran: SQL`. Each line is `NAME SQL...`. Use try-with-resources and print `error: MESSAGE` when a query fails.
+--- test
+db1 SELECT 1
+db2 DROP TABLE x
+~~~
+open db1
+ran: SELECT 1
+close db1
+open db2
+close db2
+error: bad query
+--- solution java
+import java.util.Scanner;
+
+public class Main {
+    static class Connection implements AutoCloseable {
+        private final String name;
+        Connection(String name) { this.name = name; System.out.println("open " + name); }
+        void query(String sql) {
+            if (sql.contains("DROP")) throw new IllegalStateException("bad query");
+            System.out.println("ran: " + sql);
+        }
+        @Override public void close() { System.out.println("close " + name); }
+    }
+
+    public static void main(String[] args) {
+        Scanner in = new Scanner(System.in);
+        while (in.hasNextLine()) {
+            String[] parts = in.nextLine().split(" ", 2);
+            // The resource is closed when the try block ends, BEFORE the catch block runs
+            try (Connection c = new Connection(parts[0])) {
+                c.query(parts[1]);
+            } catch (IllegalStateException e) {
+                System.out.println("error: " + e.getMessage());
+            }
+        }
+    }
+}
+--- walk
+**Order matters.** Notice `close db2` prints before `error: bad query`: resources are closed first, then the catch runs. That's what makes try-with-resources safe for files, sockets and locks.
+
+--- exercise
+title: Checked exceptions and wrapping
+level: medium
+--- prompt
+Write a checked exception `class ParseException extends Exception` and a method `static int parsePositive(String s) throws ParseException`. Each line is a token: print the value doubled, or `error: MESSAGE` (`not a number: S` or `not positive: S`). At the end print `parsed N of M`.
+--- test
+21
+-3
+xyz
+5
+~~~
+42
+error: not positive: -3
+error: not a number: xyz
+10
+parsed 2 of 4
+--- solution java
+import java.util.Scanner;
+
+public class Main {
+    // extends Exception (not RuntimeException): callers MUST catch it or declare it
+    static class ParseException extends Exception {
+        ParseException(String message, Throwable cause) { super(message, cause); }
+        ParseException(String message) { super(message); }
+    }
+
+    static int parsePositive(String s) throws ParseException {
+        int n;
+        try {
+            n = Integer.parseInt(s);
+        } catch (NumberFormatException e) {
+            throw new ParseException("not a number: " + s, e);   // keep the original as the cause
+        }
+        if (n <= 0) throw new ParseException("not positive: " + s);
+        return n;
+    }
+
+    public static void main(String[] args) {
+        Scanner in = new Scanner(System.in);
+        int ok = 0, total = 0;
+        while (in.hasNext()) {
+            String s = in.next();
+            total++;
+            try {
+                System.out.println(parsePositive(s) * 2);
+                ok++;
+            } catch (ParseException e) {
+                System.out.println("error: " + e.getMessage());
+            }
+        }
+        System.out.println("parsed " + ok + " of " + total);
+    }
+}
+--- walk
+**Checked vs unchecked.** Leaving out the try/catch around `parsePositive` is a compile error, because `ParseException` is checked. Wrapping the low-level `NumberFormatException` as the cause keeps the full story in stack traces.
+
+
+=== group Modern Java
+
+=== lesson java-streams
+title: Lambdas and streams
+minutes: 25
+--- body
+A **lambda** is a short anonymous function: `(a, b) -> a + b`. It can be used wherever a **functional interface** (an interface with one abstract method) is expected: `Comparator<T>`, `Runnable`, `Function<T, R>`, `Predicate<T>`, `Supplier<T>`, `Consumer<T>`.
+
+```java
+list.sort((a, b) -> a.length() - b.length());
+list.sort(Comparator.comparing(String::length).thenComparing(Comparator.naturalOrder()));
+```
+
+`String::length` is a **method reference**: shorthand for `s -> s.length()`.
+
+## Streams
+
+A stream is a pipeline over a collection: a source, zero or more lazy **intermediate** operations, and one **terminal** operation.
+
+```java
+List<String> names = people.stream()
+    .filter(p -> p.age() >= 18)        // intermediate
+    .map(Person::name)                 // intermediate
+    .sorted()                          // intermediate
+    .toList();                         // terminal: runs the pipeline (Java 16+)
+```
+
+| Terminal | Gives |
+|---|---|
+| `count()`, `sum()`, `average()` | numbers (use `mapToInt` for sum/average) |
+| `collect(Collectors.groupingBy(f))` | `Map<K, List<T>>` |
+| `collect(Collectors.joining(", "))` | a String |
+| `anyMatch`, `allMatch`, `findFirst` | boolean / Optional |
+
+Streams can be used only once, and shouldn't modify outside variables: use `collect` or `reduce` instead.
+--- quiz
+? When does a stream's filter actually run?
++ When a terminal operation like toList() is called
+- Immediately when filter() is called
+- In a background thread
+- Never
+> Intermediate operations are lazy.
+? What does `String::length` mean?
++ A method reference equivalent to s -> s.length()
+- The length of the String class
+- A static field
+- A constructor call
+> Method references are shorthand for lambdas.
+? Which interface is a functional interface?
++ Comparator<T>
+- List<T>
+- Map<K, V>
+- Iterable<T> with two abstract methods
+> It has exactly one abstract method, compare.
+--- exercise
+title: Student statistics with streams
+level: medium
+--- prompt
+Each line is `name branch marks`. Using streams, print: the number of students with marks ≥ 40; the average marks with 2 decimals; each branch alphabetically as `branch: names` (sorted, comma-separated); and the top student's name.
+--- test
+ada cse 91
+bob ece 35
+cy cse 78
+dee mech 64
+~~~
+passed 3
+average 67.00
+cse: ada, cy
+ece: bob
+mech: dee
+top ada
+--- solution java
+import java.util.*;
+import java.util.stream.*;
+
+public class Main {
+    record Student(String name, String branch, int marks) {}   // a record: see the next lesson
+
+    public static void main(String[] args) {
+        Scanner in = new Scanner(System.in);
+        List<Student> all = new ArrayList<>();
+        while (in.hasNext()) all.add(new Student(in.next(), in.next(), in.nextInt()));
+
+        long passed = all.stream().filter(s -> s.marks() >= 40).count();
+        double avg = all.stream().mapToInt(Student::marks).average().orElse(0);   // average() is an OptionalDouble
+        System.out.println("passed " + passed);
+        System.out.printf("average %.2f%n", avg);
+
+        // TreeMap keeps branches sorted; mapping() turns each group into sorted names
+        Map<String, List<String>> byBranch = all.stream().collect(Collectors.groupingBy(
+            Student::branch, TreeMap::new,
+            Collectors.mapping(Student::name, Collectors.toList())));
+        byBranch.forEach((branch, names) ->
+            System.out.println(branch + ": " + names.stream().sorted().collect(Collectors.joining(", "))));
+
+        all.stream().max(Comparator.comparingInt(Student::marks))
+            .ifPresent(s -> System.out.println("top " + s.name()));
+    }
+}
+--- walk
+**`groupingBy` with three arguments:** the key, the map to build (`TreeMap::new` for sorted keys), and a downstream collector applied to each group.
+
+--- exercise
+title: Sort with comparators
+level: easy
+--- prompt
+Each line is `name age city`. Print the people sorted by city, then by age descending, then by name, as `city age name`.
+--- test
+ada 30 pune
+bob 25 goa
+cy 30 pune
+dee 41 pune
+~~~
+goa 25 bob
+pune 41 dee
+pune 30 ada
+pune 30 cy
+--- solution java
+import java.util.*;
+
+public class Main {
+    record Person(String name, int age, String city) {}
+
+    public static void main(String[] args) {
+        Scanner in = new Scanner(System.in);
+        List<Person> people = new ArrayList<>();
+        while (in.hasNext()) people.add(new Person(in.next(), in.nextInt(), in.next()));
+        // Build the comparator from parts instead of writing compare() by hand
+        people.sort(Comparator.comparing(Person::city)
+            .thenComparing(Person::age, Comparator.reverseOrder())
+            .thenComparing(Person::name));
+        for (Person p : people) System.out.println(p.city() + " " + p.age() + " " + p.name());
+    }
+}
+--- walk
+**Composable comparators.** `comparing(key)` builds a comparator from a key; `thenComparing` breaks ties; `reverseOrder()` flips one key. No subtraction tricks, so no overflow bugs.
+
+=== lesson java-records
+title: Records, enums and sealed types
+minutes: 20
+--- body
+Modern Java has compact ways to write data types.
+
+## Records (Java 16+)
+
+```java
+record Point(int x, int y) {
+    Point {                                   // compact constructor: validate
+        if (x < 0) throw new IllegalArgumentException("x");
+    }
+    double dist() { return Math.hypot(x, y); }
+}
+```
+
+A record gets a constructor, accessors `x()` and `y()`, `equals`, `hashCode` and `toString` automatically. Its fields are final.
+
+## Enums are classes
+
+```java
+enum Planet {
+    MERCURY(3.303e+23, 2.4397e6), EARTH(5.976e+24, 6.37814e6);
+    final double mass, radius;
+    Planet(double m, double r) { mass = m; radius = r; }
+    double gravity() { return 6.67300E-11 * mass / (radius * radius); }
+}
+Planet.valueOf("EARTH"); Planet.values();   // lookup and iteration
+```
+
+`EnumMap` and `EnumSet` are fast collections keyed by an enum.
+
+## Sealed interfaces (Java 17)
+
+```java
+sealed interface Shape permits Circle, Square {}
+record Circle(double r) implements Shape {}
+record Square(double s) implements Shape {}
+```
+
+Only the listed types may implement `Shape`, so code that handles `Circle` and `Square` handles every case.
+--- quiz
+? What does a record generate for you?
++ Constructor, accessors, equals, hashCode and toString
+- Setters for every field
+- A builder class
+- Only a constructor
+> Records are immutable data carriers.
+? `Planet.valueOf("PLUTO")` when there is no PLUTO
++ throws IllegalArgumentException
+- returns null
+- creates PLUTO
+- returns the first constant
+> Catch it or check values() first.
+--- exercise
+title: Vending machine with an enum state
+level: medium
+--- prompt
+Model a vending machine with `enum State { IDLE, HAS_COIN, SOLD_OUT }` and a stock count. The first line is the stock. Commands: `coin`, `refund`, `push`. Print a message for each: `coin accepted` / `already have a coin` / `sold out, coin returned`; `refunded` / `no coin`; `dispensed` / `insert a coin`. After dispensing the last item the machine is SOLD_OUT. At the end print the state.
+--- test
+1
+push
+coin
+coin
+push
+coin
+refund
+~~~
+insert a coin
+coin accepted
+already have a coin
+dispensed
+sold out, coin returned
+no coin
+SOLD_OUT
+--- solution java
+import java.util.Scanner;
+
+public class Main {
+    enum State { IDLE, HAS_COIN, SOLD_OUT }
+
+    static State state;
+    static int stock;
+
+    static String handle(String cmd) {
+        // Nested switch expressions: state first, then the command
+        return switch (state) {
+            case SOLD_OUT -> switch (cmd) {
+                case "coin" -> "sold out, coin returned";
+                case "refund" -> "no coin";
+                default -> "insert a coin";
+            };
+            case IDLE -> switch (cmd) {
+                case "coin" -> { state = State.HAS_COIN; yield "coin accepted"; }   // yield returns from a block
+                case "refund" -> "no coin";
+                default -> "insert a coin";
+            };
+            case HAS_COIN -> switch (cmd) {
+                case "coin" -> "already have a coin";
+                case "refund" -> { state = State.IDLE; yield "refunded"; }
+                default -> {
+                    stock--;
+                    state = stock == 0 ? State.SOLD_OUT : State.IDLE;
+                    yield "dispensed";
+                }
+            };
+        };
+    }
+
+    public static void main(String[] args) {
+        Scanner in = new Scanner(System.in);
+        stock = in.nextInt();
+        state = stock > 0 ? State.IDLE : State.SOLD_OUT;
+        while (in.hasNext()) System.out.println(handle(in.next()));
+        System.out.println(state);              // an enum's toString is its name
+    }
+}
+--- walk
+**Exhaustive switches on enums.** A switch expression over an enum must cover every constant (or have a default). Add a new state and the compiler lists every switch that needs updating.
+
+--- exercise
+title: Sealed shapes and records
+level: medium
+--- prompt
+Define `sealed interface Shape permits Circle, Rect, Triangle` with records. Each line is `circle r`, `rect w h` or `tri a b c` (side lengths; reject impossible triangles in the record's compact constructor with `IllegalArgumentException`). Print `area` with 2 decimals for each, or `invalid: MESSAGE`; finally print how many distinct shapes there were (records with equal fields are equal).
+--- test
+circle 1
+rect 2 3
+tri 3 4 5
+tri 1 1 5
+rect 2 3
+~~~
+3.14
+6.00
+6.00
+invalid: not a triangle
+6.00
+distinct 3
+--- solution java
+import java.util.*;
+
+public class Main {
+    sealed interface Shape permits Circle, Rect, Triangle {}
+    record Circle(double r) implements Shape {}
+    record Rect(double w, double h) implements Shape {}
+    record Triangle(double a, double b, double c) implements Shape {
+        Triangle {                                    // compact constructor: runs before fields are set
+            if (a + b <= c || a + c <= b || b + c <= a) throw new IllegalArgumentException("not a triangle");
+        }
+    }
+
+    static double area(Shape s) {
+        // Without pattern-matching switch (Java 21), instanceof patterns do the job
+        if (s instanceof Circle c) return Math.PI * c.r() * c.r();
+        if (s instanceof Rect r) return r.w() * r.h();
+        if (s instanceof Triangle t) {                // Heron's formula
+            double p = (t.a() + t.b() + t.c()) / 2;
+            return Math.sqrt(p * (p - t.a()) * (p - t.b()) * (p - t.c()));
+        }
+        throw new AssertionError("sealed: unreachable");
+    }
+
+    public static void main(String[] args) {
+        Scanner in = new Scanner(System.in);
+        Set<Shape> distinct = new HashSet<>();        // uses the records' equals and hashCode
+        while (in.hasNextLine()) {
+            String[] p = in.nextLine().split(" ");
+            try {
+                Shape s = switch (p[0]) {
+                    case "circle" -> new Circle(Double.parseDouble(p[1]));
+                    case "rect" -> new Rect(Double.parseDouble(p[1]), Double.parseDouble(p[2]));
+                    default -> new Triangle(Double.parseDouble(p[1]), Double.parseDouble(p[2]), Double.parseDouble(p[3]));
+                };
+                System.out.printf("%.2f%n", area(s));
+                distinct.add(s);
+            } catch (IllegalArgumentException e) {
+                System.out.println("invalid: " + e.getMessage());
+            }
+        }
+        System.out.println("distinct " + distinct.size());
+    }
+}
+--- walk
+**Records have value equality.** Two `Rect(2, 3)` objects are `equals` and have the same hash, so the set counts them once. A plain class would compare identities unless you wrote equals and hashCode yourself.
+
+=== exam java-exam-final
+title: Java final exam
+minutes: 30
+--- quiz
+? `Shape s = new Circle(1); s.area();` calls...
++ Circle's area(), chosen at run time
+- Shape's area()
+- a compile error unless area is virtual
+- both
+> All instance methods are dynamically dispatched.
+? `list.remove(1)` on a List<Integer> [5, 1, 7] gives...
++ [5, 7]: it removes index 1
+- [5, 7]: it removes the value 1
+- [1, 7]
+- an error
+> Both readings remove the same element here; on [1, 5, 7] it would remove 5.
+? A class implementing Comparable<T> must provide...
++ compareTo(T other)
+- compare(T a, T b)
+- equals only
+- hashCode only
+> Comparator has compare; Comparable has compareTo.
+? Which is a checked exception?
++ IOException
+- NullPointerException
+- ArithmeticException
+- IllegalArgumentException
+> It extends Exception, not RuntimeException.
+? What does the garbage collector free?
++ Objects that no reference can reach any more
+- Every object at the end of a method
+- Local primitives
+- Objects marked with delete
+> You never free memory yourself.
+--- task
+title: Library loans
+level: hard
+--- prompt
+Model a library with `Book` (id, title, available) and `Member` (name, a list of borrowed book ids, at most 2). Commands:
+
+- `add ID TITLE` (title is one word)
+- `borrow NAME ID`: print `NAME borrowed TITLE`, or `error: no such book`, `error: TITLE is out`, `error: NAME has 2 books`
+- `return NAME ID`: print `NAME returned TITLE`, or `error: NAME doesn't have ID`
+- `report`: print each book by id order as `ID TITLE in|out`, then each member who has books, alphabetically, as `NAME: ID ID`.
+
+Throw your own `LibraryException` for every error and catch it in the main loop.
+--- test
+add 2 Dune
+add 1 Emma
+add 3 Ulysses
+borrow ana 1
+borrow bo 1
+borrow ana 2
+borrow ana 3
+return bo 2
+borrow ana 9
+return ana 1
+borrow bo 1
+report
+~~~
+ana borrowed Emma
+error: Emma is out
+ana borrowed Dune
+error: ana has 2 books
+error: bo doesn't have 2
+error: no such book
+ana returned Emma
+bo borrowed Emma
+1 Emma out
+2 Dune out
+3 Ulysses in
+ana: 2
+bo: 1
+--- solution java
+import java.util.*;
+
+class LibraryException extends Exception {
+    LibraryException(String m) { super(m); }
+}
+
+class Book {
+    final int id; final String title; boolean available = true;
+    Book(int id, String title) { this.id = id; this.title = title; }
+}
+
+class Member {
+    final String name; final List<Integer> books = new ArrayList<>();
+    Member(String name) { this.name = name; }
+}
+
+class Library {
+    private final Map<Integer, Book> books = new TreeMap<>();       // id order for the report
+    private final Map<String, Member> members = new TreeMap<>();    // name order for the report
+
+    void add(int id, String title) { books.put(id, new Book(id, title)); }
+
+    private Member member(String name) { return members.computeIfAbsent(name, Member::new); }
+
+    String borrow(String name, int id) throws LibraryException {
+        Book b = books.get(id);
+        if (b == null) throw new LibraryException("no such book");
+        if (!b.available) throw new LibraryException(b.title + " is out");
+        Member m = member(name);
+        if (m.books.size() >= 2) throw new LibraryException(name + " has 2 books");
+        b.available = false;
+        m.books.add(id);
+        return name + " borrowed " + b.title;
+    }
+
+    String giveBack(String name, int id) throws LibraryException {
+        Member m = member(name);
+        if (!m.books.remove(Integer.valueOf(id)))                    // remove the VALUE, not index
+            throw new LibraryException(name + " doesn't have " + id);
+        Book b = books.get(id);
+        b.available = true;
+        return name + " returned " + b.title;
+    }
+
+    void report() {
+        for (Book b : books.values())
+            System.out.println(b.id + " " + b.title + " " + (b.available ? "in" : "out"));
+        for (Member m : members.values()) {
+            if (m.books.isEmpty()) continue;
+            StringBuilder sb = new StringBuilder(m.name + ":");
+            for (int id : m.books) sb.append(' ').append(id);
+            System.out.println(sb);
+        }
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Scanner in = new Scanner(System.in);
+        Library lib = new Library();
+        while (in.hasNext()) {
+            String cmd = in.next();
+            try {
+                switch (cmd) {
+                    case "add" -> lib.add(in.nextInt(), in.next());
+                    case "borrow" -> System.out.println(lib.borrow(in.next(), in.nextInt()));
+                    case "return" -> System.out.println(lib.giveBack(in.next(), in.nextInt()));
+                    case "report" -> lib.report();
+                    default -> in.nextLine();
+                }
+            } catch (LibraryException e) {
+                System.out.println("error: " + e.getMessage());
+            }
+        }
+    }
+}
