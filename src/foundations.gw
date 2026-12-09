@@ -92,6 +92,36 @@ That is **assembly language**: one line per machine instruction. Nobody writes w
 - In the compiler
 > Running programs keep their data in RAM. The SSD only holds files.
 
+--- check Bits and bytes
+? How many different values can one byte hold?
+- 8
+- 255
++ 256
+- 1024
+> 8 bits, each 0 or 1: 2^8 = 256 values (0 to 255 unsigned).
+--- check Counting in binary
+? What is binary 1011 in decimal?
+- 10
++ 11
+- 13
+- 1011
+> 8 + 0 + 2 + 1 = 11.
+
+--- check The parts that matter for programming
+? Where do a running program's variables live?
+- on the hard disk
++ in RAM (memory)
+- in the CPU only
+- in the source file
+> Registers hold the few values the CPU is working on right now.
+--- check The instruction loop
+? The CPU's basic loop is
++ fetch an instruction, decode it, execute it, repeat
+- compile, link, run
+- read, write, delete
+- input, output, sleep
+> Billions of times per second.
+
 === lesson f-source-to-machine
 title: From source code to machine code
 minutes: 10
@@ -178,6 +208,36 @@ C is called **low level**. You work close to the machine: memory addresses, exac
 - Never
 - Only in production
 > The compiler reads the whole file, so grammar errors anywhere stop compilation. Python, by contrast, reports some errors only when the line executes.
+
+--- check 1. Compile ahead of time (C, C++, Rust)
+? A C program compiled on Windows x86-64 will run on
++ Windows x86-64 machines; other systems or CPUs need a recompile
+- any computer
+- any computer with a C compiler, without recompiling
+- only the computer that compiled it
+> Machine code is specific to a CPU and operating system.
+--- check 3. Compile to bytecode and run it on a virtual machine (Java, C#)
+? Why can the same Java .class file run on Windows and Linux?
+- it contains machine code for both
++ it holds bytecode, and each system has its own JVM that runs it
+- Java is interpreted line by line from source
+- it doesn't; it must be recompiled
+> "Write once, run anywhere" comes from the virtual machine.
+
+--- check 2. Interpret (Python, classically)
+? A program with a typo in a function that is never called
++ may run fine in Python, but won't compile in C
+- fails in both
+- runs in both
+- fails only in Python
+> Interpreters find many errors only when that line runs.
+--- check High level and low level
+? Which is the lowest level?
+- Python
+- C
+- Java
++ assembly
+> Assembly maps almost one to one onto machine instructions.
 
 === lesson f-c-pipeline
 title: Inside the C compiler: preprocess, compile, assemble, link
@@ -267,6 +327,36 @@ The compiler is the same Clang that ships with Android Studio and Xcode, so its 
 - The main function
 - Test cases
 > Definitions live in source files or libraries; headers declare them so calls can be checked.
+
+--- check Step 1: Preprocessing (`gcc -E main.c`)
+? Which step replaces `#include <stdio.h>` with the header's text?
++ preprocessing
+- compilation
+- assembly
+- linking
+> The compiler proper never sees the # lines.
+--- check Step 4: Linking
+? "undefined reference to `printf'" would be reported by
+- the preprocessor
+- the compiler
++ the linker
+- the operating system at run time
+> The linker joins your object files with libraries and finds every function's body.
+
+--- check Step 2: Compilation (`gcc -S main.c`)
+? What does the compilation step output?
+- an executable
++ assembly code (main.s)
+- preprocessed C
+- a library
+> The assembler turns that into an object file.
+--- check Why headers exist
+? A header such as stdio.h mainly contains
++ declarations, so the compiler can check your calls
+- the full code of printf
+- your main function
+- machine code
+> The code itself is linked in from the C library.
 
 === lesson f-errors
 title: The four kinds of errors
@@ -360,6 +450,36 @@ main.c:4:17: error: use of undeclared identifier 'cout'
 - Any input that worked before
 - Only negative numbers
 > Edge cases at the boundaries expose off-by-one mistakes.
+
+--- check 3. Runtime errors
+? Dividing an int by zero in C is
+- a compile error, always
++ a runtime error (it usually crashes), and the compiler may not notice
+- a logic error that prints 0
+- fine: the result is infinity
+> The compiler only catches it when both values are known at compile time.
+--- check 4. Logic errors
+? A program compiles and runs but prints the wrong total. That's
+- a syntax error
+- a type error
+- a runtime error
++ a logic error
+> Only tests and careful tracing find logic errors.
+
+--- check 1. Syntax errors (compile time)
+? A missing closing brace is
++ a syntax error
+- a runtime error
+- a logic error
+- a linker error
+> The compiler can't even understand the program's structure.
+--- check How to read an error message
+? A compiler lists 30 errors. Which do you fix first?
+- the last one
++ the first one, then recompile
+- the longest one
+- any, they're independent
+> One early mistake often causes many later errors.
 
 === group Input, output and thinking in steps
 
@@ -566,6 +686,36 @@ scanf("%99s", name);
 ~~~
 printf("Hello, %s!\n", name);
 ~~~
+
+--- check Rules for matching here
+? Your output is `5 ` (with a trailing space) and the expected output is `5`. Here that
++ passes: trailing spaces at the ends of lines are ignored
+- fails
+- passes only for hidden tests
+- crashes the checker
+> Many online judges are stricter, so it's still a good habit to avoid stray spaces.
+--- check How judges and this site check your code
+? Your program prints "Enter a number:" before reading. On a judge this
+- is required
++ fails the test, because the prompt is extra output
+- is ignored
+- only matters in C
+> Judges compare all of standard output. Print only what the problem asks for.
+
+--- check Input formats
+? A problem says "the first line has T, then T test cases". Your program should
++ read T, then loop T times reading one case each
+- read until the end of the input without reading T
+- ask the user how many cases there are
+- print T first
+> Judges never print prompts like "Enter a number".
+--- check The Input tab
+? Your program prints "Enter n: " before reading. On a judge this makes the answer
+- correct
++ wrong: the extra text is part of the output
+- faster
+- a compile error
+> Print only what the problem asks for.
 
 === lesson f-algorithms
 title: Algorithms, dry runs and Big-O
@@ -812,6 +962,36 @@ for (int i = 1; i < n; i++) {
 --- walk
 **Mind the range.** Values go up to 10^9, which fits in a 32-bit `int` (max about 2.147 × 10^9). If you were adding them up, you would need `long long`.
 
+--- check How fast is it? Big-O
+? Two nested loops, each running n times, do about how much work?
+- O(n)
+- O(2n)
++ O(n^2)
+- O(log n)
+> n iterations of something that is itself n steps.
+--- check Rules for counting
+? Which grows slowest as n gets large?
++ O(log n)
+- O(n)
+- O(n log n)
+- O(√n)
+> log n grows slower than any power of n.
+
+--- check Dry runs (tracing)
+? What does a dry run mean?
++ following the code by hand with a small input, writing down variables at each step
+- running the program without input
+- compiling without running
+- deleting test files
+> It's the best way to find off-by-one errors.
+--- check Space complexity
+? Making a copy of an n-element array uses extra space
+- O(1)
+- O(log n)
++ O(n)
+- O(n²)
+> In-place algorithms use O(1) extra space.
+
 === lesson f-data
 title: How data is stored: integers, decimals and text
 minutes: 15
@@ -1020,6 +1200,36 @@ printf("%.2f\n", (double)sum / n);
 ~~~
 --- walk
 **Formatting rounds for you.** `%.2f` prints exactly two decimals, rounding the last one. 7/3 = 2.333… prints as `2.33`.
+
+--- check Integers have a fixed size
+? A 32-bit signed int holds up to about
+- 65 thousand
++ 2.1 billion
+- 4.3 billion
+- 9 × 10^18
+> 2^31 − 1 = 2,147,483,647. Use long long beyond that.
+--- check Decimals are approximations
+? Why might `0.1 + 0.2 == 0.3` be false?
++ 0.1 and 0.2 have no exact binary representation, so the sum is off by a tiny amount
+- the compiler rounds badly
+- == doesn't work on decimals
+- it's always true
+> Compare floating-point values with a tolerance.
+
+--- check Integer division
+? In C, what is `-7 / 2`?
++ -3 (C truncates toward zero)
+- -4
+- -3.5
+- 3
+> Python's // gives -4 because it floors.
+--- check Characters are small numbers
+? In C, `'7' - '0'` is
+- '7'
++ 7
+- 55
+- an error
+> Digit characters have consecutive codes.
 
 === exam f-exam
 title: Foundations exam

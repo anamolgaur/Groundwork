@@ -133,6 +133,72 @@ GW.addTrack({
 }
 ]
 }
+],
+"checks":[
+{
+"after":"Declaring variables",
+"qs":[
+{
+"q":"What's the difference between `let` and `const`?",
+"choices":[
+"const is faster",
+"a const variable can't be reassigned, though an object it holds can still be changed",
+"let is global, const is local",
+"there's none"
+],
+"answer":1,
+"why":"`const arr = []; arr.push(1)` is fine; `arr = []` is an error."
+}
+]
+},
+{
+"after":"One thread, an event loop",
+"qs":[
+{
+"q":"A long-running loop in JavaScript in a web page will",
+"choices":[
+"freeze the page, because the single thread can't do anything else",
+"run in the background automatically",
+"be split across CPU cores",
+"be paused by the browser every second"
+],
+"answer":0,
+"why":"Heavy work goes in Web Workers (this site runs your code in one)."
+}
+]
+},
+{
+"after":"Hello, world",
+"qs":[
+{
+"q":"Which writes to the browser console or the terminal in Node?",
+"choices":[
+"console.log",
+"print",
+"printf",
+"System.out.println"
+],
+"answer":0,
+"why":"console.error writes to standard error."
+}
+]
+},
+{
+"after":"Semicolons",
+"qs":[
+{
+"q":"`return` then the value on the next line, as in `return\\n  5;`, returns",
+"choices":[
+"5",
+"undefined",
+"an error",
+"null"
+],
+"answer":1,
+"why":"Automatic semicolon insertion ends the return line. Keep the value on the same line."
+}
+]
+}
 ]
 },
 {
@@ -276,6 +342,72 @@ GW.addTrack({
 }
 ]
 }
+],
+"checks":[
+{
+"after":"Coercion: == versus ===",
+"qs":[
+{
+"q":"Which is true?",
+"choices":[
+"0 === \"0\"",
+"0 == \"0\"",
+"null === undefined",
+"[] === []"
+],
+"answer":1,
+"why":"== converts types before comparing. Use === to avoid surprises."
+}
+]
+},
+{
+"after":"Numbers are doubles",
+"qs":[
+{
+"q":"What does `0.1 + 0.2 === 0.3` give?",
+"choices":[
+"true",
+"false",
+"an error",
+"undefined"
+],
+"answer":1,
+"why":"All numbers are 64-bit floating point."
+}
+]
+},
+{
+"after":"Truthy and falsy",
+"qs":[
+{
+"q":"Which of these is truthy?",
+"choices":[
+"0",
+"\"\"",
+"NaN",
+"[]"
+],
+"answer":3,
+"why":"Empty arrays and objects are truthy."
+}
+]
+},
+{
+"after":"Checking types",
+"qs":[
+{
+"q":"`typeof null` is",
+"choices":[
+"\"null\"",
+"\"object\"",
+"\"undefined\"",
+"\"number\""
+],
+"answer":1,
+"why":"A famous old mistake kept for compatibility. Check with `x === null`."
+}
+]
+}
 ]
 },
 {
@@ -406,6 +538,72 @@ GW.addTrack({
 }
 ]
 }
+],
+"checks":[
+{
+"after":"The classic loop trap",
+"qs":[
+{
+"q":"`for (var i = 0; i < 3; i++) setTimeout(() => console.log(i));` prints",
+"choices":[
+"0 1 2",
+"3 3 3",
+"nothing",
+"2 2 2"
+],
+"answer":1,
+"why":"var has one shared i for the whole function. With let, each iteration gets its own i and it prints 0 1 2."
+}
+]
+},
+{
+"after":"this",
+"qs":[
+{
+"q":"Inside an arrow function, `this` is",
+"choices":[
+"the `this` of the surrounding code (arrows don't have their own)",
+"always the global object",
+"the arrow function itself",
+"undefined, always"
+],
+"answer":0,
+"why":"That's why arrows are handy for callbacks inside methods."
+}
+]
+},
+{
+"after":"Closures",
+"qs":[
+{
+"q":"`function counter() { let n = 0; return () => ++n; }` `const c = counter(); c(); c();` What does the second call return?",
+"choices":[
+"1",
+"2",
+"0",
+"undefined"
+],
+"answer":1,
+"why":"The arrow keeps its own n alive between calls."
+}
+]
+},
+{
+"after":"Destructuring",
+"qs":[
+{
+"q":"`const [a, , b = 9] = [1, 2];` gives",
+"choices":[
+"a = 1, b = 9",
+"a = 1, b = 2",
+"a = 1, b = undefined",
+"an error"
+],
+"answer":0,
+"why":"The empty slot skips 2; b has no value there, so its default applies."
+}
+]
+}
 ]
 },
 {
@@ -524,6 +722,72 @@ GW.addTrack({
 "walk":[
 {
 "text":"**`[...new Set(xs)]`** is the idiomatic dedupe. Sets compare with `===`, so it works for numbers and strings but treats two equal-looking objects as different."
+}
+]
+}
+],
+"checks":[
+{
+"after":"The sort trap",
+"qs":[
+{
+"q":"What is `[10, 9, 1].sort()`?",
+"choices":[
+"[1, 9, 10]",
+"[1, 10, 9]",
+"[10, 9, 1]",
+"an error"
+],
+"answer":1,
+"why":"The default sort compares strings. Use `sort((a, b) => a - b)`."
+}
+]
+},
+{
+"after":"The functional trio",
+"qs":[
+{
+"q":"`[1, 2, 3, 4].filter(x => x % 2).map(x => x * 10)` is",
+"choices":[
+"[10, 30]",
+"[20, 40]",
+"[10, 20, 30, 40]",
+"[1, 3]"
+],
+"answer":0,
+"why":"filter keeps odd numbers (x % 2 is 1, truthy), then map multiplies."
+}
+]
+},
+{
+"after":"Creating arrays",
+"qs":[
+{
+"q":"`Array(3).fill([])` gives three",
+"choices":[
+"separate empty arrays",
+"references to the same array",
+"undefined values",
+"empty strings"
+],
+"answer":1,
+"why":"Use Array.from({ length: 3 }, () => [])."
+}
+]
+},
+{
+"after":"Map and Set",
+"qs":[
+{
+"q":"`new Set([1, 1, 2]).size` is",
+"choices":[
+"3",
+"2",
+"1",
+"undefined"
+],
+"answer":1,
+"why":"[...new Set(arr)] removes duplicates."
 }
 ]
 }
@@ -739,6 +1003,72 @@ GW.addTrack({
 }
 ]
 }
+],
+"checks":[
+{
+"after":"Equality of objects",
+"qs":[
+{
+"q":"`{a: 1} === {a: 1}` is",
+"choices":[
+"true",
+"false",
+"an error",
+"undefined"
+],
+"answer":1,
+"why":"Objects compare by identity; these are two different objects."
+}
+]
+},
+{
+"after":"Prototypes: what classes really are",
+"qs":[
+{
+"q":"A class method like `speak()` is stored",
+"choices":[
+"in every object separately",
+"once, on the class's prototype, shared by all instances",
+"in a global table",
+"only on the first object created"
+],
+"answer":1,
+"why":"Objects find it by following their prototype link."
+}
+]
+},
+{
+"after":"Object literals",
+"qs":[
+{
+"q":"`const k = \"x\"; const o = { [k]: 1 };` What is `o.x`?",
+"choices":[
+"1",
+"undefined",
+"\"k\"",
+"an error"
+],
+"answer":0,
+"why":"Square brackets compute the key."
+}
+]
+},
+{
+"after":"Classes",
+"qs":[
+{
+"q":"A `static` method is called on",
+"choices":[
+"each object",
+"the class itself, as in Point.origin()",
+"the prototype only",
+"nothing; it's private"
+],
+"answer":1,
+"why":"Static methods don't see instance fields through this."
+}
+]
+}
 ]
 },
 {
@@ -859,6 +1189,72 @@ GW.addTrack({
 "walk":[
 {
 "text":"**Three stages.** First the whole script runs (sync). Then the microtask queue is drained completely (promises and queueMicrotask, in the order they were queued). Only then does the next macrotask (setTimeout) run."
+}
+]
+}
+],
+"checks":[
+{
+"after":"async / await",
+"qs":[
+{
+"q":"What does an `async` function return?",
+"choices":[
+"the value directly",
+"always a Promise",
+"undefined",
+"a callback"
+],
+"answer":1,
+"why":"`return 5` from an async function resolves its promise with 5."
+}
+]
+},
+{
+"after":"Microtasks before macrotasks",
+"qs":[
+{
+"q":"Order of `setTimeout(() => log(\"A\")); Promise.resolve().then(() => log(\"B\")); log(\"C\");`",
+"choices":[
+"A B C",
+"C B A",
+"C A B",
+"B C A"
+],
+"answer":1,
+"why":"Sync code first, then microtasks (promises), then timers."
+}
+]
+},
+{
+"after":"Promises",
+"qs":[
+{
+"q":"A `.then` callback runs",
+"choices":[
+"after the promise settles, never immediately in the same line",
+"immediately",
+"only if it rejects",
+"once per second"
+],
+"answer":0,
+"why":"Even an already-resolved promise runs callbacks later, as a microtask."
+}
+]
+},
+{
+"after":"Running things in parallel",
+"qs":[
+{
+"q":"Three independent fetches done with three awaits in a row take",
+"choices":[
+"about the sum of their times; Promise.all would take about the longest",
+"the same as Promise.all",
+"three times the longest",
+"no time"
+],
+"answer":0,
+"why":"Start them all, then await together."
 }
 ]
 }
@@ -986,6 +1382,169 @@ GW.addTrack({
 }
 ]
 }
+],
+"checks":[
+{
+"after":"Silent failures",
+"qs":[
+{
+"q":"`const n = Number(\"12px\");` gives",
+"choices":[
+"12",
+"NaN, with no error thrown",
+"a TypeError",
+"\"12px\""
+],
+"answer":1,
+"why":"Many JavaScript operations fail quietly. Check with Number.isNaN."
+}
+]
+},
+{
+"after":"Custom errors",
+"qs":[
+{
+"q":"Why set `this.name` in a custom Error class?",
+"choices":[
+"So messages and stack traces show your error's name instead of \"Error\"",
+"It's required or the class won't compile",
+"It makes the error catchable",
+"It stops the error from propagating"
+],
+"answer":0,
+"why":"`instanceof` is what you use to tell error types apart in catch."
+}
+]
+},
+{
+"after":"Error types you'll meet",
+"qs":[
+{
+"q":"`undefined.x` throws",
+"choices":[
+"TypeError",
+"ReferenceError",
+"SyntaxError",
+"RangeError"
+],
+"answer":0,
+"why":"ReferenceError is for a name that doesn't exist at all."
+}
+]
+},
+{
+"after":"Debugging",
+"qs":[
+{
+"q":"What does `debugger;` do in browser code?",
+"choices":[
+"pauses execution there when the developer tools are open",
+"prints the stack",
+"throws an error",
+"nothing, ever"
+],
+"answer":0,
+"why":"Breakpoints in DevTools do the same without editing code."
+}
+]
+}
+]
+},
+{
+"type":"exam",
+"id":"js-exam-2",
+"title":"JavaScript exam 2: objects, async and errors",
+"minutes":30,
+"quiz":[
+{
+"q":"Output order?",
+"choices":[
+"1 2 3 4",
+"1 4 3 2",
+"1 3 4 2",
+"1 4 2 3"
+],
+"code":"console.log(1);\nsetTimeout(() => console.log(2), 0);\nPromise.resolve().then(() => console.log(3));\nconsole.log(4);",
+"lang":"js",
+"answer":1,
+"why":"Synchronous code, then microtasks, then timers."
+},
+{
+"q":"`const o = { n: 1, get() { return this.n; } }; const f = o.get; f();` returns",
+"choices":[
+"1",
+"undefined (or throws in strict mode), because `this` is lost",
+"o",
+"the function itself"
+],
+"answer":1,
+"why":"Call it as o.get(), or bind it: o.get.bind(o)."
+},
+{
+"q":"What does `await` do with a rejected promise?",
+"choices":[
+"throws the rejection reason, so try/catch can handle it",
+"returns undefined",
+"ignores it",
+"returns the Error object"
+],
+"answer":0,
+"why":"Unhandled, it rejects the async function's own promise."
+},
+{
+"q":"`class A { #x = 1; }` then `new A().#x` outside the class",
+"choices":[
+"returns 1",
+"is a syntax error: #x is private",
+"returns undefined",
+"works in old browsers only"
+],
+"answer":1,
+"why":"# fields are private at runtime, unlike TypeScript's private."
+},
+{
+"q":"`JSON.parse(\"{'a': 1}\")`",
+"choices":[
+"returns {a: 1}",
+"throws SyntaxError: JSON needs double quotes",
+"returns null",
+"returns the string"
+],
+"answer":1,
+"why":"Wrap JSON.parse in try/catch when the text comes from outside."
+},
+{
+"q":"`Promise.all([p1, p2])` when p2 rejects",
+"choices":[
+"rejects with p2's reason",
+"resolves with [p1's value, undefined]",
+"waits forever",
+"resolves with p1's value only"
+],
+"answer":0,
+"why":"Use Promise.allSettled to get every outcome."
+}
+],
+"tasks":[
+{
+"title":"Inventory with validation",
+"level":"medium",
+"prompt":"Read commands, one per line: `add name qty`, `remove name qty` and `show`. Keep an inventory in a class. `remove` of more than is in stock, or of an unknown item, throws a custom `StockError`; catch it in the main loop and print `error: ` plus its message (`not enough name` or `unknown name`). A quantity that isn't a positive integer prints `error: bad quantity`. `show` prints every item with quantity above zero as `name qty`, sorted by name, or `empty`.",
+"tests":[
+{
+"in":"add pen 5\nadd cup 2\nremove pen 3\nremove cup 5\nremove ink 1\nadd pen x\nshow\n",
+"out":"error: not enough cup\nerror: unknown ink\nerror: bad quantity\ncup 2\npen 2"
+},
+{
+"in":"add a 1\nremove a 1\nshow\n",
+"out":"empty",
+"hidden":true
+}
+],
+"solution":{
+"js":"// A custom error type, so the main loop can tell our errors from bugs.\nclass StockError extends Error {\n  constructor(message) {\n    super(message);\n    this.name = 'StockError';\n  }\n}\n\nclass Inventory {\n  #items = new Map();   // private: only the methods below can change stock\n\n  add(name, qty) {\n    this.#items.set(name, (this.#items.get(name) ?? 0) + qty);\n  }\n\n  remove(name, qty) {\n    if (!this.#items.has(name)) throw new StockError(`unknown ${name}`);\n    const have = this.#items.get(name);\n    if (qty > have) throw new StockError(`not enough ${name}`);\n    this.#items.set(name, have - qty);\n  }\n\n  lines() {\n    return [...this.#items]\n      .filter(([, q]) => q > 0)\n      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))\n      .map(([n, q]) => `${n} ${q}`);\n  }\n}\n\nconst inv = new Inventory();\nconst lines = require('fs').readFileSync(0, 'utf8').split('\\n');\nfor (const line of lines) {\n  const [cmd, name, qtyText] = line.trim().split(/\\s+/);\n  if (!cmd) continue;\n  try {\n    if (cmd === 'show') {\n      const out = inv.lines();\n      console.log(out.length ? out.join('\\n') : 'empty');\n      continue;\n    }\n    const qty = Number(qtyText);\n    if (!Number.isInteger(qty) || qty <= 0) {    // Number(\"x\") is NaN: not an integer\n      console.log('error: bad quantity');\n      continue;\n    }\n    if (cmd === 'add') inv.add(name, qty);\n    else inv.remove(name, qty);\n  } catch (e) {\n    if (e instanceof StockError) console.log(`error: ${e.message}`);\n    else throw e;                                // a real bug: don't hide it\n  }\n}\n"
+}
+}
 ]
 }
 ]
@@ -1073,6 +1632,56 @@ GW.addTrack({
 }
 ]
 }
+],
+"checks":[
+{
+"after":"Regular expressions",
+"qs":[
+{
+"q":"Does `/^\\d{3}$/.test(\"1234\")` return true?",
+"choices":[
+"yes",
+"no: ^ and $ require exactly 3 digits",
+"only with the g flag",
+"it throws"
+],
+"answer":1,
+"why":"Without the anchors, it would match the first three digits inside \"1234\"."
+}
+]
+},
+{
+"after":"Everyday methods",
+"qs":[
+{
+"q":"What does `\"a,b,,c\".split(\",\")` return?",
+"choices":[
+"[\"a\", \"b\", \"c\"]",
+"[\"a\", \"b\", \"\", \"c\"]",
+"[\"a,b,,c\"]",
+"an error"
+],
+"answer":1,
+"why":"Empty pieces between separators are kept."
+}
+]
+},
+{
+"after":"Unicode",
+"qs":[
+{
+"q":"`\"😀\".length` is",
+"choices":[
+"1",
+"2",
+"4",
+"0"
+],
+"answer":1,
+"why":"length counts UTF-16 code units. [...\"😀\"].length is 1."
+}
+]
+}
 ]
 },
 {
@@ -1141,6 +1750,56 @@ GW.addTrack({
 "walk":[
 {
 "text":"**`#private` fields** are enforced by the language: code outside the class can't read `list.#head` at all (it's a syntax error), unlike the `_name` convention."
+}
+]
+}
+],
+"checks":[
+{
+"after":"Generators",
+"qs":[
+{
+"q":"`function* g() { yield 1; yield 2; }` then `[...g()]` is",
+"choices":[
+"[1, 2]",
+"[g]",
+"2",
+"an empty array"
+],
+"answer":0,
+"why":"Spreading pulls every yielded value."
+}
+]
+},
+{
+"after":"Making your own class iterable",
+"qs":[
+{
+"q":"Which method makes `for (const x of obj)` work?",
+"choices":[
+"obj.forEach",
+"obj.length",
+"obj[Symbol.iterator]",
+"obj.next only"
+],
+"answer":2,
+"why":"for...of asks for an iterator through Symbol.iterator."
+}
+]
+},
+{
+"after":"",
+"qs":[
+{
+"q":"What does `gen.next()` return when a generator has finished?",
+"choices":[
+"{ value: undefined, done: true }",
+"null",
+"it throws",
+"the first value again"
+],
+"answer":0,
+"why":"for...of stops when done is true."
 }
 ]
 }
@@ -1218,6 +1877,72 @@ GW.addTrack({
 "walk":[
 {
 "text":"**Cycle detection for free.** Courses on a cycle never reach in-degree 0, so they're never output. If the order is shorter than n, there was a cycle."
+}
+]
+}
+],
+"checks":[
+{
+"after":"Queues",
+"qs":[
+{
+"q":"Using `arr.shift()` to dequeue in a BFS over n nodes costs",
+"choices":[
+"O(n) overall",
+"up to O(n²) overall, because each shift moves the remaining elements",
+"O(log n) per call",
+"nothing extra"
+],
+"answer":1,
+"why":"Keep a head index into the array instead."
+}
+]
+},
+{
+"after":"Maps vs objects for dictionaries",
+"qs":[
+{
+"q":"Why use a Map for counting words from user input?",
+"choices":[
+"Object keys can collide with built-in names like \"constructor\" or \"__proto__\"; Map keys can't",
+"Maps are always sorted",
+"objects can't hold numbers",
+"Maps use less memory in every case"
+],
+"answer":0,
+"why":"Map also keeps insertion order and has a size property."
+}
+]
+},
+{
+"after":"A binary heap",
+"qs":[
+{
+"q":"In an array heap, the parent of index i is",
+"choices":[
+"Math.floor((i - 1) / 2)",
+"i / 2",
+"i - 1",
+"2 * i"
+],
+"answer":0,
+"why":"Children are 2i + 1 and 2i + 2."
+}
+]
+},
+{
+"after":"Sorting numbers",
+"qs":[
+{
+"q":"Which comparator sorts numbers largest first?",
+"choices":[
+"(a, b) => a - b",
+"(a, b) => b - a",
+"(a, b) => a > b",
+"no comparator"
+],
+"answer":1,
+"why":"Returning a boolean isn't a valid comparator."
 }
 ]
 }

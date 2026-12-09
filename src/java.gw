@@ -161,6 +161,29 @@ public class Main {
 --- walk
 **`main(String[] args)`.** When you run `java Main build --fast src`, the JVM puts those words in `args`. This exercise reads them from input instead, because the course runner has no command line.
 
+--- check Running it
+? What does `javac Main.java` produce?
+- a native .exe
++ Main.class bytecode, run by the JVM
+- a .jar always
+- nothing; Java is interpreted line by line
+> The JVM then compiles hot code to machine code while running (JIT).
+--- check Memory: the garbage collector
+? When is an object freed in Java?
+- when it goes out of scope, always
++ some time after nothing refers to it any more, by the garbage collector
+- when you call delete
+- at the end of main only
+> There is no delete and no destructor you can rely on.
+
+--- check Your first program
+? Where must the `public class Main` live?
++ in a file named Main.java
+- in any .java file
+- in main.java (lowercase)
+- in a .class file
+> A public class's name must match its file name.
+
 === lesson java-types
 title: Types, variables and input
 minutes: 20
@@ -358,6 +381,36 @@ public class Main {
 }
 --- walk
 **`Character` helpers** work for letters beyond ASCII too (`Character.isLetter('é')` is true), unlike C-style range checks such as `c >= 'a' && c <= 'z'`.
+
+--- check Comparing: == vs equals
+? Two Strings built at runtime with the same text: what is `a == b`?
+- always true
++ often false: == compares references; use a.equals(b)
+- a compile error
+- always false
+> String literals may be shared, which hides the bug until runtime strings appear.
+--- check Primitive types
+? What is `Integer.MAX_VALUE + 1`?
+- an exception
++ Integer.MIN_VALUE (it wraps around)
+- 2147483648
+- undefined behaviour, like C
+> Java defines overflow as wrapping. Use long or Math.addExact to catch it.
+
+--- check Reference types
+? A String variable that was never given a value and is a field holds
+- ""
++ null
+- garbage
+- "null"
+> Calling a method on null throws NullPointerException.
+--- check Casting
+? What is `(int) 3.99`?
++ 3
+- 4
+- 3.99
+- an error
+> Casting to int truncates toward zero. Use Math.round to round.
 
 === lesson java-control
 title: Control flow and methods
@@ -563,6 +616,36 @@ public class Main {
 --- walk
 **Why % MOD after each multiply?** Both factors are below 10⁹ + 7, so their product fits in a long (below 2⁶³). Without the reduction, it would overflow after a few squarings.
 
+--- check Pass by value, always
+? A method does `arr[0] = 9; arr = new int[5];` on an array parameter. What does the caller see?
++ arr[0] is 9, and the caller still has its original array
+- nothing changes
+- the caller's array is replaced by the new one
+- a compile error
+> The reference is copied: changes through it are shared, reassigning it isn't.
+--- check Switch expressions (Java 14+)
+? Do arrow-style `case X ->` labels fall through to the next case?
+- yes, like C
++ no, there's no fall-through with arrows
+- only without break
+- only for strings
+> And a switch expression must cover every value or have a default.
+
+--- check Methods
+? Why must main's helper methods be `static` when called directly from main?
++ main is static, so there's no object to call instance methods on
+- static methods are faster
+- Java requires all methods to be static
+- they don't
+> Or create an object and call its methods.
+--- check Overloading
+? Which pair is a valid overload?
+- `int f(int a)` and `long f(int a)`
++ `int f(int a)` and `int f(double a)`
+- `int f(int a)` and `int f(int b)`
+- none
+> Overloads must differ in parameter types or count, not only return type.
+
 === lesson java-arrays-strings
 title: Arrays and strings
 minutes: 20
@@ -748,6 +831,36 @@ public class Main {
 }
 --- walk
 **Two pointers without copying.** Instead of building a cleaned-up string, skip unwanted characters from both ends as you go. O(n) time, O(1) extra space.
+
+--- check StringBuilder
+? Why use StringBuilder in a loop that adds 10^5 pieces?
++ String is immutable, so += copies the whole string every time
+- String can't hold that much
+- StringBuilder sorts the pieces
+- there's no reason
+> Same reasoning as "".join in Python.
+--- check char arithmetic
+? What is `(char)('a' + 2)`?
+- 99
++ 'c'
+- "a2"
+- an error
+> Without the cast, 'a' + 2 is the int 99.
+
+--- check Arrays
+? `int[] a = new int[3];` What are its elements?
+- garbage
++ 0, 0, 0
+- null
+- it doesn't compile
+> Java always initialises arrays: 0, false or null.
+--- check Strings are immutable
+? `String s = "hi"; s.toUpperCase(); System.out.println(s);` prints
++ hi
+- HI
+- an error
+- null
+> String methods return new strings. Write s = s.toUpperCase().
 
 === exam java-exam-1
 title: Java exam 1
@@ -1065,6 +1178,36 @@ public class Main {
 --- walk
 **Static factories.** A private constructor forces callers through `issue`, which is the one place ids are assigned. Factories can also have descriptive names and return cached objects.
 
+--- check equals and hashCode
+? You override equals but not hashCode. What breaks?
++ HashMap and HashSet: equal objects may land in different buckets
+- nothing
+- printing
+- sorting
+> Equal objects must have equal hash codes.
+--- check static
+? A static field is
+- copied into each object
++ shared by the class; there's one copy
+- constant
+- private automatically
+> Static methods can't use `this`.
+
+--- check Compared with C++
+? How does Java handle objects compared with C++?
++ every object lives on the heap and variables hold references to it
+- objects live on the stack like C++ locals
+- objects are copied on assignment
+- Java has no objects
+> Assignment copies the reference, not the object.
+--- check Access modifiers
+? A field with no access modifier is visible to
+- everyone
++ classes in the same package
+- only its own class
+- subclasses only
+> "Package-private" is the default.
+
 === lesson java-inheritance
 title: Inheritance, interfaces and polymorphism
 minutes: 22
@@ -1357,6 +1500,36 @@ public class Main {
 --- walk
 **Single inheritance, many interfaces.** A Java class extends one class but can implement any number of interfaces. Default methods let interfaces share behaviour without the diamond problems of C++ multiple inheritance.
 
+--- check Every method is virtual
+? Base b = new Derived(); b.show(); where both define show(). Which runs?
+- Base.show, because b is declared Base
++ Derived.show
+- both
+- it doesn't compile
+> Unlike C++, you don't need a virtual keyword. final or private methods are the exceptions.
+--- check Interfaces
+? How many interfaces can a class implement?
+- one
+- two
++ any number
+- none if it extends a class
+> But it can extend only one class.
+
+--- check Object, the root
+? What does the default `toString()` print for your class?
++ the class name, @ and a hash code, like Point@1b6d3586
+- all fields
+- nothing
+- null
+> Override toString for readable output.
+--- check final
+? A `final` class
+- can't have methods
++ can't be extended
+- can't be created
+- has only constants
+> String is final.
+
 === lesson java-collections
 title: Collections and generics
 minutes: 22
@@ -1597,6 +1770,29 @@ public class Main {
 }
 --- walk
 **TreeMap is Java's `std::map`.** `floorKey`, `ceilingKey`, `headMap`, `tailMap` and `subMap` answer ordered questions in O(log n). HashMap can't, because it has no order.
+
+--- check Generics only take objects
+? Why `List<Integer>` and not `List<int>`?
++ type arguments must be objects; ints are boxed to Integer automatically
+- int is deprecated
+- List<int> is slower but allowed
+- no reason
+> Boxing has a cost. Comparing two Integers with == is the same reference trap as Strings.
+--- check Writing generic code
+? `List<String> list = new ArrayList<>();` and then `list.remove(0)` on a `List<Integer>`. What does `remove(0)` do on a list of Integers?
++ removes the element at index 0
+- removes the value 0
+- both
+- doesn't compile
+> remove(int) is by index; use remove(Integer.valueOf(0)) to remove by value.
+
+--- check Streams (briefly)
+? Which interface is the usual type to declare a list variable with?
++ List
+- ArrayList
+- Collection only
+- Array
+> `List<String> names = new ArrayList<>();` lets you swap implementations later.
 
 === lesson java-exceptions
 title: Exceptions
@@ -1857,6 +2053,150 @@ public class Main {
 --- walk
 **Checked vs unchecked.** Leaving out the try/catch around `parsePositive` is a compile error, because `ParseException` is checked. Wrapping the low-level `NumberFormatException` as the cause keeps the full story in stack traces.
 
+--- check Checked and unchecked
+? Which must be caught or declared with `throws`?
+- NullPointerException
+- ArrayIndexOutOfBoundsException
++ IOException
+- ArithmeticException
+> RuntimeException and its subclasses are unchecked.
+--- check Reading a stack trace
+? Which line of a stack trace usually points at your bug?
+- the very last line
++ the first line that names one of your own files, near the top
+- the "Caused by" line only
+- the thread name
+> The top frame is where it was thrown; follow down to your code.
+
+--- check Your own exceptions
+? To make your own unchecked exception, extend
+- Exception
++ RuntimeException
+- Error
+- Throwable directly
+> Extending Exception makes it checked.
+
+=== exam java-exam-2
+title: Java exam 2: objects, collections and exceptions
+minutes: 30
+--- quiz
+? Output?
+```java
+List<Integer> a = new ArrayList<>(List.of(1, 2, 3));
+List<Integer> b = a;
+b.add(4);
+System.out.println(a.size());
+```
++ 4
+- 3
+- an exception
+- 0
+> a and b refer to the same list.
+? A class overrides equals but not hashCode, and two equal objects are added to a HashSet. The set's size is likely
+- 1
++ 2
+- 0
+- an exception
+> Different hash codes put them in different buckets, so equals is never asked.
+? Which is true about an abstract class compared with an interface?
++ an abstract class can have fields with state and constructors; a class can extend only one
+- interfaces can't have any method bodies
+- you can create an abstract class with new
+- a class can extend several abstract classes
+> Interfaces can have default methods but no instance fields.
+? Which collection keeps keys sorted?
+- HashMap
++ TreeMap
+- LinkedHashMap
+- ArrayList
+> LinkedHashMap keeps insertion order instead.
+? Modifying an ArrayList inside a for-each loop over it usually
+- works fine
++ throws ConcurrentModificationException
+- skips the change
+- doesn't compile
+> Use an Iterator's remove, or removeIf.
+? A `finally` block runs
++ whether the try block finished normally or threw
+- only if an exception was thrown
+- only if no exception was thrown
+- only when there's no catch
+> It's where cleanup goes; try-with-resources does it for you.
+--- task
+title: Library loans
+level: medium
+--- prompt
+Read commands until input ends: `book id title`, `lend id member`, `return id` and `report`. Model books with a class. Lending a book that is already out, or any command with an unknown id, throws your own checked exception `LibraryException`; catch it in the main loop and print `error: ` plus its message (`book id is out` or `no book id`). `report` prints each book sorted by id as `id title member`, with `-` as the member if the book is in. Titles are single words.
+--- test
+book 2 Dune
+book 1 Emma
+lend 2 asha
+lend 2 ravi
+return 9
+report
+return 2
+report
+~~~
+error: book 2 is out
+error: no book 9
+1 Emma -
+2 Dune asha
+1 Emma -
+2 Dune -
+--- solution java
+import java.util.*;
+
+// A checked exception: the compiler makes callers handle or declare it.
+class LibraryException extends Exception {
+    LibraryException(String message) { super(message); }
+}
+
+class Book {
+    final int id;
+    final String title;
+    private String member;             // null when the book is in
+
+    Book(int id, String title) { this.id = id; this.title = title; }
+
+    void lend(String who) throws LibraryException {
+        if (member != null) throw new LibraryException("book " + id + " is out");
+        member = who;
+    }
+
+    void giveBack() { member = null; }
+
+    @Override public String toString() { return id + " " + title + " " + (member == null ? "-" : member); }
+}
+
+public class Main {
+    // TreeMap keeps the books sorted by id for the report.
+    static final Map<Integer, Book> books = new TreeMap<>();
+
+    static Book find(int id) throws LibraryException {
+        Book b = books.get(id);
+        if (b == null) throw new LibraryException("no book " + id);
+        return b;
+    }
+
+    public static void main(String[] args) {
+        Scanner in = new Scanner(System.in);
+        while (in.hasNext()) {
+            String cmd = in.next();
+            try {
+                switch (cmd) {
+                    case "book" -> { int id = in.nextInt(); books.put(id, new Book(id, in.next())); }
+                    case "lend" -> { int id = in.nextInt(); String who = in.next(); find(id).lend(who); }
+                    case "return" -> find(in.nextInt()).giveBack();
+                    case "report" -> { for (Book b : books.values()) System.out.println(b); }
+                    default -> { }
+                }
+            } catch (LibraryException e) {
+                System.out.println("error: " + e.getMessage());
+            }
+        }
+    }
+}
+
 
 === group Modern Java
 
@@ -1994,6 +2334,28 @@ public class Main {
 }
 --- walk
 **Composable comparators.** `comparing(key)` builds a comparator from a key; `thenComparing` breaks ties; `reverseOrder()` flips one key. No subtraction tricks, so no overflow bugs.
+
+--- check Streams
+? `List.of(1,2,3,4).stream().filter(x -> x % 2 == 0).map(x -> x * x).toList()` is
++ [4, 16]
+- [1, 9]
+- [2, 4]
+- [1, 4, 9, 16]
+> Streams are lazy: nothing runs until the terminal operation (toList).
+? Can you reuse a stream after a terminal operation?
+- yes
++ no, it throws IllegalStateException
+- only parallel streams
+- only if it's sorted
+> Make a new stream from the source each time.
+
+--- check
+? `IntStream.rangeClosed(1, 4).sum()` is
++ 10
+- 6
+- 4
+- 24
+> rangeClosed includes the end.
 
 === lesson java-records
 title: Records, enums and sealed types
@@ -2180,6 +2542,29 @@ public class Main {
 }
 --- walk
 **Records have value equality.** Two `Rect(2, 3)` objects are `equals` and have the same hash, so the set counts them once. A plain class would compare identities unless you wrote equals and hashCode yourself.
+
+--- check Records (Java 16+)
+? What does `record Point(int x, int y) {}` generate for you?
++ a constructor, accessors x() and y(), equals, hashCode and toString
+- only getters
+- setters too
+- nothing; you write them
+> Records are immutable data carriers.
+--- check Enums are classes
+? `Color.valueOf("PURPLE")` when there's no PURPLE
+- returns null
++ throws IllegalArgumentException
+- returns the first constant
+- doesn't compile
+> values() lists every constant; ordinal() gives its position.
+
+--- check Sealed interfaces (Java 17)
+? `sealed interface Shape permits Circle, Square` means
++ only Circle and Square may implement Shape
+- Shape can't be implemented
+- Shape is final
+- the classes can't have fields
+> A switch over a sealed type can then be checked for completeness.
 
 === exam java-exam-final
 title: Java final exam

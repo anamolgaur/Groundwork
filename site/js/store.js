@@ -36,7 +36,7 @@
     if (isObj(raw.code)) for (const [id, c] of Object.entries(raw.code)) if (typeof c === 'string') s.code[id] = c;
     if (isObj(raw.lang)) for (const [id, l] of Object.entries(raw.lang)) if (typeof l === 'string' && /^[a-z]+$/.test(l)) s.lang[id] = l;
     if (isObj(raw.miss)) for (const [id, r] of Object.entries(raw.miss))
-      if (/^[A-Za-z0-9-]+:\d+$/.test(id) && isObj(r)) s.miss[id] = { n: num(r.n) || 1, at: num(r.at) };
+      if (/^[A-Za-z0-9-]+:c?\d+$/.test(id) && isObj(r)) s.miss[id] = { n: num(r.n) || 1, at: num(r.at) };
     if (typeof raw.last === 'string' && /^#[A-Za-z0-9-]*$/.test(raw.last)) s.last = raw.last;
     return s;
   }
@@ -85,7 +85,7 @@
     clearCode(id, lang) { delete state.code[id + ':' + lang]; save(); },
     setLast(h) { state.last = h; save(); },
     // Review: remember wrong answers; a right answer later removes the question.
-    misses: () => Object.entries(state.miss).map(([k, r]) => ({ key: k, id: k.split(':')[0], q: +k.split(':')[1], n: r.n, at: r.at })),
+    misses: () => Object.entries(state.miss).map(([k, r]) => ({ key: k, id: k.split(':')[0], q: k.split(':')[1], n: r.n, at: r.at })),
     noteAnswer(itemId, qIndex, right) {
       const k = itemId + ':' + qIndex;
       if (right) delete state.miss[k];

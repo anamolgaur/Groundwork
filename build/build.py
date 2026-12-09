@@ -11,6 +11,7 @@ that by hand. The .gw format needs no escaping at all:
   === group <title>         starts a group (a heading inside the track)
   === lesson|exam|assessment|problem <id>
   --- body                  Markdown until the next --- or === line
+  --- check [heading]       questions placed in the lesson text after that ## section
   --- quiz                  questions:   ? question
                                          ```lang (optional code) ```
                                          - wrong choice
@@ -39,6 +40,13 @@ def parse(path):
         if sec == 'body': tgt['body'] = text
         elif sec == 'intro': track['intro'] = text
         elif sec == 'quiz': item['quiz'] = parse_quiz(text, path)
+        # "--- check <heading>": questions shown INSIDE the lesson text, at the end of the
+        # section that starts with "## <heading>" (or at the end of the text if no heading).
+        elif sec == 'check':
+            heads = [h.strip().lower() for h in re.findall(r'^## (.+)$', item.get('body', ''), re.M)]
+            if sec_arg and sec_arg.strip().lower() not in heads:
+                raise SystemExit(f'{path}: check in {item["id"]} names a heading that is not in the lesson: {sec_arg}')
+            item.setdefault('checks', []).append({'after': sec_arg, 'qs': parse_quiz(text, path)})
         elif sec == 'prompt': task['prompt'] = text
         elif sec == 'teaser': task['teaser'] = text
         elif sec == 'after': tgt['after'] = text

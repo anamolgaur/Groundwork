@@ -140,6 +140,72 @@ GW.addTrack({
 }
 ]
 }
+],
+"checks":[
+{
+"after":"<< and >>",
+"qs":[
+{
+"q":"`int a; string s; cin >> a >> s;` with input `42 hello world`. What is s?",
+"choices":[
+"hello world",
+"hello",
+"42",
+"empty"
+],
+"answer":1,
+"why":"`>>` on a string reads one whitespace-separated word."
+}
+]
+},
+{
+"after":"Reading whole lines",
+"qs":[
+{
+"q":"After `cin >> n;`, why does the next `getline(cin, line)` often return an empty line?",
+"choices":[
+"The newline after the number is still in the input, and getline stops at it",
+"getline can't follow cin >>",
+"n was too big",
+"getline reads backwards"
+],
+"answer":0,
+"why":"Call `cin.ignore()` (or read the rest of the line) before switching to getline."
+}
+]
+},
+{
+"after":"Namespaces",
+"qs":[
+{
+"q":"Why does `cout` need `std::` (or a using declaration)?",
+"choices":[
+"the standard library's names live in the std namespace",
+"cout is a macro",
+"it's only needed on Windows",
+"for speed"
+],
+"answer":0,
+"why":"Namespaces stop names from different libraries clashing."
+}
+]
+},
+{
+"after":"Fast input for big tests",
+"qs":[
+{
+"q":"What does `ios::sync_with_stdio(false); cin.tie(nullptr);` do?",
+"choices":[
+"makes cin/cout much faster, but then you mustn't mix them with scanf/printf",
+"turns off input",
+"makes output unbuffered",
+"is required to compile"
+],
+"answer":0,
+"why":"Add it at the top of main for large inputs."
+}
+]
+}
 ]
 },
 {
@@ -266,6 +332,72 @@ GW.addTrack({
 },
 {
 "text":"**Output parameters vs returning a pair.** Reference parameters are the C++98 way to return two values. Modern code often returns `pair<int,int>` or a small struct instead, and unpacks it with `auto [lo, hi] = ...`."
+}
+]
+}
+],
+"checks":[
+{
+"after":"Pass by reference",
+"qs":[
+{
+"q":"`void inc(int &x) { x++; }` then `int a = 1; inc(a);`. What is a?",
+"choices":[
+"1",
+"2",
+"undefined",
+"a compile error"
+],
+"answer":1,
+"why":"x is another name for a itself, so a changes."
+}
+]
+},
+{
+"after":"const references: fast and safe",
+"qs":[
+{
+"q":"Why write `void print(const vector<int> &v)` instead of `vector<int> v`?",
+"choices":[
+"No copy of the vector is made, and the function can't modify it",
+"vectors can't be passed by value",
+"it makes the vector global",
+"it sorts the vector"
+],
+"answer":0,
+"why":"By-value would copy every element on each call."
+}
+]
+},
+{
+"after":"References: another name for an existing variable",
+"qs":[
+{
+"q":"After `int a = 1; int &r = a; r = 5;`, what is a?",
+"choices":[
+"1",
+"5",
+"undefined",
+"it doesn't compile"
+],
+"answer":1,
+"why":"r is another name for a."
+}
+]
+},
+{
+"after":"Default arguments",
+"qs":[
+{
+"q":"With `void f(int a, int b = 2);`, which call is invalid?",
+"choices":[
+"f(1)",
+"f(1, 3)",
+"f()",
+"none"
+],
+"answer":2,
+"why":"Only trailing parameters can have defaults, and a still needs a value."
 }
 ]
 }
@@ -409,6 +541,72 @@ GW.addTrack({
 }
 ]
 }
+],
+"checks":[
+{
+"after":"vector: a dynamic array",
+"qs":[
+{
+"q":"`vector<int> v(5);` creates",
+"choices":[
+"an empty vector with capacity 5",
+"five ints, all 0",
+"one int with value 5",
+"a compile error"
+],
+"answer":1,
+"why":"Compare `vector<int> v{5};`, which is one element with value 5."
+}
+]
+},
+{
+"after":"string",
+"qs":[
+{
+"q":"What does `string(\"abc\") + 'd'` give?",
+"choices":[
+"\"abcd\"",
+"'abcd'",
+"an error: you can't add a char",
+"\"abc100\""
+],
+"answer":0,
+"why":"std::string overloads + for strings and characters. (In C, \"abc\" + 'd' would be pointer arithmetic.)"
+}
+]
+},
+{
+"after":"Iterators in one paragraph",
+"qs":[
+{
+"q":"What does `v.end()` point to?",
+"choices":[
+"the last element",
+"one past the last element",
+"the first element",
+"nothing; it's null"
+],
+"answer":1,
+"why":"That's why loops use `it != v.end()`."
+}
+]
+},
+{
+"after":"stringstream: splitting text",
+"qs":[
+{
+"q":"`stringstream ss(\"4 5 6\"); int x, sum = 0; while (ss >> x) sum += x;` gives sum",
+"choices":[
+"456",
+"15",
+"4",
+"0"
+],
+"answer":1,
+"why":">> reads one number at a time until it fails."
+}
+]
+}
 ]
 },
 {
@@ -505,6 +703,72 @@ GW.addTrack({
 },
 {
 "text":"**Argument-dependent lookup (ADL).** Because `s` and `t` are `geo::Segment`s, writing plain `intersects(s, t)` would also find `geo::intersects`. That's the same rule that makes `cout << p` find `geo::operator<<` without a `geo::` prefix, and the rule that made `apply(stock, line)` find `std::apply` in an earlier exercise."
+}
+]
+}
+],
+"checks":[
+{
+"after":"using",
+"qs":[
+{
+"q":"Why is `using namespace std;` discouraged in header files?",
+"choices":[
+"It's slower",
+"It leaks every std name into every file that includes the header, causing name clashes",
+"It's not valid C++",
+"It disables the STL"
+],
+"answer":1,
+"why":"In a .cpp file of your own it's a convenience; in headers it affects other people's code."
+}
+]
+},
+{
+"after":"Header and source files",
+"qs":[
+{
+"q":"Where should a non-template function's body usually go?",
+"choices":[
+"in the header, so everyone sees it",
+"in a .cpp file, with only its declaration in the header",
+"in main.cpp only",
+"anywhere; it doesn't matter"
+],
+"answer":1,
+"why":"Bodies in headers included twice cause \"multiple definition\" link errors (unless inline)."
+}
+]
+},
+{
+"after":"Anonymous namespaces",
+"qs":[
+{
+"q":"Names inside `namespace { ... }` in a .cpp file are",
+"choices":[
+"visible only in that file",
+"visible everywhere",
+"constants",
+"members of std"
+],
+"answer":0,
+"why":"It's the C++ way to write file-level static."
+}
+]
+},
+{
+"after":"What goes where",
+"qs":[
+{
+"q":"Where should a non-inline function's body go?",
+"choices":[
+"in the header, so every file sees it",
+"in one .cpp file, with only its declaration in the header",
+"in main.cpp always",
+"anywhere; the linker doesn't mind"
+],
+"answer":1,
+"why":"A body in a header included twice is a multiple-definition error (unless inline)."
 }
 ]
 }
@@ -649,6 +913,72 @@ GW.addTrack({
 },
 {
 "text":"**Returning `const vector<string>&`** lets callers read the history without copying it and without being able to modify it."
+}
+]
+}
+],
+"checks":[
+{
+"after":"Access specifiers",
+"qs":[
+{
+"q":"What is the default access for members of a `class`, and of a `struct`?",
+"choices":[
+"private for class, public for struct",
+"public for both",
+"private for both",
+"protected for class, public for struct"
+],
+"answer":0,
+"why":"That's the only difference between the two keywords."
+}
+]
+},
+{
+"after":"The four pillars of OOP",
+"qs":[
+{
+"q":"Hiding a class's data behind member functions is called",
+"choices":[
+"inheritance",
+"encapsulation",
+"polymorphism",
+"abstraction by templates"
+],
+"answer":1,
+"why":"The class controls how its state can change, so it can keep it valid."
+}
+]
+},
+{
+"after":"Defining member functions outside the class",
+"qs":[
+{
+"q":"How do you define `area()` of class Rect outside the class?",
+"choices":[
+"`double area() { ... }`",
+"`double Rect::area() { ... }`",
+"`double Rect.area() { ... }`",
+"`Rect::double area() { ... }`"
+],
+"answer":1,
+"why":":: names the class the function belongs to."
+}
+]
+},
+{
+"after":"Why bother?",
+"qs":[
+{
+"q":"What's the main benefit of making data members private?",
+"choices":[
+"the class controls every change, so it can keep its data valid",
+"programs run faster",
+"it uses less memory",
+"other classes can't read the header"
+],
+"answer":0,
+"why":"e.g. a balance that can never go negative."
 }
 ]
 }
@@ -798,6 +1128,72 @@ GW.addTrack({
 }
 ]
 }
+],
+"checks":[
+{
+"after":"Member initialiser lists",
+"qs":[
+{
+"q":"Which members MUST be set in the initialiser list rather than in the constructor body?",
+"choices":[
+"static members",
+"const members and references (and members with no default constructor)",
+"private members",
+"none"
+],
+"answer":1,
+"why":"They can't be assigned after construction, only initialised."
+}
+]
+},
+{
+"after":"Destructors",
+"qs":[
+{
+"q":"When does the destructor of a local object run?",
+"choices":[
+"when the program ends",
+"when the object goes out of scope (the end of its block)",
+"only if you call delete",
+"never automatically"
+],
+"answer":1,
+"why":"This automatic cleanup is what RAII builds on."
+}
+]
+},
+{
+"after":"The default constructor disappears",
+"qs":[
+{
+"q":"A class has only `Point(int x, int y)`. What happens with `Point p;`?",
+"choices":[
+"p is (0, 0)",
+"a compile error: there's no default constructor any more",
+"p is uninitialised",
+"a runtime error"
+],
+"answer":1,
+"why":"Writing any constructor removes the automatic default one. Add `Point() = default;` or defaults."
+}
+]
+},
+{
+"after":"new and delete",
+"qs":[
+{
+"q":"Memory from `new int[10]` must be released with",
+"choices":[
+"delete",
+"delete[]",
+"free",
+"nothing"
+],
+"answer":1,
+"why":"Mixing them up is undefined behaviour. Prefer vector."
+}
+]
+}
 ]
 },
 {
@@ -894,6 +1290,72 @@ GW.addTrack({
 },
 {
 "text":"**`Node** link`.** Holding a pointer to \"the pointer that points at the current node\" means removing the head and removing a middle node are the same operation: `*link = dead->next`."
+}
+]
+}
+],
+"checks":[
+{
+"after":"The rule of three",
+"qs":[
+{
+"q":"A class owns a raw `new[]` buffer and has a destructor that `delete[]`s it, but no copy constructor. Copying an object then causes",
+"choices":[
+"a compile error",
+"two objects sharing one buffer, so it is deleted twice",
+"a deep copy automatically",
+"nothing unusual"
+],
+"answer":1,
+"why":"The default copy copies the pointer, not the buffer. Write copy operations, or use vector and follow the rule of zero."
+}
+]
+},
+{
+"after":"Forbidding copies",
+"qs":[
+{
+"q":"How do you make a class non-copyable?",
+"choices":[
+"Declare the copy constructor and copy assignment `= delete`",
+"Make the destructor private",
+"Add a static member",
+"Use protected inheritance"
+],
+"answer":0,
+"why":"Any attempt to copy then becomes a compile error."
+}
+]
+},
+{
+"after":"The copy operations",
+"qs":[
+{
+"q":"Which line calls the copy constructor, not copy assignment?",
+"choices":[
+"`Box b = a;`",
+"`b = a;` where b already exists",
+"`Box b; b = a;`",
+"none of them"
+],
+"answer":0,
+"why":"= in a declaration creates a new object, so it's construction."
+}
+]
+},
+{
+"after":"The rule of zero (what to actually do)",
+"qs":[
+{
+"q":"The rule of zero says",
+"choices":[
+"use members that manage themselves (vector, string, smart pointers) so you write no copy or destructor code",
+"never copy objects",
+"every class needs zero constructors",
+"avoid classes"
+],
+"answer":0,
+"why":"The compiler-generated operations then do the right thing."
 }
 ]
 }
@@ -1030,6 +1492,72 @@ GW.addTrack({
 },
 {
 "text":"**`operator<<` must be a non-member**, because its left operand is the `ostream`, not your class. Making it a `friend` lets it read the private parts."
+}
+]
+}
+],
+"checks":[
+{
+"after":"static data members: shared by all objects",
+"qs":[
+{
+"q":"A `static int count;` member of class Dog is",
+"choices":[
+"one per Dog object",
+"one variable shared by all Dog objects",
+"only usable inside constructors",
+"reset for every new Dog"
+],
+"answer":1,
+"why":"Access it as Dog::count."
+}
+]
+},
+{
+"after":"const member functions",
+"qs":[
+{
+"q":"Which call fails to compile, given `const Box b;`?",
+"choices":[
+"b.volume(), where volume is declared `double volume() const`",
+"b.resize(2), where resize is not const",
+"both",
+"neither"
+],
+"answer":1,
+"why":"A const object can only call const member functions."
+}
+]
+},
+{
+"after":"this",
+"qs":[
+{
+"q":"Inside a member function, `this` is",
+"choices":[
+"a pointer to the object the function was called on",
+"the class itself",
+"a copy of the object",
+"null in constructors"
+],
+"answer":0,
+"why":"`return *this;` returns the object for chaining."
+}
+]
+},
+{
+"after":"friend functions and classes",
+"qs":[
+{
+"q":"A friend function",
+"choices":[
+"is a member of the class",
+"isn't a member but can access the class's private members",
+"can be called only from the class",
+"is inherited by derived classes"
+],
+"answer":1,
+"why":"Friendship is granted, not taken, and isn't inherited."
 }
 ]
 }
@@ -1171,6 +1699,72 @@ GW.addTrack({
 },
 {
 "text":"**Copy assignment, in order.** Allocate and fill the new buffer first, then free the old one. If `new` throws, the object is left untouched. Also handle `a = a`, or you'd free the buffer you're about to copy from."
+}
+]
+}
+],
+"checks":[
+{
+"after":"Member or non-member?",
+"qs":[
+{
+"q":"Why is `operator<<` for printing usually a non-member (friend) function?",
+"choices":[
+"Its left operand is the ostream, not your class",
+"members can't return references",
+"it must be static",
+"the standard forbids member operators"
+],
+"answer":0,
+"why":"For a member operator, the left operand must be an object of the class."
+}
+]
+},
+{
+"after":"Prefix and postfix ++",
+"qs":[
+{
+"q":"How does the compiler tell postfix `operator++` from prefix?",
+"choices":[
+"by the return type",
+"postfix takes an extra unused int parameter",
+"postfix must be a friend",
+"it can't; you can only define one"
+],
+"answer":1,
+"why":"`T operator++(int)` is postfix; `T& operator++()` is prefix."
+}
+]
+},
+{
+"after":"Comparison operators for sorting",
+"qs":[
+{
+"q":"What must you define so `sort(v.begin(), v.end())` works on your struct?",
+"choices":[
+"operator==",
+"operator< (or pass a comparator)",
+"operator<<",
+"operator="
+],
+"answer":1,
+"why":"sort only uses <."
+}
+]
+},
+{
+"after":"Rules",
+"qs":[
+{
+"q":"Which operator can't be overloaded?",
+"choices":[
+"+",
+"[]",
+". (member access)",
+"<<"
+],
+"answer":2,
+"why":"Also :: and ?: can't be overloaded."
 }
 ]
 }
@@ -1412,6 +2006,72 @@ GW.addTrack({
 }
 ]
 }
+],
+"checks":[
+{
+"after":"Constructor and destructor order",
+"qs":[
+{
+"q":"Derived D inherits from Base B. Creating and destroying a D runs",
+"choices":[
+"B's constructor, D's constructor, D's destructor, B's destructor",
+"D's constructor, B's constructor, B's destructor, D's destructor",
+"only D's constructor and destructor",
+"B's constructor and D's destructor"
+],
+"answer":0,
+"why":"Bases are built first and destroyed last."
+}
+]
+},
+{
+"after":"The diamond problem",
+"qs":[
+{
+"q":"What fixes two copies of the grandparent in a diamond hierarchy?",
+"choices":[
+"private inheritance",
+"virtual inheritance",
+"making the grandparent abstract",
+"friend classes"
+],
+"answer":1,
+"why":"`class B : virtual public A` shares one A subobject."
+}
+]
+},
+{
+"after":"Types of inheritance (the lab will ask)",
+"qs":[
+{
+"q":"Class C inherits from B, which inherits from A. This is",
+"choices":[
+"multiple inheritance",
+"multilevel inheritance",
+"hierarchical inheritance",
+"hybrid inheritance"
+],
+"answer":1,
+"why":"Multiple means one class with several direct bases."
+}
+]
+},
+{
+"after":"public, protected and private inheritance",
+"qs":[
+{
+"q":"With public inheritance, base protected members are",
+"choices":[
+"accessible inside the derived class but not from outside",
+"accessible from anywhere",
+"not accessible at all",
+"turned private in the base"
+],
+"answer":0,
+"why":"Private base members are never accessible in the derived class."
+}
+]
+}
 ]
 },
 {
@@ -1560,6 +2220,72 @@ GW.addTrack({
 }
 ]
 }
+],
+"checks":[
+{
+"after":"The fix: virtual",
+"qs":[
+{
+"q":"`Base *p = new Derived; p->speak();` calls Derived::speak only if",
+"choices":[
+"Derived::speak is public",
+"Base::speak is declared virtual",
+"p is a reference",
+"Derived is final"
+],
+"answer":1,
+"why":"Without virtual, the call is chosen from the pointer's static type (Base)."
+}
+]
+},
+{
+"after":"Object slicing",
+"qs":[
+{
+"q":"Passing a Derived object by value to `void f(Base b)`",
+"choices":[
+"keeps the Derived parts",
+"copies only the Base part (slicing), so virtual calls use Base's versions",
+"is a compile error",
+"moves the object"
+],
+"answer":1,
+"why":"Pass by reference or pointer to keep polymorphism."
+}
+]
+},
+{
+"after":"Abstract classes and pure virtual functions",
+"qs":[
+{
+"q":"How do you declare a pure virtual function?",
+"choices":[
+"`virtual void draw() {}`",
+"`virtual void draw() = 0;`",
+"`void draw() = abstract;`",
+"`pure void draw();`"
+],
+"answer":1,
+"why":"A class with one is abstract."
+}
+]
+},
+{
+"after":"How it works: the vtable",
+"qs":[
+{
+"q":"Calling a virtual function costs a little more than a normal call because",
+"choices":[
+"it looks up the function through the object's vtable pointer",
+"it copies the object",
+"it allocates memory",
+"it isn't compiled"
+],
+"answer":0,
+"why":"One extra pointer read, usually negligible."
+}
+]
+}
 ]
 },
 {
@@ -1692,6 +2418,72 @@ GW.addTrack({
 "walk":[
 {
 "text":"**Iterators make algorithms container-agnostic.** `my_find` works on a vector and a list because it only uses operations every iterator has. `my_binary_search` needs `first + k`, which list iterators don't support, so calling it on a list would be a compile error. That's why `std::binary_search` on a list is slow and `std::sort` refuses lists entirely."
+}
+]
+}
+],
+"checks":[
+{
+"after":"Function templates",
+"qs":[
+{
+"q":"When is the code for `max<T>` with T = double generated?",
+"choices":[
+"at run time, the first time it's called",
+"at compile time, when the compiler sees it used with double",
+"when the program is linked",
+"never; templates are interpreted"
+],
+"answer":1,
+"why":"That's why template definitions usually live in headers."
+}
+]
+},
+{
+"after":"Templates are compile-time polymorphism",
+"qs":[
+{
+"q":"An error inside a template often shows up",
+"choices":[
+"only when the template is instantiated with a type that doesn't support an operation it uses",
+"when the header is included",
+"at run time",
+"never"
+],
+"answer":0,
+"why":"C++20 concepts let you state requirements up front for clearer errors."
+}
+]
+},
+{
+"after":"Class templates",
+"qs":[
+{
+"q":"`Stack<int> a; Stack<string> b;` makes",
+"choices":[
+"two separate classes, generated by the compiler",
+"one class that holds anything",
+"an error: one template, one type",
+"two objects of the same class"
+],
+"answer":0,
+"why":"Each set of template arguments makes its own class."
+}
+]
+},
+{
+"after":"Specialisation",
+"qs":[
+{
+"q":"Why do templates usually live entirely in headers?",
+"choices":[
+"the compiler needs the full definition where the template is used, to generate code",
+"headers compile faster",
+"templates can't be in .cpp files at all",
+"for privacy"
+],
+"answer":0,
+"why":"Explicit instantiation is the rare alternative."
 }
 ]
 }
@@ -1842,6 +2634,72 @@ GW.addTrack({
 }
 ]
 }
+],
+"checks":[
+{
+"after":"What happens on throw",
+"qs":[
+{
+"q":"While an exception travels up the call stack, local objects in the functions it leaves",
+"choices":[
+"leak",
+"are destroyed (their destructors run): stack unwinding",
+"stay alive until the catch block ends",
+"are copied into the exception"
+],
+"answer":1,
+"why":"This is what makes RAII cleanup reliable."
+}
+]
+},
+{
+"after":"Multiple catch blocks",
+"qs":[
+{
+"q":"With `catch (const std::exception &)` listed before `catch (const std::out_of_range &)`, an out_of_range is caught by",
+"choices":[
+"the first block, because out_of_range derives from exception",
+"the second block",
+"both",
+"neither"
+],
+"answer":0,
+"why":"Put more specific catch blocks first."
+}
+]
+},
+{
+"after":"Standard exception types (`<stdexcept>`)",
+"qs":[
+{
+"q":"`v.at(10)` on a vector of size 3",
+"choices":[
+"returns 0",
+"throws std::out_of_range",
+"is undefined behaviour",
+"resizes the vector"
+],
+"answer":1,
+"why":"v[10] would be undefined behaviour instead."
+}
+]
+},
+{
+"after":"Rethrowing and noexcept",
+"qs":[
+{
+"q":"What happens if an exception leaves a `noexcept` function?",
+"choices":[
+"it's caught automatically",
+"std::terminate ends the program",
+"it becomes a warning",
+"it's ignored"
+],
+"answer":1,
+"why":"Mark functions noexcept only when they really can't throw."
+}
+]
+}
 ]
 },
 {
@@ -1941,6 +2799,72 @@ GW.addTrack({
 }
 ]
 }
+],
+"checks":[
+{
+"after":"Is-a vs has-a",
+"qs":[
+{
+"q":"A Car has an Engine. The usual design is",
+"choices":[
+"class Car : public Engine",
+"a member `Engine engine;` inside Car (composition)",
+"class Engine : public Car",
+"a global Engine"
+],
+"answer":1,
+"why":"Inherit only for \"is-a\". Composition is more flexible for \"has-a\"."
+}
+]
+},
+{
+"after":"SOLID in one line each",
+"qs":[
+{
+"q":"\"Code to an interface, so new behaviour means new classes, not edits to old ones\" describes",
+"choices":[
+"Liskov substitution",
+"the open/closed principle",
+"single responsibility",
+"dependency inversion only"
+],
+"answer":1,
+"why":"Open for extension, closed for modification."
+}
+]
+},
+{
+"after":"Kinds of relationship (UML vocabulary)",
+"qs":[
+{
+"q":"A Library has Books that can exist without the library. This is",
+"choices":[
+"composition",
+"aggregation",
+"inheritance",
+"dependency only"
+],
+"answer":1,
+"why":"In composition the parts live and die with the whole."
+}
+]
+},
+{
+"after":"Three patterns worth recognising",
+"qs":[
+{
+"q":"Which pattern gives a class exactly one shared instance?",
+"choices":[
+"factory",
+"singleton",
+"observer",
+"strategy"
+],
+"answer":1,
+"why":"Use it sparingly: it's global state."
+}
+]
+}
 ]
 },
 {
@@ -2036,6 +2960,129 @@ GW.addTrack({
 ],
 "solution":{
 "cpp":"#include <bits/stdc++.h>\nusing namespace std;\n\nclass Worker {\nprotected:\n    string name;\npublic:\n    Worker(const string &n) : name(n) {}\n    virtual double earnings() const = 0;\n    const string &getName() const { return name; }\n    virtual ~Worker() = default;\n};\nclass Salaried : public Worker {\n    double monthly;\npublic:\n    Salaried(const string &n, double m) : Worker(n), monthly(m) {}\n    double earnings() const override { return monthly; }\n};\nclass Hourly : public Worker {\n    double rate, hours;\npublic:\n    Hourly(const string &n, double r, double h) : Worker(n), rate(r), hours(h) {}\n    double earnings() const override {\n        double extra = hours > 160 ? (hours - 160) * rate * 1.5 : 0;\n        return rate * hours + extra;\n    }\n};\nclass Commission : public Worker {\n    double base, sales, pct;\npublic:\n    Commission(const string &n, double b, double s, double p) : Worker(n), base(b), sales(s), pct(p) {}\n    double earnings() const override { return base + sales * pct / 100; }\n};\n\nint main() {\n    int n;\n    cin >> n;\n    vector<unique_ptr<Worker>> w;\n    while (n--) {\n        char t;\n        string name;\n        cin >> t >> name;\n        if (t == 'S') { double m; cin >> m; w.push_back(make_unique<Salaried>(name, m)); }\n        else if (t == 'H') { double r, h; cin >> r >> h; w.push_back(make_unique<Hourly>(name, r, h)); }\n        else { double b, s, p; cin >> b >> s >> p; w.push_back(make_unique<Commission>(name, b, s, p)); }\n    }\n    sort(w.begin(), w.end(), [](const unique_ptr<Worker> &a, const unique_ptr<Worker> &b) {\n        if (a->earnings() != b->earnings()) return a->earnings() > b->earnings();\n        return a->getName() < b->getName();\n    });\n    cout << fixed << setprecision(2);\n    double total = 0;\n    for (const auto &x : w) { cout << x->getName() << \" \" << x->earnings() << \"\\n\"; total += x->earnings(); }\n    cout << \"total=\" << total << \"\\n\";\n    return 0;\n}\n"
+}
+}
+]
+},
+{
+"type":"exam",
+"id":"cpp-exam-3",
+"title":"C++ exam 3: OOP lab practice",
+"minutes":45,
+"body":"A practice paper in the style of an OOP lab assessment: questions on classes, copying and virtual functions, then a design task where the structure of your classes matters as much as the output.",
+"quiz":[
+{
+"q":"A class has a raw pointer member that owns heap memory, and no copy constructor. What happens when an object is copied and both are destroyed?",
+"choices":[
+"nothing; C++ copies the memory automatically",
+"both destructors delete the same pointer: a double free",
+"the copy gets a null pointer",
+"a compile error"
+],
+"answer":1,
+"why":"The default copy copies the pointer, not what it points to. Follow the rule of three, or use std::vector/unique_ptr."
+},
+{
+"q":"Why should a base class with virtual functions have a virtual destructor?",
+"choices":[
+"so `delete basePtr` runs the derived destructor too",
+"so it can't be copied",
+"so it can be abstract",
+"it's only a style rule"
+],
+"answer":0,
+"why":"Otherwise deleting through a base pointer is undefined behaviour."
+},
+{
+"q":"Output?",
+"choices":[
+"BB",
+"AB",
+"AA",
+"BA"
+],
+"code":"struct A { virtual void f() { cout << \"A\"; } };\nstruct B : A { void f() override { cout << \"B\"; } };\nvoid g(A a) { a.f(); }\nint main() { B b; g(b); A &r = b; r.f(); }",
+"lang":"cpp",
+"answer":1,
+"why":"Passing by value slices B down to an A. The reference keeps the dynamic type."
+},
+{
+"q":"Which operator should usually be a non-member (friend or free) function?",
+"choices":[
+"operator=",
+"operator[]",
+"operator<< for printing to an ostream",
+"operator()"
+],
+"answer":2,
+"why":"The left operand is the stream, not your class."
+},
+{
+"q":"A `static` data member of a class",
+"choices":[
+"is created once per object",
+"is shared by all objects of the class",
+"can't be changed",
+"must be private"
+],
+"answer":1,
+"why":"Count live objects with a static counter in the constructor and destructor."
+},
+{
+"q":"What does `const` after a member function's parameter list mean?",
+"choices":[
+"the function doesn't change the object, so it can be called on const objects",
+"it returns a const value",
+"it can only be called once",
+"it's inline"
+],
+"answer":0,
+"why":"Mark every getter const."
+},
+{
+"q":"Composition versus inheritance: a Car has an Engine. Which fits?",
+"choices":[
+"an Engine member inside Car",
+"Car inherits from Engine",
+"Engine inherits from Car",
+"a friend declaration"
+],
+"answer":0,
+"why":"Inherit only for \"is a\" relationships."
+}
+],
+"tasks":[
+{
+"title":"Shapes with an abstract base",
+"level":"medium",
+"prompt":"Read n, then n lines, each `circle r`, `rect w h` or `tri a b c` (a triangle given by its three sides, assumed valid). Store them as `std::unique_ptr<Shape>` in a vector, where Shape is an abstract class with pure virtual `area()`, `perimeter()` and `name()`. Print each shape as `name area perimeter` with two decimals, in input order. Then print `largest: ` followed by the name of the shape with the largest area (the first one on ties). Use π = 3.141592653589793.",
+"tests":[
+{
+"in":"3\ncircle 1\nrect 2 3\ntri 3 4 5\n",
+"out":"circle 3.14 6.28\nrect 6.00 10.00\ntri 6.00 12.00\nlargest: rect"
+},
+{
+"in":"1\ntri 2 2 2\n",
+"out":"tri 1.73 6.00\nlargest: tri",
+"hidden":true
+}
+],
+"solution":{
+"cpp":"#include <cmath>\n#include <iomanip>\n#include <iostream>\n#include <memory>\n#include <string>\n#include <vector>\nusing namespace std;\n\n// The abstract interface: no data, only what every shape must provide.\nclass Shape {\npublic:\n    virtual ~Shape() = default;              // virtual: deleting through Shape* is safe\n    virtual double area() const = 0;\n    virtual double perimeter() const = 0;\n    virtual string name() const = 0;\n};\n\nclass Circle : public Shape {\n    double r;\npublic:\n    explicit Circle(double r) : r(r) {}\n    double area() const override { return M_PI * r * r; }\n    double perimeter() const override { return 2 * M_PI * r; }\n    string name() const override { return \"circle\"; }\n};\n\nclass Rect : public Shape {\n    double w, h;\npublic:\n    Rect(double w, double h) : w(w), h(h) {}\n    double area() const override { return w * h; }\n    double perimeter() const override { return 2 * (w + h); }\n    string name() const override { return \"rect\"; }\n};\n\nclass Triangle : public Shape {\n    double a, b, c;\npublic:\n    Triangle(double a, double b, double c) : a(a), b(b), c(c) {}\n    double area() const override {           // Heron's formula\n        double s = perimeter() / 2;\n        return sqrt(s * (s - a) * (s - b) * (s - c));\n    }\n    double perimeter() const override { return a + b + c; }\n    string name() const override { return \"tri\"; }\n};\n\nint main() {\n    int n;\n    if (!(cin >> n)) return 0;\n    vector<unique_ptr<Shape>> shapes;         // unique_ptr frees each shape automatically\n    for (int i = 0; i < n; i++) {\n        string kind;\n        cin >> kind;\n        if (kind == \"circle\") { double r; cin >> r; shapes.push_back(make_unique<Circle>(r)); }\n        else if (kind == \"rect\") { double w, h; cin >> w >> h; shapes.push_back(make_unique<Rect>(w, h)); }\n        else { double a, b, c; cin >> a >> b >> c; shapes.push_back(make_unique<Triangle>(a, b, c)); }\n    }\n    cout << fixed << setprecision(2);\n    const Shape *best = nullptr;\n    for (const auto &s : shapes) {\n        cout << s->name() << ' ' << s->area() << ' ' << s->perimeter() << '\\n';   // virtual calls\n        if (!best || s->area() > best->area()) best = s.get();\n    }\n    if (best) cout << \"largest: \" << best->name() << '\\n';\n}\n"
+}
+},
+{
+"title":"A bank account class",
+"level":"medium",
+"prompt":"Write a class `Account` with a private balance and owner name, a static count of accounts created, and member functions `deposit`, `withdraw` (returns false and changes nothing if the balance is too small) and a const `balance()`. Read n accounts as `name amount`, then m operations: `dep i x`, `wd i x` or `tr i j x` (transfer from account i to j, 0-based; it fails if i can't pay). Print `failed` for each operation that fails. At the end print the number of accounts created, then each account as `name balance`.",
+"tests":[
+{
+"in":"2\nasha 100\nravi 50\n4\ndep 1 25\nwd 0 150\ntr 0 1 60\nwd 1 200\n",
+"out":"failed\nfailed\n2\nasha 40\nravi 135"
+}
+],
+"solution":{
+"cpp":"#include <iostream>\n#include <string>\n#include <vector>\nusing namespace std;\n\nclass Account {\n    string owner;\n    long long bal;\n    static int created;                 // one counter shared by all accounts\npublic:\n    Account(string name, long long start) : owner(move(name)), bal(start) { created++; }\n    void deposit(long long x) { bal += x; }\n    bool withdraw(long long x) {\n        if (x > bal) return false;      // refuse without changing anything\n        bal -= x;\n        return true;\n    }\n    long long balance() const { return bal; }      // const: callable on const objects\n    const string &name() const { return owner; }\n    static int count() { return created; }\n};\nint Account::created = 0;               // the static member's single definition\n\nint main() {\n    int n, m;\n    cin >> n;\n    vector<Account> acc;\n    acc.reserve(n);                     // reserve so no copies happen while adding\n    for (int i = 0; i < n; i++) { string s; long long a; cin >> s >> a; acc.emplace_back(s, a); }\n    cin >> m;\n    for (int k = 0; k < m; k++) {\n        string op;\n        cin >> op;\n        bool ok = true;\n        if (op == \"dep\") { int i; long long x; cin >> i >> x; acc[i].deposit(x); }\n        else if (op == \"wd\") { int i; long long x; cin >> i >> x; ok = acc[i].withdraw(x); }\n        else {\n            int i, j; long long x; cin >> i >> j >> x;\n            ok = acc[i].withdraw(x);    // take the money first; only then give it\n            if (ok) acc[j].deposit(x);\n        }\n        if (!ok) cout << \"failed\\n\";\n    }\n    cout << Account::count() << '\\n';\n    for (const auto &a : acc) cout << a.name() << ' ' << a.balance() << '\\n';\n}\n"
 }
 }
 ]
@@ -2139,6 +3186,56 @@ GW.addTrack({
 },
 {
 "text":"**Swap in real files.** Replace `ostringstream file;` with `ofstream file(\"students.csv\");` and `istringstream back(...)` with `ifstream back(\"students.csv\");` and the program works on disk unchanged."
+}
+]
+}
+],
+"checks":[
+{
+"after":"Stream state",
+"qs":[
+{
+"q":"After `cin >> n` meets the text \"abc\", what happens next?",
+"choices":[
+"cin enters a fail state and further reads do nothing until you call cin.clear()",
+"n becomes 0 and reading continues normally",
+"the program crashes",
+"\"abc\" is skipped automatically"
+],
+"answer":0,
+"why":"Check `if (cin >> n)` and clear/ignore to recover."
+}
+]
+},
+{
+"after":"Writing your own << and >>",
+"qs":[
+{
+"q":"Why does `operator<<` return `ostream&`?",
+"choices":[
+"to report errors",
+"so calls can be chained: cout << a << b",
+"because ostream can't be copied... and that's the only reason",
+"it doesn't need to"
+],
+"answer":1,
+"why":"Each << returns the same stream for the next one. (Streams also can't be copied, so it must be a reference.)"
+}
+]
+},
+{
+"after":"String streams",
+"qs":[
+{
+"q":"`ostringstream os; os << 3 << \"x\"; os.str()` is",
+"choices":[
+"\"3x\"",
+"3",
+"\"3 x\"",
+"an error"
+],
+"answer":0,
+"why":"String streams format into a string."
 }
 ]
 }
@@ -2278,6 +3375,72 @@ GW.addTrack({
 }
 ]
 }
+],
+"checks":[
+{
+"after":"Associative containers (sorted, balanced binary trees)",
+"qs":[
+{
+"q":"What is the cost of `m[key]` on a `std::map`?",
+"choices":[
+"O(1)",
+"O(log n)",
+"O(n)",
+"O(n log n)"
+],
+"answer":1,
+"why":"map is a balanced tree. unordered_map is O(1) on average."
+}
+]
+},
+{
+"after":"Picking a container: a quick guide",
+"qs":[
+{
+"q":"You need the smallest element repeatedly while inserting new ones. Pick",
+"choices":[
+"vector, sorted after each insert",
+"priority_queue (with greater<> for a min-heap)",
+"unordered_set",
+"stack"
+],
+"answer":1,
+"why":"Push and pop are O(log n); top is O(1)."
+}
+]
+},
+{
+"after":"Sequence containers",
+"qs":[
+{
+"q":"Which container supports fast insertion at both ends and random access?",
+"choices":[
+"vector",
+"list",
+"deque",
+"set"
+],
+"answer":2,
+"why":"vector is fast only at the back."
+}
+]
+},
+{
+"after":"Unordered containers (hash tables)",
+"qs":[
+{
+"q":"Iterating an unordered_map gives the keys",
+"choices":[
+"sorted",
+"in insertion order",
+"in no particular order",
+"reversed"
+],
+"answer":2,
+"why":"Use map for sorted order."
+}
+]
+}
 ]
 },
 {
@@ -2414,6 +3577,72 @@ GW.addTrack({
 },
 {
 "text":"**Stable vs unstable.** `sort` may reorder equal elements; `stable_sort` promises not to. That's why bo and cy (both 25) appear in input order."
+}
+]
+}
+],
+"checks":[
+{
+"after":"Custom sort orders",
+"qs":[
+{
+"q":"`sort(v.begin(), v.end(), [](int a, int b) { return a > b; });` sorts",
+"choices":[
+"ascending",
+"descending",
+"by absolute value",
+"not at all: the comparator is invalid"
+],
+"answer":1,
+"why":"The comparator says whether a should come before b."
+}
+]
+},
+{
+"after":"Counting occurrences in a sorted array in O(log n)",
+"qs":[
+{
+"q":"In a sorted vector, `upper_bound(x) - lower_bound(x)` gives",
+"choices":[
+"how many times x occurs",
+"the index of x",
+"the largest element below x",
+"always 1"
+],
+"answer":0,
+"why":"lower_bound is the first position ≥ x; upper_bound the first > x."
+}
+]
+},
+{
+"after":"Lambdas: small inline functions",
+"qs":[
+{
+"q":"In `[&](int x) { total += x; }`, what does `[&]` mean?",
+"choices":[
+"captures variables from the surrounding scope by reference",
+"the lambda takes a reference parameter",
+"it returns a reference",
+"nothing"
+],
+"answer":0,
+"why":"[=] captures by copy."
+}
+]
+},
+{
+"after":"The algorithms you'll use most",
+"qs":[
+{
+"q":"`lower_bound(v.begin(), v.end(), 5)` on a sorted vector returns",
+"choices":[
+"an iterator to the first element >= 5",
+"the index of 5 or -1",
+"an iterator to the first element > 5",
+"true or false"
+],
+"answer":0,
+"why":"upper_bound gives the first element > 5."
 }
 ]
 }
@@ -2562,6 +3791,72 @@ GW.addTrack({
 }
 ]
 }
+],
+"checks":[
+{
+"after":"Smart pointers (`<memory>`)",
+"qs":[
+{
+"q":"Which smart pointer can't be copied, only moved?",
+"choices":[
+"unique_ptr",
+"shared_ptr",
+"weak_ptr",
+"all of them"
+],
+"answer":0,
+"why":"unique_ptr means exactly one owner."
+}
+]
+},
+{
+"after":"Which one?",
+"qs":[
+{
+"q":"Two shared_ptrs pointing at each other (a cycle) will",
+"choices":[
+"be freed normally",
+"never be freed, because each keeps the other's count above zero",
+"crash at once",
+"turn into unique_ptrs"
+],
+"answer":1,
+"why":"Break cycles with weak_ptr."
+}
+]
+},
+{
+"after":"The rule of zero, three and five",
+"qs":[
+{
+"q":"RAII means",
+"choices":[
+"a resource is acquired in a constructor and released in the destructor",
+"all memory is allocated at startup",
+"objects are reference counted",
+"exceptions are disabled"
+],
+"answer":0,
+"why":"Then cleanup happens automatically, even when exceptions are thrown."
+}
+]
+},
+{
+"after":"Move semantics in one paragraph",
+"qs":[
+{
+"q":"Can a unique_ptr be copied?",
+"choices":[
+"yes",
+"no, only moved",
+"only if it's null",
+"only to a shared_ptr"
+],
+"answer":1,
+"why":"One owner; std::move hands ownership over."
+}
+]
+}
 ]
 },
 {
@@ -2658,6 +3953,72 @@ GW.addTrack({
 },
 {
 "text":"**`slots[a] = Handle(v)`** is a move assignment from a temporary: the temporary gives up its pointer and is destroyed empty, printing nothing."
+}
+]
+}
+],
+"checks":[
+{
+"after":"std::move",
+"qs":[
+{
+"q":"What does `std::move(x)` itself do?",
+"choices":[
+"copies x",
+"nothing at run time; it casts x to an rvalue so a move constructor or move assignment can be chosen",
+"frees x",
+"moves x to the heap"
+],
+"answer":1,
+"why":"The moving happens in the constructor or assignment that receives it."
+}
+]
+},
+{
+"after":"Where moves happen automatically",
+"qs":[
+{
+"q":"Returning a local `vector<int>` from a function by value",
+"choices":[
+"is cheap: it's moved or elided, not deep-copied",
+"copies every element",
+"is a compile error",
+"leaks memory"
+],
+"answer":0,
+"why":"Don't write `return std::move(local);`; it can block copy elision."
+}
+]
+},
+{
+"after":"lvalues and rvalues",
+"qs":[
+{
+"q":"Which is an rvalue?",
+"choices":[
+"a variable x",
+"*p",
+"x + 1",
+"v[0]"
+],
+"answer":2,
+"why":"An rvalue is a temporary without a name you can take the address of."
+}
+]
+},
+{
+"after":"The rule of five",
+"qs":[
+{
+"q":"What state should a moved-from object be in?",
+"choices":[
+"valid but unspecified: safe to destroy or assign to",
+"deleted",
+"identical to before",
+"undefined: don't touch it at all"
+],
+"answer":0,
+"why":"Don't read its value; assigning a new one is fine."
 }
 ]
 }
@@ -2762,6 +4123,72 @@ GW.addTrack({
 },
 {
 "text":"**`lround(sqrt(x))` and a check.** Floating-point square roots can be slightly off; rounding and then squaring the integer back confirms the result exactly."
+}
+]
+}
+],
+"checks":[
+{
+"after":"auto and structured bindings",
+"qs":[
+{
+"q":"In `for (auto &[name, score] : m)` over a `map<string,int>`, what are name and score?",
+"choices":[
+"references to the key and value of each entry",
+"copies of the key and value",
+"iterators",
+"indexes"
+],
+"answer":0,
+"why":"Structured bindings unpack pairs, tuples and simple structs."
+}
+]
+},
+{
+"after":"optional, variant and string_view (C++17)",
+"qs":[
+{
+"q":"What's a danger of `string_view`?",
+"choices":[
+"it copies strings slowly",
+"it doesn't own the text, so it dangles if the original string is destroyed",
+"it can't be compared",
+"it only works with literals"
+],
+"answer":1,
+"why":"Never return a string_view to a local string."
+}
+]
+},
+{
+"after":"Lambdas in depth",
+"qs":[
+{
+"q":"Can a lambda that captures nothing be passed where a plain function pointer is expected?",
+"choices":[
+"yes, it converts automatically",
+"no, never",
+"only with std::function",
+"only in C++20"
+],
+"answer":0,
+"why":"Capturing lambdas can't convert."
+}
+]
+},
+{
+"after":"constexpr, enum class and nullptr",
+"qs":[
+{
+"q":"Why prefer `enum class Color { Red }` over a plain enum?",
+"choices":[
+"its names are scoped (Color::Red) and don't convert silently to int",
+"it's faster",
+"it can hold strings",
+"it's required in C++17"
+],
+"answer":0,
+"why":"Plain enums leak names into the surrounding scope."
 }
 ]
 }

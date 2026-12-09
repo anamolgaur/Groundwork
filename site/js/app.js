@@ -202,8 +202,8 @@
   // ---------------------------------------------------------------
   // Quiz (used by lessons and exams)
   // ---------------------------------------------------------------
-  function quizHTML(qs, name) {
-    return qs.map((q, i) => `<div class="q" data-i="${i}"><p>${i + 1}. ${GW.inline(q.q)}</p>${q.code ? `<pre><code>${GW.hl(q.code, q.lang || 'text')}</code></pre>` : ''}
+  function quizHTML(qs, name, unnumbered) {
+    return qs.map((q, i) => `<div class="q" data-i="${i}"><p>${unnumbered ? '' : (i + 1) + '. '}${GW.inline(q.q)}</p>${q.code ? `<pre><code>${GW.hl(q.code, q.lang || 'text')}</code></pre>` : ''}
       ${q.choices.map((c, j) => `<label class="ch"><input type="radio" name="${name}-${i}" value="${j}"><span>${GW.inline(c)}</span></label>`).join('')}
       <p class="why">${GW.inline(q.why || '')}</p></div>`).join('');
   }
@@ -238,7 +238,7 @@
     view.className = ''; view.innerHTML = `<div class="page">
       <h1>${esc(it.title)}</h1>
       <p class="meta"><span class="tname" ${tstyle(t.id)}>${esc(t.title)}</span>${it.minutes ? `<span>about ${it.minutes} min</span>` : ''}<span style="color:var(--ok)">${complete(it) ? '✓ complete' : ''}</span></p>
-      ${GW.md(it.body)}
+      <div class="lbody">${GW.md(it.body)}</div>
       ${it.quiz ? `<section class="quiz"><h2>Check your understanding</h2><p>${it.quiz.length} questions. Pick an answer for each, then check. You need ${Math.ceil(it.quiz.length * PASS)} right to pass; you can retake it any time.</p>
         <div id="qz">${quizHTML(it.quiz, 'q')}</div><div class="cont"><button class="btn pri" id="qcheck">Check answers</button><button class="btn" id="qretry" hidden>Try again</button><span class="score" id="qscore">${q ? `Best so far: ${q.score} of ${q.total}` : ''}</span></div></section>` : ''}
       ${it.tasks && it.tasks.length > 1 ? `<section class="quiz"><h2>Exercises</h2><p>${it.tasks.length} exercises, from easier to harder. Each one checks your code against its tests.</p>
@@ -249,6 +249,7 @@
       <div class="nextprev">${prev ? `<a href="#${prev.id}">Previous: ${esc(prev.title)}</a>` : '<span></span>'}${next ? `<a href="#${next.id}">Next: ${esc(next.title)}</a>` : ''}</div>
     </div>`;
     addCopyButtons(view);
+    placeChecks(it);
     if (it.quiz) {
       const qz = $('#qz');
       $('#qcheck').onclick = () => {
@@ -679,6 +680,41 @@ int main(void) {
 
 
   // ---------------------------------------------------------------
+  // "Check yourself" questions inside the lesson text. Each one sits at the
+  // end of the ## section it belongs to and is marked as soon as you pick an
+  // answer. Wrong answers go to the Review page (key "lessonId:cN").
+  // ---------------------------------------------------------------
+  const flatChecks = it => (it.checks || []).flatMap(c => c.qs);
+  function placeChecks(it) {
+    if (!it.checks) return;
+    const body = view.querySelector('.lbody');
+    const heads = [...body.querySelectorAll('h2')];
+    let n = 0;
+    it.checks.forEach(c => {
+      // Insert before the next h2 after the matching heading, or at the end of the text.
+      const h = heads.find(x => x.textContent.trim().toLowerCase() === c.after.trim().toLowerCase());
+      const nextHead = h ? heads[heads.indexOf(h) + 1] : null;
+      c.qs.forEach(q => {
+        const k = n++;
+        const box = document.createElement('section');
+        box.className = 'check';
+        box.innerHTML = `<p class="check-h">Check yourself</p>${quizHTML([q], 'c' + k, true)}`;
+        if (nextHead) body.insertBefore(box, nextHead); else body.appendChild(box);
+        box.addEventListener('change', () => {
+          const right = gradeQuiz(box, [q], 'c' + k, true, it.id, () => 'c' + k);
+          box.classList.add(right ? 'ok' : 'bad');
+          box.querySelectorAll('input').forEach(x => x.disabled = true);
+        });
+      });
+    });
+  }
+  // A missed question for the Review page: "3" is quiz question 3, "c3" is check 3.
+  function missedQuestion(m) {
+    const it = C.items[m.id]; if (!it) return null;
+    return String(m.q).startsWith('c') ? flatChecks(it)[+String(m.q).slice(1)] : (it.quiz || [])[+m.q];
+  }
+
+  // ---------------------------------------------------------------
   // Review: quiz and exam questions you answered wrong, asked again.
   // A question leaves the list once you answer it right (here or in its lesson).
   // Most-missed first, then oldest, at most 15 per round.
@@ -686,7 +722,7 @@ int main(void) {
   function reviewPage() {
     crumb.textContent = 'Review';
     const list = S.misses()
-      .filter(m => C.items[m.id] && C.items[m.id].quiz && C.items[m.id].quiz[m.q])   // skip questions that no longer exist
+      .filter(m => missedQuestion(m))   // skip questions that no longer exist
       .sort((a, b) => b.n - a.n || a.at - b.at)
       .slice(0, 15);
     view.className = '';
@@ -694,7 +730,7 @@ int main(void) {
       view.innerHTML = `<div class="page"><h1>Review</h1><p class="lede">Questions you answer wrong in lesson quizzes and exams collect here, so you can try them again later. There's nothing to review right now.</p><p><a href="#home">Back to the course</a></p></div>`;
       return;
     }
-    const qs = list.map(m => C.items[m.id].quiz[m.q]);
+    const qs = list.map(missedQuestion);
     view.innerHTML = `<div class="page">
       <h1>Review</h1>
       <p class="lede">${list.length} question${list.length > 1 ? 's' : ''} you got wrong before. Answer them again; the ones you get right leave this list.</p>
@@ -719,7 +755,7 @@ int main(void) {
   }
   // The count on the top-bar Review button.
   function updateReviewCount() {
-    const n = S.misses().filter(m => C.items[m.id]).length;
+    const n = S.misses().filter(m => missedQuestion(m)).length;
     const b = $('#reviewBtn'); if (b) b.textContent = n ? `Review (${n})` : 'Review';
   }
 

@@ -176,6 +176,29 @@ fn main() {
 --- walk
 **Rust truncates toward zero, like C.** −7 / 2 is −3 and −7 % 2 is −1. If you need Python-style floor behaviour, use `div_euclid` and `rem_euclid`.
 
+--- check Compiler errors are the teacher
+? Rust code with a borrow error
++ doesn't compile; the compiler explains the problem
+- compiles with a warning
+- crashes at runtime
+- runs but leaks memory
+> Most bugs that are crashes in C are compile errors in Rust.
+--- check Cargo
+? What does `cargo run` do?
+- only checks syntax
++ builds the project if needed, then runs it
+- publishes the crate
+- runs the tests
+> cargo build --release makes an optimised build.
+
+--- check Hello, Rust
+? Why does `println!` have an exclamation mark?
++ it's a macro, not a function
+- it's unsafe
+- it panics on error
+- it prints in bold
+> Macros can take a variable number of arguments and check the format string at compile time.
+
 === lesson rust-basics
 title: Variables, types and control flow
 minutes: 20
@@ -386,6 +409,36 @@ fn main() {
 --- walk
 **Expressions everywhere.** `if`, `match`, blocks and `loop` all produce values in Rust. That's why a function can end with an expression and no `return`.
 
+--- check Immutable by default
+? `let x = 5; x = 6;` gives
+- x = 6
++ a compile error: x is not mutable
+- a warning only
+- a panic
+> Write `let mut x = 5;` to allow changes.
+--- check if and loops are expressions
+? `let n = if a > b { a } else { b };` is
++ valid: if returns the value of its branch
+- invalid: if is a statement
+- valid only with return
+- valid only with semicolons inside the braces
+> A semicolon after `a` would make the branch return () and fail to compile.
+
+--- check Types
+? What happens with `let x: u8 = 255; let y = x + 1;` in a debug build?
+- y is 256
+- y is 0 silently
++ it panics with "attempt to add with overflow"
+- a compile error always
+> Release builds wrap. Use checked_add or wrapping_add to be explicit.
+--- check Reading input
+? Why `.trim()` before `.parse::<i32>()` on a line from stdin?
++ the line ends with a newline, which parse rejects
+- parse needs uppercase
+- it makes parsing faster
+- it isn't needed
+> "5\n".parse::<i32>() is an Err.
+
 === lesson rust-ownership
 title: Ownership and moves
 minutes: 25
@@ -574,6 +627,36 @@ fn main() {
 }
 --- walk
 **The error was "borrow of moved value: words".** Passing `words` by value moved it into `longest`, which then dropped it. Changing the parameter to `&[String]` lends it instead. Returning `&str` avoids moving a String out of the vector.
+
+--- check Why?
+? `let s = String::from("hi"); let t = s; println!("{}", s);`
+- prints hi
++ doesn't compile: s was moved into t
+- prints an empty string
+- panics
+> Only one owner at a time. Use s.clone() for a second copy.
+--- check Copy types
+? Why does `let a = 5; let b = a;` leave `a` usable?
++ integers are Copy: assigning copies the bits instead of moving
+- integers are references
+- the compiler ignores ints
+- it doesn't; a is moved
+> Types that own heap memory, like String and Vec, are not Copy.
+
+--- check Clone for an explicit deep copy
+? After `let b = a.clone();` with a String a, which are usable?
++ both a and b
+- only b
+- only a
+- neither
+> clone copies the heap data, so each has its own.
+--- check Functions take ownership too
+? `fn take(s: String) {}` After `take(s);`, can you use s?
+- yes
++ no, it moved into the function
+- only to print it
+- only if it's mut
+> Take &String or &str to only borrow it.
 
 === lesson rust-borrowing
 title: References and borrowing
@@ -782,6 +865,29 @@ fn main() {
 }
 --- walk
 **Zero-copy parsing.** `split` yields `&str` slices of the original line, so no text is copied. Lifetime elision ties the output's lifetime to the single input reference automatically.
+
+--- check The borrowing rule
+? At one time you may have
+- any number of &mut references
++ either many & references or exactly one &mut
+- one & and one &mut
+- only one reference of any kind
+> This rule is what rules out data races at compile time.
+--- check Slices
+? What is the type of `&s[0..3]` when s is a String?
+- String
++ &str
+- &String
+- [char]
+> Slices borrow part of the data without copying it.
+
+--- check Lifetimes
+? Why doesn't `fn longest(a: &str, b: &str) -> &str` compile without a lifetime?
++ the compiler can't tell which input the returned reference borrows from
+- &str can't be returned
+- two references aren't allowed
+- strings need clone
+> `fn longest<'a>(a: &'a str, b: &'a str) -> &'a str` ties them together.
 
 === exam rust-exam-1
 title: Rust exam 1
@@ -1167,6 +1273,29 @@ fn main() {
 --- walk
 **Pattern matching drives the whole program.** Parsing, printing and evaluating are each one `match` on the enum. Adding a new variant makes every match a compile error until it's handled.
 
+--- check Enums carry data
+? A `match` on an enum that leaves out a variant
+- compiles and does nothing for it
++ doesn't compile unless you add `_ =>`
+- panics if that variant appears
+- returns None
+> Matches must be exhaustive.
+--- check Structs and methods
+? A method that changes the struct takes
+- self
+- &self
++ &mut self
+- mut self only
+> &self reads, &mut self changes, self consumes.
+
+--- check Patterns
+? `match n { 1 | 2 => "small", 3..=9 => "mid", _ => "big" }` with n = 9 gives
+- "small"
++ "mid"
+- "big"
+- doesn't compile
+> ..= includes the end.
+
 === lesson rust-option-result
 title: Option, Result and error handling
 minutes: 22
@@ -1412,6 +1541,29 @@ fn main() {
 }
 --- walk
 **`?` calls `From::from`.** When the error type of the expression differs from the function's error type, `?` converts it with `From`. One `impl` saves a `map_err` at every call site.
+
+--- check The ? operator
+? Inside `fn f() -> Result<i32, String>`, what does `let n = parse()?;` do on an Err?
++ returns that Err from f immediately
+- panics
+- sets n to 0
+- ignores the error
+> On Ok it unwraps the value. It only works in functions that return Result or Option.
+--- check Handy methods
+? `"x".parse::<i32>().unwrap_or(0)` is
+- a panic
++ 0
+- "x"
+- None
+> unwrap() would panic here.
+
+--- check panic!
+? When is `panic!` (or unwrap) the right choice?
++ for bugs that should never happen, not for bad user input
+- for every error
+- never
+- only in tests
+> Return a Result for errors the caller can handle.
 
 === lesson rust-collections-traits
 title: Collections, traits and generics
@@ -1671,6 +1823,162 @@ fn main() {
 --- walk
 **Static vs dynamic dispatch.** `fn f(x: &impl Describe)` is compiled once per type (fast, like C++ templates). `Box<dyn Describe>` uses a vtable at run time, which is what lets one vector hold books and songs together.
 
+--- check Iterators
+? `(1..4).map(|x| x * 2).collect::<Vec<_>>()` is
+- [2, 4, 6, 8]
++ [2, 4, 6]
+- [1, 2, 3]
+- a lazy iterator
+> 1..4 excludes 4; collect runs the lazy chain.
+--- check Traits
+? A trait is closest to which C++/Java idea?
++ an interface (a set of methods a type promises to provide)
+- a template specialisation only
+- a struct
+- a macro
+> Traits can also have default method bodies.
+
+--- check Collections
+? `v.get(10)` on a Vec of 3 items returns
++ None
+- a panic
+- 0
+- the last item
+> v[10] would panic.
+--- check Trait objects
+? `Box<dyn Trait>` lets you
++ store values of different types that implement the trait in one Vec
+- avoid heap allocation
+- make generics faster
+- skip implementing the trait
+> Calls go through a vtable, like C++ virtual functions.
+
+=== exam rust-exam-2
+title: Rust exam 2: structs, enums, errors and traits
+minutes: 30
+--- quiz
+? What does `Some(3).map(|x| x * 2)` give?
++ Some(6)
+- 6
+- None
+- a compile error
+> map works on the value inside, if there is one.
+? Why won't this compile? `let v = vec![1]; let r = &v[0]; v.push(2);` (with `let mut v`)
++ push needs &mut v while r still borrows v
+- vectors can't grow
+- r must be mutable
+- push takes ownership of v
+> push may move the data, which would leave r dangling.
+? `#[derive(Debug, Clone, PartialEq)]` on a struct gives it
++ {:?} printing, .clone() and ==
+- a constructor
+- Display
+- sorting
+> Derive PartialOrd/Ord too for sorting.
+? A function returns `Result<u32, ParseIntError>`. Which line inside it is fine?
+- `let n: u32 = s.parse();`
++ `let n: u32 = s.parse()?;`
+- `let n = s.parse().unwrap_or("0");`
+- `let n: u32 = s.parse().ok();`
+> parse returns a Result, so it needs ? (or match) to get the number.
+? What is `HashMap::entry(k).or_insert(0)`?
++ a &mut to the value for k, inserting 0 first if k is missing
+- the old value
+- a copy of the value
+- an Option
+> `*map.entry(w).or_insert(0) += 1;` counts words.
+? Which allows `fn show(items: &[Box<dyn Shape>])` to call `area()` on mixed shapes?
+- generics with T: Shape
++ trait objects, with dynamic dispatch
+- an enum of references
+- impl Shape in the argument
+> A generic T must be one concrete type for the whole slice.
+--- task
+title: Parse and total orders
+level: medium
+--- prompt
+Read lines `item qty price` until input ends (qty a whole number, price with up to two decimals). Model the problem with a struct `Order` and a function `parse_line(&str) -> Result<Order, String>` that explains what is wrong: `line N: expected 3 fields`, `line N: bad qty` or `line N: bad price` (N counts from 1). Print each error as it is found. Then print each item's total quantity and value as `item qty value` (value with two decimals), sorted by item, then `total value` with two decimals. Work in cents to avoid rounding errors.
+--- test
+pen 3 1.50
+cup x 2.00
+pen 2 1.50
+lamp 1 12.99
+bad
+~~~
+line 2: bad qty
+line 5: expected 3 fields
+lamp 1 12.99
+pen 5 7.50
+total 20.49
+--- test hidden
+a 1 0.10
+a 2 0.20
+~~~
+a 3 0.50
+total 0.50
+--- solution rust
+use std::collections::BTreeMap;
+use std::io::{self, BufRead};
+
+struct Order {
+    item: String,
+    qty: u64,
+    cents: u64, // price of one, in cents
+}
+
+// "12.99" -> 1299, "3" -> 300, "0.5" -> 50. None for anything else.
+fn to_cents(s: &str) -> Option<u64> {
+    let (whole, frac) = match s.split_once('.') {
+        Some((w, f)) => (w, f),
+        None => (s, ""),
+    };
+    if frac.len() > 2 || !frac.chars().all(|c| c.is_ascii_digit()) {
+        return None;
+    }
+    let w: u64 = whole.parse().ok()?;
+    let f: u64 = if frac.is_empty() { 0 } else { format!("{:0<2}", frac).parse().ok()? };
+    Some(w * 100 + f)
+}
+
+fn parse_line(n: usize, line: &str) -> Result<Order, String> {
+    let parts: Vec<&str> = line.split_whitespace().collect();
+    if parts.len() != 3 {
+        return Err(format!("line {}: expected 3 fields", n));
+    }
+    let qty = parts[1].parse::<u64>().map_err(|_| format!("line {}: bad qty", n))?;
+    let cents = to_cents(parts[2]).ok_or(format!("line {}: bad price", n))?;
+    Ok(Order { item: parts[0].to_string(), qty, cents })
+}
+
+fn money(c: u64) -> String {
+    format!("{}.{:02}", c / 100, c % 100)
+}
+
+fn main() {
+    // BTreeMap keeps items sorted by name. Value: (total qty, total cents).
+    let mut totals: BTreeMap<String, (u64, u64)> = BTreeMap::new();
+    for (i, line) in io::stdin().lock().lines().enumerate() {
+        let line = line.unwrap();
+        if line.trim().is_empty() {
+            continue;
+        }
+        match parse_line(i + 1, &line) {
+            Ok(o) => {
+                let e = totals.entry(o.item).or_insert((0, 0));
+                e.0 += o.qty;
+                e.1 += o.qty * o.cents;
+            }
+            Err(msg) => println!("{}", msg),
+        }
+    }
+    let mut all = 0;
+    for (item, (qty, cents)) in &totals {
+        println!("{} {} {}", item, qty, money(*cents));
+        all += cents;
+    }
+    println!("total {}", money(all));
+}
+
 
 === group Going further
 
@@ -1805,6 +2113,29 @@ fn main() {
 }
 --- walk
 **Why `Box<dyn Fn>`?** Every closure has its own anonymous type, so the three closures in `make_op` have different types. Boxing them behind the `Fn` trait gives one common return type.
+
+--- check Closures
+? A closure that changes a captured counter must be declared
+- `let c = || count += 1;`
++ `let mut c = || count += 1;`
+- `let c = move || count;`
+- it isn't allowed
+> Calling it mutates its environment, so the closure itself must be mut.
+--- check Iterator adapters
+? `v.iter().filter(|&&x| x > 2).count()` for v = vec![1, 3, 5]
+- 3
++ 2
+- 1
+- doesn't compile
+> filter receives a reference to each item reference, hence the double &.
+
+--- check
+? What's the difference between `iter()` and `into_iter()` on a Vec?
++ iter() borrows the items; into_iter() takes ownership and consumes the Vec
+- none
+- into_iter() is slower
+- iter() copies every item
+> iter_mut() gives mutable references.
 
 === lesson rust-smart-pointers
 title: Smart pointers: Box, Rc and RefCell
@@ -1973,6 +2304,29 @@ fn main() {
 }
 --- walk
 **`upgrade()` can fail.** A Weak doesn't keep its target alive, so you must ask whether it still exists. The root's parent is an empty `Weak::new()`, so upgrading it gives `None` and ends the walk.
+
+--- check Reference cycles leak
+? Two Rc nodes that point at each other
+- are freed normally
++ are never freed, since each keeps the other's count above zero
+- cause a compile error
+- panic at drop
+> Use Weak for back-pointers, such as child to parent.
+--- check When to reach for these
+? Which do you need for a value with several owners that also needs mutation, single-threaded?
+- Box<T>
+- Rc<T>
++ Rc<RefCell<T>>
+- &mut T
+> Rc shares ownership; RefCell checks borrows at runtime.
+
+--- check
+? Why does a recursive enum like a linked list need `Box`?
++ without it the type would have infinite size; Box stores the next node on the heap behind a pointer
+- Box makes it faster
+- enums can't hold structs
+- it doesn't
+> Same reason a C struct holds a pointer to itself.
 
 === exam rust-exam-final
 title: Rust final exam

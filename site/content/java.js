@@ -115,6 +115,56 @@ GW.addTrack({
 }
 ]
 }
+],
+"checks":[
+{
+"after":"Running it",
+"qs":[
+{
+"q":"What does `javac Main.java` produce?",
+"choices":[
+"a native .exe",
+"Main.class bytecode, run by the JVM",
+"a .jar always",
+"nothing; Java is interpreted line by line"
+],
+"answer":1,
+"why":"The JVM then compiles hot code to machine code while running (JIT)."
+}
+]
+},
+{
+"after":"Memory: the garbage collector",
+"qs":[
+{
+"q":"When is an object freed in Java?",
+"choices":[
+"when it goes out of scope, always",
+"some time after nothing refers to it any more, by the garbage collector",
+"when you call delete",
+"at the end of main only"
+],
+"answer":1,
+"why":"There is no delete and no destructor you can rely on."
+}
+]
+},
+{
+"after":"Your first program",
+"qs":[
+{
+"q":"Where must the `public class Main` live?",
+"choices":[
+"in a file named Main.java",
+"in any .java file",
+"in main.java (lowercase)",
+"in a .class file"
+],
+"answer":0,
+"why":"A public class's name must match its file name."
+}
+]
+}
 ]
 },
 {
@@ -239,6 +289,72 @@ GW.addTrack({
 }
 ]
 }
+],
+"checks":[
+{
+"after":"Comparing: == vs equals",
+"qs":[
+{
+"q":"Two Strings built at runtime with the same text: what is `a == b`?",
+"choices":[
+"always true",
+"often false: == compares references; use a.equals(b)",
+"a compile error",
+"always false"
+],
+"answer":1,
+"why":"String literals may be shared, which hides the bug until runtime strings appear."
+}
+]
+},
+{
+"after":"Primitive types",
+"qs":[
+{
+"q":"What is `Integer.MAX_VALUE + 1`?",
+"choices":[
+"an exception",
+"Integer.MIN_VALUE (it wraps around)",
+"2147483648",
+"undefined behaviour, like C"
+],
+"answer":1,
+"why":"Java defines overflow as wrapping. Use long or Math.addExact to catch it."
+}
+]
+},
+{
+"after":"Reference types",
+"qs":[
+{
+"q":"A String variable that was never given a value and is a field holds",
+"choices":[
+"\"\"",
+"null",
+"garbage",
+"\"null\""
+],
+"answer":1,
+"why":"Calling a method on null throws NullPointerException."
+}
+]
+},
+{
+"after":"Casting",
+"qs":[
+{
+"q":"What is `(int) 3.99`?",
+"choices":[
+"3",
+"4",
+"3.99",
+"an error"
+],
+"answer":0,
+"why":"Casting to int truncates toward zero. Use Math.round to round."
+}
+]
+}
 ]
 },
 {
@@ -351,6 +467,72 @@ GW.addTrack({
 }
 ]
 }
+],
+"checks":[
+{
+"after":"Pass by value, always",
+"qs":[
+{
+"q":"A method does `arr[0] = 9; arr = new int[5];` on an array parameter. What does the caller see?",
+"choices":[
+"arr[0] is 9, and the caller still has its original array",
+"nothing changes",
+"the caller's array is replaced by the new one",
+"a compile error"
+],
+"answer":0,
+"why":"The reference is copied: changes through it are shared, reassigning it isn't."
+}
+]
+},
+{
+"after":"Switch expressions (Java 14+)",
+"qs":[
+{
+"q":"Do arrow-style `case X ->` labels fall through to the next case?",
+"choices":[
+"yes, like C",
+"no, there's no fall-through with arrows",
+"only without break",
+"only for strings"
+],
+"answer":1,
+"why":"And a switch expression must cover every value or have a default."
+}
+]
+},
+{
+"after":"Methods",
+"qs":[
+{
+"q":"Why must main's helper methods be `static` when called directly from main?",
+"choices":[
+"main is static, so there's no object to call instance methods on",
+"static methods are faster",
+"Java requires all methods to be static",
+"they don't"
+],
+"answer":0,
+"why":"Or create an object and call its methods."
+}
+]
+},
+{
+"after":"Overloading",
+"qs":[
+{
+"q":"Which pair is a valid overload?",
+"choices":[
+"`int f(int a)` and `long f(int a)`",
+"`int f(int a)` and `int f(double a)`",
+"`int f(int a)` and `int f(int b)`",
+"none"
+],
+"answer":1,
+"why":"Overloads must differ in parameter types or count, not only return type."
+}
+]
+}
 ]
 },
 {
@@ -460,6 +642,72 @@ GW.addTrack({
 "walk":[
 {
 "text":"**Two pointers without copying.** Instead of building a cleaned-up string, skip unwanted characters from both ends as you go. O(n) time, O(1) extra space."
+}
+]
+}
+],
+"checks":[
+{
+"after":"StringBuilder",
+"qs":[
+{
+"q":"Why use StringBuilder in a loop that adds 10^5 pieces?",
+"choices":[
+"String is immutable, so += copies the whole string every time",
+"String can't hold that much",
+"StringBuilder sorts the pieces",
+"there's no reason"
+],
+"answer":0,
+"why":"Same reasoning as \"\".join in Python."
+}
+]
+},
+{
+"after":"char arithmetic",
+"qs":[
+{
+"q":"What is `(char)('a' + 2)`?",
+"choices":[
+"99",
+"'c'",
+"\"a2\"",
+"an error"
+],
+"answer":1,
+"why":"Without the cast, 'a' + 2 is the int 99."
+}
+]
+},
+{
+"after":"Arrays",
+"qs":[
+{
+"q":"`int[] a = new int[3];` What are its elements?",
+"choices":[
+"garbage",
+"0, 0, 0",
+"null",
+"it doesn't compile"
+],
+"answer":1,
+"why":"Java always initialises arrays: 0, false or null."
+}
+]
+},
+{
+"after":"Strings are immutable",
+"qs":[
+{
+"q":"`String s = \"hi\"; s.toUpperCase(); System.out.println(s);` prints",
+"choices":[
+"hi",
+"HI",
+"an error",
+"null"
+],
+"answer":0,
+"why":"String methods return new strings. Write s = s.toUpperCase()."
 }
 ]
 }
@@ -665,6 +913,72 @@ GW.addTrack({
 }
 ]
 }
+],
+"checks":[
+{
+"after":"equals and hashCode",
+"qs":[
+{
+"q":"You override equals but not hashCode. What breaks?",
+"choices":[
+"HashMap and HashSet: equal objects may land in different buckets",
+"nothing",
+"printing",
+"sorting"
+],
+"answer":0,
+"why":"Equal objects must have equal hash codes."
+}
+]
+},
+{
+"after":"static",
+"qs":[
+{
+"q":"A static field is",
+"choices":[
+"copied into each object",
+"shared by the class; there's one copy",
+"constant",
+"private automatically"
+],
+"answer":1,
+"why":"Static methods can't use `this`."
+}
+]
+},
+{
+"after":"Compared with C++",
+"qs":[
+{
+"q":"How does Java handle objects compared with C++?",
+"choices":[
+"every object lives on the heap and variables hold references to it",
+"objects live on the stack like C++ locals",
+"objects are copied on assignment",
+"Java has no objects"
+],
+"answer":0,
+"why":"Assignment copies the reference, not the object."
+}
+]
+},
+{
+"after":"Access modifiers",
+"qs":[
+{
+"q":"A field with no access modifier is visible to",
+"choices":[
+"everyone",
+"classes in the same package",
+"only its own class",
+"subclasses only"
+],
+"answer":1,
+"why":"\"Package-private\" is the default."
+}
+]
+}
 ]
 },
 {
@@ -786,6 +1100,72 @@ GW.addTrack({
 }
 ]
 }
+],
+"checks":[
+{
+"after":"Every method is virtual",
+"qs":[
+{
+"q":"Base b = new Derived(); b.show(); where both define show(). Which runs?",
+"choices":[
+"Base.show, because b is declared Base",
+"Derived.show",
+"both",
+"it doesn't compile"
+],
+"answer":1,
+"why":"Unlike C++, you don't need a virtual keyword. final or private methods are the exceptions."
+}
+]
+},
+{
+"after":"Interfaces",
+"qs":[
+{
+"q":"How many interfaces can a class implement?",
+"choices":[
+"one",
+"two",
+"any number",
+"none if it extends a class"
+],
+"answer":2,
+"why":"But it can extend only one class."
+}
+]
+},
+{
+"after":"Object, the root",
+"qs":[
+{
+"q":"What does the default `toString()` print for your class?",
+"choices":[
+"the class name, @ and a hash code, like Point@1b6d3586",
+"all fields",
+"nothing",
+"null"
+],
+"answer":0,
+"why":"Override toString for readable output."
+}
+]
+},
+{
+"after":"final",
+"qs":[
+{
+"q":"A `final` class",
+"choices":[
+"can't have methods",
+"can't be extended",
+"can't be created",
+"has only constants"
+],
+"answer":1,
+"why":"String is final."
+}
+]
+}
 ]
 },
 {
@@ -895,6 +1275,56 @@ GW.addTrack({
 "walk":[
 {
 "text":"**TreeMap is Java's `std::map`.** `floorKey`, `ceilingKey`, `headMap`, `tailMap` and `subMap` answer ordered questions in O(log n). HashMap can't, because it has no order."
+}
+]
+}
+],
+"checks":[
+{
+"after":"Generics only take objects",
+"qs":[
+{
+"q":"Why `List<Integer>` and not `List<int>`?",
+"choices":[
+"type arguments must be objects; ints are boxed to Integer automatically",
+"int is deprecated",
+"List<int> is slower but allowed",
+"no reason"
+],
+"answer":0,
+"why":"Boxing has a cost. Comparing two Integers with == is the same reference trap as Strings."
+}
+]
+},
+{
+"after":"Writing generic code",
+"qs":[
+{
+"q":"`List<String> list = new ArrayList<>();` and then `list.remove(0)` on a `List<Integer>`. What does `remove(0)` do on a list of Integers?",
+"choices":[
+"removes the element at index 0",
+"removes the value 0",
+"both",
+"doesn't compile"
+],
+"answer":0,
+"why":"remove(int) is by index; use remove(Integer.valueOf(0)) to remove by value."
+}
+]
+},
+{
+"after":"Streams (briefly)",
+"qs":[
+{
+"q":"Which interface is the usual type to declare a list variable with?",
+"choices":[
+"List",
+"ArrayList",
+"Collection only",
+"Array"
+],
+"answer":0,
+"why":"`List<String> names = new ArrayList<>();` lets you swap implementations later."
 }
 ]
 }
@@ -1010,6 +1440,148 @@ GW.addTrack({
 }
 ]
 }
+],
+"checks":[
+{
+"after":"Checked and unchecked",
+"qs":[
+{
+"q":"Which must be caught or declared with `throws`?",
+"choices":[
+"NullPointerException",
+"ArrayIndexOutOfBoundsException",
+"IOException",
+"ArithmeticException"
+],
+"answer":2,
+"why":"RuntimeException and its subclasses are unchecked."
+}
+]
+},
+{
+"after":"Reading a stack trace",
+"qs":[
+{
+"q":"Which line of a stack trace usually points at your bug?",
+"choices":[
+"the very last line",
+"the first line that names one of your own files, near the top",
+"the \"Caused by\" line only",
+"the thread name"
+],
+"answer":1,
+"why":"The top frame is where it was thrown; follow down to your code."
+}
+]
+},
+{
+"after":"Your own exceptions",
+"qs":[
+{
+"q":"To make your own unchecked exception, extend",
+"choices":[
+"Exception",
+"RuntimeException",
+"Error",
+"Throwable directly"
+],
+"answer":1,
+"why":"Extending Exception makes it checked."
+}
+]
+}
+]
+},
+{
+"type":"exam",
+"id":"java-exam-2",
+"title":"Java exam 2: objects, collections and exceptions",
+"minutes":30,
+"quiz":[
+{
+"q":"Output?",
+"choices":[
+"4",
+"3",
+"an exception",
+"0"
+],
+"code":"List<Integer> a = new ArrayList<>(List.of(1, 2, 3));\nList<Integer> b = a;\nb.add(4);\nSystem.out.println(a.size());",
+"lang":"java",
+"answer":0,
+"why":"a and b refer to the same list."
+},
+{
+"q":"A class overrides equals but not hashCode, and two equal objects are added to a HashSet. The set's size is likely",
+"choices":[
+"1",
+"2",
+"0",
+"an exception"
+],
+"answer":1,
+"why":"Different hash codes put them in different buckets, so equals is never asked."
+},
+{
+"q":"Which is true about an abstract class compared with an interface?",
+"choices":[
+"an abstract class can have fields with state and constructors; a class can extend only one",
+"interfaces can't have any method bodies",
+"you can create an abstract class with new",
+"a class can extend several abstract classes"
+],
+"answer":0,
+"why":"Interfaces can have default methods but no instance fields."
+},
+{
+"q":"Which collection keeps keys sorted?",
+"choices":[
+"HashMap",
+"TreeMap",
+"LinkedHashMap",
+"ArrayList"
+],
+"answer":1,
+"why":"LinkedHashMap keeps insertion order instead."
+},
+{
+"q":"Modifying an ArrayList inside a for-each loop over it usually",
+"choices":[
+"works fine",
+"throws ConcurrentModificationException",
+"skips the change",
+"doesn't compile"
+],
+"answer":1,
+"why":"Use an Iterator's remove, or removeIf."
+},
+{
+"q":"A `finally` block runs",
+"choices":[
+"whether the try block finished normally or threw",
+"only if an exception was thrown",
+"only if no exception was thrown",
+"only when there's no catch"
+],
+"answer":0,
+"why":"It's where cleanup goes; try-with-resources does it for you."
+}
+],
+"tasks":[
+{
+"title":"Library loans",
+"level":"medium",
+"prompt":"Read commands until input ends: `book id title`, `lend id member`, `return id` and `report`. Model books with a class. Lending a book that is already out, or any command with an unknown id, throws your own checked exception `LibraryException`; catch it in the main loop and print `error: ` plus its message (`book id is out` or `no book id`). `report` prints each book sorted by id as `id title member`, with `-` as the member if the book is in. Titles are single words.",
+"tests":[
+{
+"in":"book 2 Dune\nbook 1 Emma\nlend 2 asha\nlend 2 ravi\nreturn 9\nreport\nreturn 2\nreport\n",
+"out":"error: book 2 is out\nerror: no book 9\n1 Emma -\n2 Dune asha\n1 Emma -\n2 Dune -"
+}
+],
+"solution":{
+"java":"import java.util.*;\n\n// A checked exception: the compiler makes callers handle or declare it.\nclass LibraryException extends Exception {\n    LibraryException(String message) { super(message); }\n}\n\nclass Book {\n    final int id;\n    final String title;\n    private String member;             // null when the book is in\n\n    Book(int id, String title) { this.id = id; this.title = title; }\n\n    void lend(String who) throws LibraryException {\n        if (member != null) throw new LibraryException(\"book \" + id + \" is out\");\n        member = who;\n    }\n\n    void giveBack() { member = null; }\n\n    @Override public String toString() { return id + \" \" + title + \" \" + (member == null ? \"-\" : member); }\n}\n\npublic class Main {\n    // TreeMap keeps the books sorted by id for the report.\n    static final Map<Integer, Book> books = new TreeMap<>();\n\n    static Book find(int id) throws LibraryException {\n        Book b = books.get(id);\n        if (b == null) throw new LibraryException(\"no book \" + id);\n        return b;\n    }\n\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        while (in.hasNext()) {\n            String cmd = in.next();\n            try {\n                switch (cmd) {\n                    case \"book\" -> { int id = in.nextInt(); books.put(id, new Book(id, in.next())); }\n                    case \"lend\" -> { int id = in.nextInt(); String who = in.next(); find(id).lend(who); }\n                    case \"return\" -> find(in.nextInt()).giveBack();\n                    case \"report\" -> { for (Book b : books.values()) System.out.println(b); }\n                    default -> { }\n                }\n            } catch (LibraryException e) {\n                System.out.println(\"error: \" + e.getMessage());\n            }\n        }\n    }\n}\n"
+}
+}
 ]
 }
 ]
@@ -1097,6 +1669,51 @@ GW.addTrack({
 }
 ]
 }
+],
+"checks":[
+{
+"after":"Streams",
+"qs":[
+{
+"q":"`List.of(1,2,3,4).stream().filter(x -> x % 2 == 0).map(x -> x * x).toList()` is",
+"choices":[
+"[4, 16]",
+"[1, 9]",
+"[2, 4]",
+"[1, 4, 9, 16]"
+],
+"answer":0,
+"why":"Streams are lazy: nothing runs until the terminal operation (toList)."
+},
+{
+"q":"Can you reuse a stream after a terminal operation?",
+"choices":[
+"yes",
+"no, it throws IllegalStateException",
+"only parallel streams",
+"only if it's sorted"
+],
+"answer":1,
+"why":"Make a new stream from the source each time."
+}
+]
+},
+{
+"after":"",
+"qs":[
+{
+"q":"`IntStream.rangeClosed(1, 4).sum()` is",
+"choices":[
+"10",
+"6",
+"4",
+"24"
+],
+"answer":0,
+"why":"rangeClosed includes the end."
+}
+]
+}
 ]
 },
 {
@@ -1165,6 +1782,56 @@ GW.addTrack({
 "walk":[
 {
 "text":"**Records have value equality.** Two `Rect(2, 3)` objects are `equals` and have the same hash, so the set counts them once. A plain class would compare identities unless you wrote equals and hashCode yourself."
+}
+]
+}
+],
+"checks":[
+{
+"after":"Records (Java 16+)",
+"qs":[
+{
+"q":"What does `record Point(int x, int y) {}` generate for you?",
+"choices":[
+"a constructor, accessors x() and y(), equals, hashCode and toString",
+"only getters",
+"setters too",
+"nothing; you write them"
+],
+"answer":0,
+"why":"Records are immutable data carriers."
+}
+]
+},
+{
+"after":"Enums are classes",
+"qs":[
+{
+"q":"`Color.valueOf(\"PURPLE\")` when there's no PURPLE",
+"choices":[
+"returns null",
+"throws IllegalArgumentException",
+"returns the first constant",
+"doesn't compile"
+],
+"answer":1,
+"why":"values() lists every constant; ordinal() gives its position."
+}
+]
+},
+{
+"after":"Sealed interfaces (Java 17)",
+"qs":[
+{
+"q":"`sealed interface Shape permits Circle, Square` means",
+"choices":[
+"only Circle and Square may implement Shape",
+"Shape can't be implemented",
+"Shape is final",
+"the classes can't have fields"
+],
+"answer":0,
+"why":"A switch over a sealed type can then be checked for completeness."
 }
 ]
 }

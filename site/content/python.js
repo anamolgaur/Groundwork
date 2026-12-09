@@ -152,6 +152,56 @@ GW.addTrack({
 }
 ]
 }
+],
+"checks":[
+{
+"after":"What this means for you",
+"qs":[
+{
+"q":"In Python, when is a `TypeError` such as `\"3\" + 4` reported?",
+"choices":[
+"when the file is loaded",
+"only when that line actually runs",
+"never: Python converts automatically",
+"at compile time, like C"
+],
+"answer":1,
+"why":"Types belong to values and are checked as the code runs."
+}
+]
+},
+{
+"after":"Indentation is syntax",
+"qs":[
+{
+"q":"What ends an `if` block in Python?",
+"choices":[
+"a closing brace",
+"the keyword end",
+"the first line that is indented less than the block",
+"a blank line"
+],
+"answer":2,
+"why":"Blank lines don't end blocks; indentation does."
+}
+]
+},
+{
+"after":"Your first program",
+"qs":[
+{
+"q":"What does `print(\"a\", \"b\", sep=\"-\", end=\"!\")` print?",
+"choices":[
+"a-b!",
+"a b!",
+"a-b",
+"\"a\"-\"b\"!"
+],
+"answer":0,
+"why":"sep goes between values; end replaces the newline."
+}
+]
+}
 ]
 },
 {
@@ -301,6 +351,72 @@ GW.addTrack({
 }
 ]
 }
+],
+"checks":[
+{
+"after":"Operators that differ from C",
+"qs":[
+{
+"q":"What are `7 // 2`, `-7 // 2` and `7 / 2` in Python?",
+"choices":[
+"3, -4 and 3.5",
+"3, -3 and 3",
+"3, -3 and 3.5",
+"3.5, -3.5 and 3.5"
+],
+"answer":0,
+"why":"// floors toward minus infinity; / always gives a float."
+}
+]
+},
+{
+"after":"Truthiness",
+"qs":[
+{
+"q":"Which of these is truthy?",
+"choices":[
+"0",
+"\"\"",
+"[]",
+"\"0\""
+],
+"answer":3,
+"why":"A non-empty string is true, even \"0\" or \"False\"."
+}
+]
+},
+{
+"after":"Conversions",
+"qs":[
+{
+"q":"What does `int(\"3.7\")` do?",
+"choices":[
+"returns 3",
+"returns 4",
+"raises ValueError",
+"returns 3.7"
+],
+"answer":2,
+"why":"Use int(float(\"3.7\")) to get 3."
+}
+]
+},
+{
+"after":"Multiple assignment and swapping",
+"qs":[
+{
+"q":"After `a, b = 1, 2` then `a, b = b, a + b`, what are a and b?",
+"choices":[
+"2 and 3",
+"2 and 4",
+"1 and 2",
+"3 and 3"
+],
+"answer":0,
+"why":"The right side is evaluated completely before assigning."
+}
+]
+}
 ]
 },
 {
@@ -423,6 +539,72 @@ GW.addTrack({
 "walk":[
 {
 "text":"**One formula instead of two loops.** The distance from the middle row, `abs(half - row)`, tells you how many stars are missing on each side. Thinking in terms of that distance avoids a separate loop for the bottom half."
+}
+]
+}
+],
+"checks":[
+{
+"after":"for loops iterate over things",
+"qs":[
+{
+"q":"What does `range(2, 10, 3)` produce?",
+"choices":[
+"2, 5, 8, 11",
+"2, 5, 8",
+"2, 3, 4, ..., 10",
+"3, 6, 9"
+],
+"answer":1,
+"why":"The stop value is excluded."
+}
+]
+},
+{
+"after":"break, continue and loop-else",
+"qs":[
+{
+"q":"A `for ... else` block's else runs when",
+"choices":[
+"the loop body raised an error",
+"the loop finished without hitting break",
+"the loop ran zero times only",
+"always, after the loop"
+],
+"answer":1,
+"why":"It means \"searched everything, found nothing\"."
+}
+]
+},
+{
+"after":"while",
+"qs":[
+{
+"q":"`n = 10` then `while n > 1: n //= 2`. What is n afterwards?",
+"choices":[
+"0",
+"1",
+"2",
+"5"
+],
+"answer":1,
+"why":"10, 5, 2, 1: the loop stops when n is 1."
+}
+]
+},
+{
+"after":"Reading many lines",
+"qs":[
+{
+"q":"`for line in sys.stdin:` gives each line",
+"choices":[
+"with its trailing newline, so you usually call .strip() or .split()",
+"without the newline",
+"as a list of words",
+"as an int"
+],
+"answer":0,
+"why":"int(\" 5\\n\") works, but comparing strings needs strip()."
 }
 ]
 }
@@ -557,6 +739,72 @@ GW.addTrack({
 "walk":[
 {
 "text":"**Trust the recursive call.** Subsets of `a b c` are the subsets of `b c`, each either without or with `a`. Writing that sentence as code gives the whole function; there are 2ⁿ results because each word doubles the list."
+}
+]
+}
+],
+"checks":[
+{
+"after":"The mutable default trap",
+"qs":[
+{
+"q":"`def add(x, items=[]): items.append(x); return items`. What does the second call `add(2)` return after `add(1)`?",
+"choices":[
+"[2]",
+"[1, 2]",
+"[1]",
+"an error"
+],
+"answer":1,
+"why":"The default list is created once, when def runs, and shared between calls. Use `items=None`."
+}
+]
+},
+{
+"after":"Arguments are references to objects",
+"qs":[
+{
+"q":"Inside a function, `lst.append(5)` on a list argument",
+"choices":[
+"changes the caller's list too",
+"changes only a local copy",
+"is an error",
+"replaces the caller's variable"
+],
+"answer":0,
+"why":"Both names refer to the same list object. Rebinding (`lst = [...]`) would not affect the caller."
+}
+]
+},
+{
+"after":"Scope",
+"qs":[
+{
+"q":"Inside a function, `count += 1` on a global count raises",
+"choices":[
+"nothing; it changes the global",
+"UnboundLocalError, unless you declare `global count`",
+"SyntaxError",
+"NameError always"
+],
+"answer":1,
+"why":"Assigning makes the name local to the function."
+}
+]
+},
+{
+"after":"Lambdas",
+"qs":[
+{
+"q":"`sorted([\"bb\", \"a\", \"ccc\"], key=lambda s: -len(s))` is",
+"choices":[
+"['ccc', 'bb', 'a']",
+"['a', 'bb', 'ccc']",
+"['bb', 'a', 'ccc']",
+"an error"
+],
+"answer":0,
+"why":"Negating the key reverses the order."
 }
 ]
 }
@@ -788,6 +1036,72 @@ GW.addTrack({
 }
 ]
 }
+],
+"checks":[
+{
+"after":"Slicing",
+"qs":[
+{
+"q":"`a = [10, 20, 30, 40, 50]`. What is `a[1:4]` and `a[-2:]`?",
+"choices":[
+"[20, 30, 40] and [40, 50]",
+"[10, 20, 30, 40] and [50]",
+"[20, 30, 40, 50] and [40, 50]",
+"[20, 30] and [50]"
+],
+"answer":0,
+"why":"Slices include the start and exclude the stop."
+}
+]
+},
+{
+"after":"Sorting with keys",
+"qs":[
+{
+"q":"How do you sort words by length, longest first, then alphabetically?",
+"choices":[
+"words.sort(reverse=True)",
+"words.sort(key=lambda w: (-len(w), w))",
+"sorted(words, key=len)",
+"words.sort(len, reverse=True)"
+],
+"answer":1,
+"why":"A tuple key compares item by item; negating the length reverses only that part."
+}
+]
+},
+{
+"after":"List comprehensions",
+"qs":[
+{
+"q":"`[x * x for x in range(5) if x % 2 == 0]` is",
+"choices":[
+"[0, 4, 16]",
+"[1, 9]",
+"[0, 1, 4, 9, 16]",
+"[4, 16]"
+],
+"answer":0,
+"why":"The if filters before the value is computed."
+}
+]
+},
+{
+"after":"Tuples",
+"qs":[
+{
+"q":"`t = (5)` makes",
+"choices":[
+"a tuple with one item",
+"the int 5",
+"an empty tuple",
+"an error"
+],
+"answer":1,
+"why":"A one-item tuple needs a comma: (5,)."
+}
+]
+}
 ]
 },
 {
@@ -910,6 +1224,56 @@ GW.addTrack({
 "walk":[
 {
 "text":"**Slicing with a step.** `s[::-1]` walks the string backwards. It's the idiomatic reversal, and works on lists and tuples too."
+}
+]
+}
+],
+"checks":[
+{
+"after":"Building strings efficiently",
+"qs":[
+{
+"q":"Why prefer `\"\".join(parts)` over `s += part` in a long loop?",
+"choices":[
+"Strings are immutable, so each += builds a new string, which can be O(n²) overall",
+"+= doesn't work on strings",
+"join sorts the parts",
+"there is no difference"
+],
+"answer":0,
+"why":"join computes the total size once and copies each piece once."
+}
+]
+},
+{
+"after":"f-strings",
+"qs":[
+{
+"q":"What does `f\"{3.14159:.2f}|{7:>4}\"` produce?",
+"choices":[
+"3.14|7",
+"3.14|   7",
+"3.14159|7",
+"3.1|0007"
+],
+"answer":1,
+"why":"`.2f` is 2 decimals; `>4` right-aligns in a width of 4."
+}
+]
+},
+{
+"after":"Comparing strings",
+"qs":[
+{
+"q":"Which is True?",
+"choices":[
+"\"apple\" > \"banana\"",
+"\"Zebra\" < \"apple\"",
+"\"10\" > \"9\"",
+"\"a\" == \"A\""
+],
+"answer":1,
+"why":"Comparison goes by character code, and uppercase letters come before lowercase. \"10\" < \"9\" because \"1\" < \"9\"."
 }
 ]
 }
@@ -1048,6 +1412,72 @@ GW.addTrack({
 }
 ]
 }
+],
+"checks":[
+{
+"after":"Counting",
+"qs":[
+{
+"q":"What does `Counter(\"banana\").most_common(1)` return?",
+"choices":[
+"['a']",
+"[('a', 3)]",
+"{'a': 3}",
+"3"
+],
+"answer":1,
+"why":"A list of (item, count) pairs, highest count first."
+}
+]
+},
+{
+"after":"Keys must be hashable",
+"qs":[
+{
+"q":"Which can be a dictionary key?",
+"choices":[
+"[1, 2]",
+"{1, 2}",
+"(1, 2)",
+"{\"a\": 1}"
+],
+"answer":2,
+"why":"Keys must be immutable (hashable). Tuples of immutable values are fine; lists, sets and dicts are not."
+}
+]
+},
+{
+"after":"Sets",
+"qs":[
+{
+"q":"`{1, 2, 3} & {2, 3, 4}` is",
+"choices":[
+"{2, 3}",
+"{1, 2, 3, 4}",
+"{1, 4}",
+"an error"
+],
+"answer":0,
+"why":"& is intersection, | union, - difference."
+}
+]
+},
+{
+"after":"Comprehensions",
+"qs":[
+{
+"q":"`{w: len(w) for w in [\"hi\", \"hey\", \"hi\"]}` has how many keys?",
+"choices":[
+"3",
+"2",
+"1",
+"5"
+],
+"answer":1,
+"why":"Repeated keys are overwritten."
+}
+]
+}
 ]
 },
 {
@@ -1165,6 +1595,72 @@ GW.addTrack({
 "walk":[
 {
 "text":"**A dict of classes.** Mapping the command word straight to the class replaces an if/elif chain, and `*map(float, nums)` passes however many numbers that shape needs."
+}
+]
+}
+],
+"checks":[
+{
+"after":"Special (\"dunder\") methods",
+"qs":[
+{
+"q":"Which method makes `print(obj)` show a friendly text?",
+"choices":[
+"__init__",
+"__str__",
+"__len__",
+"__eq__"
+],
+"answer":1,
+"why":"__repr__ is the fallback and the developer-facing version."
+}
+]
+},
+{
+"after":"No real private members",
+"qs":[
+{
+"q":"What does a leading underscore, as in `self._balance`, do?",
+"choices":[
+"makes it private; outside access is an error",
+"nothing enforced; it's a convention meaning \"internal\"",
+"makes it read-only",
+"makes it a class attribute"
+],
+"answer":1,
+"why":"Double underscores trigger name mangling, but that's still not true privacy."
+}
+]
+},
+{
+"after":"Inheritance and polymorphism",
+"qs":[
+{
+"q":"In a subclass `__init__`, how do you run the parent's `__init__`?",
+"choices":[
+"super().__init__(...)",
+"parent()",
+"self.__init__()",
+"it runs automatically"
+],
+"answer":0,
+"why":"If the subclass defines __init__, the parent's doesn't run unless you call it."
+}
+]
+},
+{
+"after":"dataclasses",
+"qs":[
+{
+"q":"A @dataclass with fields x and y writes for you",
+"choices":[
+"__init__, __repr__ and __eq__",
+"only __init__",
+"getters and setters",
+"__hash__ always"
+],
+"answer":0,
+"why":"Add order=True for < and >, frozen=True for immutability."
 }
 ]
 }
@@ -1295,6 +1791,171 @@ GW.addTrack({
 }
 ]
 }
+],
+"checks":[
+{
+"after":"Handling them",
+"qs":[
+{
+"q":"In try/except/else/finally, when does `else` run?",
+"choices":[
+"only if the try block raised no exception",
+"only if an exception was caught",
+"always, before finally",
+"never, it's not valid Python"
+],
+"answer":0,
+"why":"finally always runs; else runs only on success."
+}
+]
+},
+{
+"after":"Raising your own",
+"qs":[
+{
+"q":"Which is the better habit?",
+"choices":[
+"`except:` to catch everything",
+"catch the specific exceptions you expect, like `except ValueError:`",
+"never use exceptions",
+"catch and ignore errors with pass"
+],
+"answer":1,
+"why":"A bare except also hides your own bugs, and even Ctrl+C."
+}
+]
+},
+{
+"after":"Common exceptions",
+"qs":[
+{
+"q":"`{\"a\": 1}[\"b\"]` raises",
+"choices":[
+"IndexError",
+"KeyError",
+"ValueError",
+"nothing; it returns None"
+],
+"answer":1,
+"why":"Use d.get(\"b\") to get None instead."
+}
+]
+},
+{
+"after":"assert",
+"qs":[
+{
+"q":"Should you use assert to check user input?",
+"choices":[
+"yes, always",
+"no: asserts can be switched off with python -O; they're for your own assumptions",
+"only for numbers",
+"only in classes"
+],
+"answer":1,
+"why":"Raise a ValueError for bad input instead."
+}
+]
+}
+]
+},
+{
+"type":"exam",
+"id":"py-exam-2",
+"title":"Python exam 2: collections, classes and errors",
+"minutes":30,
+"quiz":[
+{
+"q":"Output?",
+"choices":[
+"{'a': [1, 2]}",
+"{'a': [2]}",
+"{'a': [1], 'a': [2]}",
+"KeyError"
+],
+"code":"d = {}\nd.setdefault(\"a\", []).append(1)\nd.setdefault(\"a\", []).append(2)\nprint(d)",
+"lang":"python",
+"answer":0,
+"why":"setdefault returns the existing list the second time."
+},
+{
+"q":"What is `sorted({3: \"c\", 1: \"a\", 2: \"b\"})`?",
+"choices":[
+"[1, 2, 3]",
+"['a', 'b', 'c']",
+"[(1, 'a'), (2, 'b'), (3, 'c')]",
+"an error"
+],
+"answer":0,
+"why":"Iterating a dict gives its keys."
+},
+{
+"q":"`s = \"hello\"; s[0] = \"H\"` gives",
+"choices":[
+"\"Hello\"",
+"TypeError: strings are immutable",
+"\"Hhello\"",
+"nothing"
+],
+"answer":1,
+"why":"Build a new string: \"H\" + s[1:]."
+},
+{
+"q":"Which makes two `Point` objects with equal x and y compare equal with ==?",
+"choices":[
+"nothing; == always compares identity",
+"defining __eq__ (a @dataclass does this for you)",
+"defining __str__",
+"inheriting from object"
+],
+"answer":1,
+"why":"Without __eq__, == falls back to identity."
+},
+{
+"q":"Output?",
+"choices":[
+"AC",
+"ABC",
+"BC",
+"A"
+],
+"code":"try:\n    int(\"x\")\nexcept ValueError:\n    print(\"A\", end=\"\")\nelse:\n    print(\"B\", end=\"\")\nfinally:\n    print(\"C\")",
+"lang":"python",
+"answer":0,
+"why":"else runs only when no exception happened."
+},
+{
+"q":"`a = [[0] * 3] * 2; a[0][0] = 1; print(a)` prints",
+"choices":[
+"[[1, 0, 0], [0, 0, 0]]",
+"[[1, 0, 0], [1, 0, 0]]",
+"an error",
+"[[1, 1, 1], [0, 0, 0]]"
+],
+"answer":1,
+"why":"Both rows are the same list. Use [[0] * 3 for _ in range(2)]."
+}
+],
+"tasks":[
+{
+"title":"Gradebook",
+"level":"medium",
+"prompt":"Read lines of the form `name subject mark` until input ends (mark is an integer 0 to 100). A line that doesn't have three parts, or whose mark isn't an integer in range, is skipped and counted as bad. Print each student, sorted by average mark descending and then by name, as `name average` with one decimal. Finally print `bad lines: N`.",
+"tests":[
+{
+"in":"asha maths 90\nravi maths 70\nasha physics 80\nravi physics abc\nmeena maths 85\nravi chem 100\noops\n",
+"out":"asha 85.0\nmeena 85.0\nravi 85.0\nbad lines: 2"
+},
+{
+"in":"x a 101\ny b -5\nz c 50\n",
+"out":"z 50.0\nbad lines: 2",
+"hidden":true
+}
+],
+"solution":{
+"python":"import sys\nfrom collections import defaultdict\n\nmarks = defaultdict(list)          # name -> list of marks\nbad = 0\nfor line in sys.stdin:\n    parts = line.split()\n    if not parts:\n        continue                   # ignore blank lines entirely\n    try:\n        if len(parts) != 3:\n            raise ValueError(\"need name subject mark\")\n        name, _subject, mark_text = parts\n        mark = int(mark_text)      # raises ValueError for \"abc\"\n        if not 0 <= mark <= 100:\n            raise ValueError(\"mark out of range\")\n    except ValueError:\n        bad += 1\n        continue\n    marks[name].append(mark)\n\naverages = {name: sum(ms) / len(ms) for name, ms in marks.items()}\nfor name in sorted(averages, key=lambda n: (-averages[n], n)):\n    print(f\"{name} {averages[name]:.1f}\")\nprint(f\"bad lines: {bad}\")\n"
+}
+}
 ]
 }
 ]
@@ -1406,6 +2067,56 @@ GW.addTrack({
 }
 ]
 }
+],
+"checks":[
+{
+"after":"Generators",
+"qs":[
+{
+"q":"What is `list(x * 2 for x in range(3))`?",
+"choices":[
+"[0, 2, 4]",
+"[2, 4, 6]",
+"a generator object",
+"[0, 1, 2, 0, 1, 2]"
+],
+"answer":0,
+"why":"The generator expression is lazy; list() pulls every value."
+}
+]
+},
+{
+"after":"Handy built-ins",
+"qs":[
+{
+"q":"`list(zip([1, 2, 3], \"ab\"))` is",
+"choices":[
+"[(1, 'a'), (2, 'b'), (3, None)]",
+"[(1, 'a'), (2, 'b')]",
+"[1, 'a', 2, 'b', 3]",
+"an error: different lengths"
+],
+"answer":1,
+"why":"zip stops at the shortest input."
+}
+]
+},
+{
+"after":"Comprehensions and generator expressions",
+"qs":[
+{
+"q":"Why is `sum(x * x for x in range(10**7))` lighter on memory than `sum([x * x for x in range(10**7)])`?",
+"choices":[
+"the generator makes one value at a time instead of building a list of 10^7 items",
+"it's faster to type",
+"sum works only on generators",
+"it isn't"
+],
+"answer":0,
+"why":"Both give the same result."
+}
+]
+}
 ]
 },
 {
@@ -1509,6 +2220,72 @@ GW.addTrack({
 "walk":[
 {
 "text":"**Memoisation turns exponential into O(r·c).** Without the cache, the same cells are recomputed through many different routes. With it, each (i, j) is computed once."
+}
+]
+}
+],
+"checks":[
+{
+"after":"collections",
+"qs":[
+{
+"q":"Why is `deque.popleft()` better than `list.pop(0)` in a BFS?",
+"choices":[
+"popleft is O(1); pop(0) shifts every remaining element, O(n)",
+"pop(0) returns the wrong element",
+"lists can't hold tuples",
+"they're the same"
+],
+"answer":0,
+"why":"A list is an array; a deque is built for both ends."
+}
+]
+},
+{
+"after":"heapq: a min-heap on a list",
+"qs":[
+{
+"q":"After `heapq.heappush` of 5, 1, 3 into an empty list h, what is `h[0]`?",
+"choices":[
+"5",
+"1",
+"3",
+"unknown"
+],
+"answer":1,
+"why":"h[0] is always the smallest item. The rest of the list is only partly ordered."
+}
+]
+},
+{
+"after":"bisect: binary search on a sorted list",
+"qs":[
+{
+"q":"`bisect_left([1, 3, 3, 5], 3)` is",
+"choices":[
+"1",
+"2",
+"3",
+"True"
+],
+"answer":0,
+"why":"The first position where 3 could go; bisect_right gives 3."
+}
+]
+},
+{
+"after":"functools.lru_cache",
+"qs":[
+{
+"q":"What does `@lru_cache(maxsize=None)` add to a recursive fib?",
+"choices":[
+"it remembers results, turning exponential time into linear",
+"it limits recursion depth",
+"it makes it iterative",
+"nothing for recursive functions"
+],
+"answer":0,
+"why":"Arguments must be hashable."
 }
 ]
 }
@@ -1617,6 +2394,56 @@ GW.addTrack({
 }
 ]
 }
+],
+"checks":[
+{
+"after":"Speed tips",
+"qs":[
+{
+"q":"For reading 10^6 numbers fastest in Python, use",
+"choices":[
+"`sys.stdin.read().split()` once",
+"`input()` one million times",
+"`eval(input())`",
+"a for loop over `range` with `int(input())`"
+],
+"answer":0,
+"why":"One big read avoids a million slow function calls."
+}
+]
+},
+{
+"after":"Graphs as dicts of lists",
+"qs":[
+{
+"q":"`adj = defaultdict(list)` helps because",
+"choices":[
+"it sorts the neighbours",
+"`adj[u].append(v)` works even the first time u appears",
+"it stops duplicate edges",
+"it's faster than a list"
+],
+"answer":1,
+"why":"Missing keys start as an empty list."
+}
+]
+},
+{
+"after":"Dijkstra with heapq",
+"qs":[
+{
+"q":"Why do Python Dijkstra implementations skip `if d > dist[u]: continue`?",
+"choices":[
+"the heap may hold outdated entries for a vertex; skip those",
+"to avoid negative weights",
+"to stop early",
+"it's required by heapq"
+],
+"answer":0,
+"why":"heapq has no decrease-key, so we push duplicates instead."
+}
+]
+}
 ]
 },
 {
@@ -1696,6 +2523,56 @@ GW.addTrack({
 "walk":[
 {
 "text":"**`with` blocks are a stack.** The most recently entered context is always the first to exit. That's why nested `with` statements, and this simulation, use last-in-first-out order."
+}
+]
+}
+],
+"checks":[
+{
+"after":"Closures",
+"qs":[
+{
+"q":"What prints? `fs = [lambda: i for i in range(3)]; print([f() for f in fs])`",
+"choices":[
+"[0, 1, 2]",
+"[2, 2, 2]",
+"[0, 0, 0]",
+"an error"
+],
+"answer":1,
+"why":"Closures capture the variable, not its value at the time; all three see the final i. Use `lambda i=i: i` to capture the value."
+}
+]
+},
+{
+"after":"Context managers: `with`",
+"qs":[
+{
+"q":"`with open(\"f.txt\") as f:` guarantees that",
+"choices":[
+"the file is closed when the block ends, even if an exception happens",
+"the file exists",
+"the file is read completely",
+"nothing else can open it"
+],
+"answer":0,
+"why":"Cleanup happens in __exit__."
+}
+]
+},
+{
+"after":"Decorators",
+"qs":[
+{
+"q":"`@timer` above `def f(): ...` means",
+"choices":[
+"f = timer(f)",
+"timer is called every time Python starts",
+"f is called once immediately",
+"f becomes a class"
+],
+"answer":0,
+"why":"Use functools.wraps inside to keep f's name and docstring."
 }
 ]
 }

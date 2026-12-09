@@ -156,6 +156,36 @@ for (let c = from; c <= to; c += step) {
 --- walk
 **Destructuring.** `const [a, b, c] = array` names the first three items in one line. It's the JavaScript equivalent of Python's `a, b, c = ...`.
 
+--- check Declaring variables
+? What's the difference between `let` and `const`?
+- const is faster
++ a const variable can't be reassigned, though an object it holds can still be changed
+- let is global, const is local
+- there's none
+> `const arr = []; arr.push(1)` is fine; `arr = []` is an error.
+--- check One thread, an event loop
+? A long-running loop in JavaScript in a web page will
++ freeze the page, because the single thread can't do anything else
+- run in the background automatically
+- be split across CPU cores
+- be paused by the browser every second
+> Heavy work goes in Web Workers (this site runs your code in one).
+
+--- check Hello, world
+? Which writes to the browser console or the terminal in Node?
++ console.log
+- print
+- printf
+- System.out.println
+> console.error writes to standard error.
+--- check Semicolons
+? `return` then the value on the next line, as in `return\n  5;`, returns
+- 5
++ undefined
+- an error
+- null
+> Automatic semicolon insertion ends the return line. Keep the value on the same line.
+
 === lesson js-types
 title: Values, types and coercion
 minutes: 18
@@ -344,6 +374,36 @@ const exact = 2n ** BigInt(n);               // BigInt literals end in n; never 
 console.log(exact.toString());
 --- walk
 **Doubles have 53 bits of mantissa.** Above 2⁵³ − 1 (`Number.MAX_SAFE_INTEGER`), not every integer can be represented. Powers of two are stored exactly, but JavaScript prints a double with only as many digits as it needs to identify it, so 2⁶⁰ prints as `1152921504606847000`. BigInt has no limit and prints every digit.
+
+--- check Coercion: == versus ===
+? Which is true?
+- 0 === "0"
++ 0 == "0"
+- null === undefined
+- [] === []
+> == converts types before comparing. Use === to avoid surprises.
+--- check Numbers are doubles
+? What does `0.1 + 0.2 === 0.3` give?
+- true
++ false
+- an error
+- undefined
+> All numbers are 64-bit floating point.
+
+--- check Truthy and falsy
+? Which of these is truthy?
+- 0
+- ""
+- NaN
++ []
+> Empty arrays and objects are truthy.
+--- check Checking types
+? `typeof null` is
+- "null"
++ "object"
+- "undefined"
+- "number"
+> A famous old mistake kept for compatibility. Check with `x === null`.
 
 === lesson js-functions
 title: Functions and closures
@@ -548,6 +608,36 @@ while ((line = prompt()) !== null) {
 --- walk
 **Rest and spread.** In the parameter list, `...fns` gathers all arguments into an array (rest). In the call, `...array` spreads an array into separate arguments.
 
+--- check The classic loop trap
+? `for (var i = 0; i < 3; i++) setTimeout(() => console.log(i));` prints
+- 0 1 2
++ 3 3 3
+- nothing
+- 2 2 2
+> var has one shared i for the whole function. With let, each iteration gets its own i and it prints 0 1 2.
+--- check this
+? Inside an arrow function, `this` is
++ the `this` of the surrounding code (arrows don't have their own)
+- always the global object
+- the arrow function itself
+- undefined, always
+> That's why arrows are handy for callbacks inside methods.
+
+--- check Closures
+? `function counter() { let n = 0; return () => ++n; }` `const c = counter(); c(); c();` What does the second call return?
+- 1
++ 2
+- 0
+- undefined
+> The arrow keeps its own n alive between calls.
+--- check Destructuring
+? `const [a, , b = 9] = [1, 2];` gives
++ a = 1, b = 9
+- a = 1, b = 2
+- a = 1, b = undefined
+- an error
+> The empty slot skips 2; b has no value there, so its default applies.
+
 === lesson js-arrays
 title: Arrays and their methods
 minutes: 20
@@ -731,6 +821,36 @@ console.log(JSON.stringify(unique));
 console.log(JSON.stringify(chunks));
 --- walk
 **`[...new Set(xs)]`** is the idiomatic dedupe. Sets compare with `===`, so it works for numbers and strings but treats two equal-looking objects as different.
+
+--- check The sort trap
+? What is `[10, 9, 1].sort()`?
+- [1, 9, 10]
++ [1, 10, 9]
+- [10, 9, 1]
+- an error
+> The default sort compares strings. Use `sort((a, b) => a - b)`.
+--- check The functional trio
+? `[1, 2, 3, 4].filter(x => x % 2).map(x => x * 10)` is
++ [10, 30]
+- [20, 40]
+- [10, 20, 30, 40]
+- [1, 3]
+> filter keeps odd numbers (x % 2 is 1, truthy), then map multiplies.
+
+--- check Creating arrays
+? `Array(3).fill([])` gives three
+- separate empty arrays
++ references to the same array
+- undefined values
+- empty strings
+> Use Array.from({ length: 3 }, () => []).
+--- check Map and Set
+? `new Set([1, 1, 2]).size` is
+- 3
++ 2
+- 1
+- undefined
+> [...new Set(arr)] removes duplicates.
 
 === exam js-exam-1
 title: JavaScript exam 1
@@ -1031,6 +1151,36 @@ console.log(`made: ${Vehicle.made}`);
 --- walk
 **`super.description`** calls the parent's getter with the current `this`, so the subclass extends the text instead of repeating it.
 
+--- check Equality of objects
+? `{a: 1} === {a: 1}` is
+- true
++ false
+- an error
+- undefined
+> Objects compare by identity; these are two different objects.
+--- check Prototypes: what classes really are
+? A class method like `speak()` is stored
+- in every object separately
++ once, on the class's prototype, shared by all instances
+- in a global table
+- only on the first object created
+> Objects find it by following their prototype link.
+
+--- check Object literals
+? `const k = "x"; const o = { [k]: 1 };` What is `o.x`?
++ 1
+- undefined
+- "k"
+- an error
+> Square brackets compute the key.
+--- check Classes
+? A `static` method is called on
+- each object
++ the class itself, as in Point.origin()
+- the prototype only
+- nothing; it's private
+> Static methods don't see instance fields through this.
+
 === lesson js-async
 title: Asynchronous code: callbacks, promises, async/await
 minutes: 22
@@ -1233,6 +1383,36 @@ while ((line = prompt()) !== null) {
 }
 --- walk
 **Three stages.** First the whole script runs (sync). Then the microtask queue is drained completely (promises and queueMicrotask, in the order they were queued). Only then does the next macrotask (setTimeout) run.
+
+--- check async / await
+? What does an `async` function return?
+- the value directly
++ always a Promise
+- undefined
+- a callback
+> `return 5` from an async function resolves its promise with 5.
+--- check Microtasks before macrotasks
+? Order of `setTimeout(() => log("A")); Promise.resolve().then(() => log("B")); log("C");`
+- A B C
++ C B A
+- C A B
+- B C A
+> Sync code first, then microtasks (promises), then timers.
+
+--- check Promises
+? A `.then` callback runs
++ after the promise settles, never immediately in the same line
+- immediately
+- only if it rejects
+- once per second
+> Even an already-resolved promise runs callbacks later, as a microtask.
+--- check Running things in parallel
+? Three independent fetches done with three awaits in a row take
++ about the sum of their times; Promise.all would take about the longest
+- the same as Promise.all
+- three times the longest
+- no time
+> Start them all, then await together.
 
 === lesson js-errors
 title: Errors and debugging
@@ -1458,6 +1638,162 @@ while ((line = prompt()) !== null) {
 --- walk
 **JSON is stricter than JavaScript.** Keys must be in double quotes, so `{name:"x"}` is a valid object literal in code but invalid JSON.
 
+--- check Silent failures
+? `const n = Number("12px");` gives
+- 12
++ NaN, with no error thrown
+- a TypeError
+- "12px"
+> Many JavaScript operations fail quietly. Check with Number.isNaN.
+--- check Custom errors
+? Why set `this.name` in a custom Error class?
++ So messages and stack traces show your error's name instead of "Error"
+- It's required or the class won't compile
+- It makes the error catchable
+- It stops the error from propagating
+> `instanceof` is what you use to tell error types apart in catch.
+
+--- check Error types you'll meet
+? `undefined.x` throws
++ TypeError
+- ReferenceError
+- SyntaxError
+- RangeError
+> ReferenceError is for a name that doesn't exist at all.
+--- check Debugging
+? What does `debugger;` do in browser code?
++ pauses execution there when the developer tools are open
+- prints the stack
+- throws an error
+- nothing, ever
+> Breakpoints in DevTools do the same without editing code.
+
+=== exam js-exam-2
+title: JavaScript exam 2: objects, async and errors
+minutes: 30
+--- quiz
+? Output order?
+```js
+console.log(1);
+setTimeout(() => console.log(2), 0);
+Promise.resolve().then(() => console.log(3));
+console.log(4);
+```
+- 1 2 3 4
++ 1 4 3 2
+- 1 3 4 2
+- 1 4 2 3
+> Synchronous code, then microtasks, then timers.
+? `const o = { n: 1, get() { return this.n; } }; const f = o.get; f();` returns
+- 1
++ undefined (or throws in strict mode), because `this` is lost
+- o
+- the function itself
+> Call it as o.get(), or bind it: o.get.bind(o).
+? What does `await` do with a rejected promise?
++ throws the rejection reason, so try/catch can handle it
+- returns undefined
+- ignores it
+- returns the Error object
+> Unhandled, it rejects the async function's own promise.
+? `class A { #x = 1; }` then `new A().#x` outside the class
+- returns 1
++ is a syntax error: #x is private
+- returns undefined
+- works in old browsers only
+> # fields are private at runtime, unlike TypeScript's private.
+? `JSON.parse("{'a': 1}")`
+- returns {a: 1}
++ throws SyntaxError: JSON needs double quotes
+- returns null
+- returns the string
+> Wrap JSON.parse in try/catch when the text comes from outside.
+? `Promise.all([p1, p2])` when p2 rejects
++ rejects with p2's reason
+- resolves with [p1's value, undefined]
+- waits forever
+- resolves with p1's value only
+> Use Promise.allSettled to get every outcome.
+--- task
+title: Inventory with validation
+level: medium
+--- prompt
+Read commands, one per line: `add name qty`, `remove name qty` and `show`. Keep an inventory in a class. `remove` of more than is in stock, or of an unknown item, throws a custom `StockError`; catch it in the main loop and print `error: ` plus its message (`not enough name` or `unknown name`). A quantity that isn't a positive integer prints `error: bad quantity`. `show` prints every item with quantity above zero as `name qty`, sorted by name, or `empty`.
+--- test
+add pen 5
+add cup 2
+remove pen 3
+remove cup 5
+remove ink 1
+add pen x
+show
+~~~
+error: not enough cup
+error: unknown ink
+error: bad quantity
+cup 2
+pen 2
+--- test hidden
+add a 1
+remove a 1
+show
+~~~
+empty
+--- solution js
+// A custom error type, so the main loop can tell our errors from bugs.
+class StockError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = 'StockError';
+  }
+}
+
+class Inventory {
+  #items = new Map();   // private: only the methods below can change stock
+
+  add(name, qty) {
+    this.#items.set(name, (this.#items.get(name) ?? 0) + qty);
+  }
+
+  remove(name, qty) {
+    if (!this.#items.has(name)) throw new StockError(`unknown ${name}`);
+    const have = this.#items.get(name);
+    if (qty > have) throw new StockError(`not enough ${name}`);
+    this.#items.set(name, have - qty);
+  }
+
+  lines() {
+    return [...this.#items]
+      .filter(([, q]) => q > 0)
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+      .map(([n, q]) => `${n} ${q}`);
+  }
+}
+
+const inv = new Inventory();
+const lines = require('fs').readFileSync(0, 'utf8').split('\n');
+for (const line of lines) {
+  const [cmd, name, qtyText] = line.trim().split(/\s+/);
+  if (!cmd) continue;
+  try {
+    if (cmd === 'show') {
+      const out = inv.lines();
+      console.log(out.length ? out.join('\n') : 'empty');
+      continue;
+    }
+    const qty = Number(qtyText);
+    if (!Number.isInteger(qty) || qty <= 0) {    // Number("x") is NaN: not an integer
+      console.log('error: bad quantity');
+      continue;
+    }
+    if (cmd === 'add') inv.add(name, qty);
+    else inv.remove(name, qty);
+  } catch (e) {
+    if (e instanceof StockError) console.log(`error: ${e.message}`);
+    else throw e;                                // a real bug: don't hide it
+  }
+}
+
 
 === group Going further
 
@@ -1579,6 +1915,29 @@ console.log(out);
 --- walk
 **A function as the replacement.** `replace` calls it for every match with the groups as arguments, so each placeholder can be decided separately. `(?: )` groups without capturing.
 
+--- check Regular expressions
+? Does `/^\d{3}$/.test("1234")` return true?
+- yes
++ no: ^ and $ require exactly 3 digits
+- only with the g flag
+- it throws
+> Without the anchors, it would match the first three digits inside "1234".
+--- check Everyday methods
+? What does `"a,b,,c".split(",")` return?
+- ["a", "b", "c"]
++ ["a", "b", "", "c"]
+- ["a,b,,c"]
+- an error
+> Empty pieces between separators are kept.
+
+--- check Unicode
+? `"😀".length` is
+- 1
++ 2
+- 4
+- 0
+> length counts UTF-16 code units. [..."😀"].length is 1.
+
 === lesson js-generators
 title: Iterators, generators and the spread syntax
 minutes: 20
@@ -1698,6 +2057,29 @@ while ((line = prompt()) !== null) {
 }
 --- walk
 **`#private` fields** are enforced by the language: code outside the class can't read `list.#head` at all (it's a syntax error), unlike the `_name` convention.
+
+--- check Generators
+? `function* g() { yield 1; yield 2; }` then `[...g()]` is
++ [1, 2]
+- [g]
+- 2
+- an empty array
+> Spreading pulls every yielded value.
+--- check Making your own class iterable
+? Which method makes `for (const x of obj)` work?
+- obj.forEach
+- obj.length
++ obj[Symbol.iterator]
+- obj.next only
+> for...of asks for an iterator through Symbol.iterator.
+
+--- check
+? What does `gen.next()` return when a generator has finished?
++ { value: undefined, done: true }
+- null
+- it throws
+- the first value again
+> for...of stops when done is true.
 
 === lesson js-dsa
 title: Data structures and algorithms in JavaScript
@@ -1867,6 +2249,36 @@ while (ready.length) {
 console.log(order.length === n ? order.join(" ") : "impossible");
 --- walk
 **Cycle detection for free.** Courses on a cycle never reach in-degree 0, so they're never output. If the order is shorter than n, there was a cycle.
+
+--- check Queues
+? Using `arr.shift()` to dequeue in a BFS over n nodes costs
+- O(n) overall
++ up to O(n²) overall, because each shift moves the remaining elements
+- O(log n) per call
+- nothing extra
+> Keep a head index into the array instead.
+--- check Maps vs objects for dictionaries
+? Why use a Map for counting words from user input?
++ Object keys can collide with built-in names like "constructor" or "__proto__"; Map keys can't
+- Maps are always sorted
+- objects can't hold numbers
+- Maps use less memory in every case
+> Map also keeps insertion order and has a size property.
+
+--- check A binary heap
+? In an array heap, the parent of index i is
++ Math.floor((i - 1) / 2)
+- i / 2
+- i - 1
+- 2 * i
+> Children are 2i + 1 and 2i + 2.
+--- check Sorting numbers
+? Which comparator sorts numbers largest first?
+- (a, b) => a - b
++ (a, b) => b - a
+- (a, b) => a > b
+- no comparator
+> Returning a boolean isn't a valid comparator.
 
 === exam js-exam-final
 title: JavaScript final exam

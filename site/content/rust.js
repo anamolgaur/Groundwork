@@ -122,6 +122,56 @@ GW.addTrack({
 }
 ]
 }
+],
+"checks":[
+{
+"after":"Compiler errors are the teacher",
+"qs":[
+{
+"q":"Rust code with a borrow error",
+"choices":[
+"doesn't compile; the compiler explains the problem",
+"compiles with a warning",
+"crashes at runtime",
+"runs but leaks memory"
+],
+"answer":0,
+"why":"Most bugs that are crashes in C are compile errors in Rust."
+}
+]
+},
+{
+"after":"Cargo",
+"qs":[
+{
+"q":"What does `cargo run` do?",
+"choices":[
+"only checks syntax",
+"builds the project if needed, then runs it",
+"publishes the crate",
+"runs the tests"
+],
+"answer":1,
+"why":"cargo build --release makes an optimised build."
+}
+]
+},
+{
+"after":"Hello, Rust",
+"qs":[
+{
+"q":"Why does `println!` have an exclamation mark?",
+"choices":[
+"it's a macro, not a function",
+"it's unsafe",
+"it panics on error",
+"it prints in bold"
+],
+"answer":0,
+"why":"Macros can take a variable number of arguments and check the format string at compile time."
+}
+]
+}
 ]
 },
 {
@@ -234,6 +284,72 @@ GW.addTrack({
 "walk":[
 {
 "text":"**Expressions everywhere.** `if`, `match`, blocks and `loop` all produce values in Rust. That's why a function can end with an expression and no `return`."
+}
+]
+}
+],
+"checks":[
+{
+"after":"Immutable by default",
+"qs":[
+{
+"q":"`let x = 5; x = 6;` gives",
+"choices":[
+"x = 6",
+"a compile error: x is not mutable",
+"a warning only",
+"a panic"
+],
+"answer":1,
+"why":"Write `let mut x = 5;` to allow changes."
+}
+]
+},
+{
+"after":"if and loops are expressions",
+"qs":[
+{
+"q":"`let n = if a > b { a } else { b };` is",
+"choices":[
+"valid: if returns the value of its branch",
+"invalid: if is a statement",
+"valid only with return",
+"valid only with semicolons inside the braces"
+],
+"answer":0,
+"why":"A semicolon after `a` would make the branch return () and fail to compile."
+}
+]
+},
+{
+"after":"Types",
+"qs":[
+{
+"q":"What happens with `let x: u8 = 255; let y = x + 1;` in a debug build?",
+"choices":[
+"y is 256",
+"y is 0 silently",
+"it panics with \"attempt to add with overflow\"",
+"a compile error always"
+],
+"answer":2,
+"why":"Release builds wrap. Use checked_add or wrapping_add to be explicit."
+}
+]
+},
+{
+"after":"Reading input",
+"qs":[
+{
+"q":"Why `.trim()` before `.parse::<i32>()` on a line from stdin?",
+"choices":[
+"the line ends with a newline, which parse rejects",
+"parse needs uppercase",
+"it makes parsing faster",
+"it isn't needed"
+],
+"answer":0,
+"why":"\"5\\n\".parse::<i32>() is an Err."
 }
 ]
 }
@@ -352,6 +468,72 @@ GW.addTrack({
 }
 ]
 }
+],
+"checks":[
+{
+"after":"Why?",
+"qs":[
+{
+"q":"`let s = String::from(\"hi\"); let t = s; println!(\"{}\", s);`",
+"choices":[
+"prints hi",
+"doesn't compile: s was moved into t",
+"prints an empty string",
+"panics"
+],
+"answer":1,
+"why":"Only one owner at a time. Use s.clone() for a second copy."
+}
+]
+},
+{
+"after":"Copy types",
+"qs":[
+{
+"q":"Why does `let a = 5; let b = a;` leave `a` usable?",
+"choices":[
+"integers are Copy: assigning copies the bits instead of moving",
+"integers are references",
+"the compiler ignores ints",
+"it doesn't; a is moved"
+],
+"answer":0,
+"why":"Types that own heap memory, like String and Vec, are not Copy."
+}
+]
+},
+{
+"after":"Clone for an explicit deep copy",
+"qs":[
+{
+"q":"After `let b = a.clone();` with a String a, which are usable?",
+"choices":[
+"both a and b",
+"only b",
+"only a",
+"neither"
+],
+"answer":0,
+"why":"clone copies the heap data, so each has its own."
+}
+]
+},
+{
+"after":"Functions take ownership too",
+"qs":[
+{
+"q":"`fn take(s: String) {}` After `take(s);`, can you use s?",
+"choices":[
+"yes",
+"no, it moved into the function",
+"only to print it",
+"only if it's mut"
+],
+"answer":1,
+"why":"Take &String or &str to only borrow it."
+}
+]
+}
 ]
 },
 {
@@ -467,6 +649,56 @@ GW.addTrack({
 "walk":[
 {
 "text":"**Zero-copy parsing.** `split` yields `&str` slices of the original line, so no text is copied. Lifetime elision ties the output's lifetime to the single input reference automatically."
+}
+]
+}
+],
+"checks":[
+{
+"after":"The borrowing rule",
+"qs":[
+{
+"q":"At one time you may have",
+"choices":[
+"any number of &mut references",
+"either many & references or exactly one &mut",
+"one & and one &mut",
+"only one reference of any kind"
+],
+"answer":1,
+"why":"This rule is what rules out data races at compile time."
+}
+]
+},
+{
+"after":"Slices",
+"qs":[
+{
+"q":"What is the type of `&s[0..3]` when s is a String?",
+"choices":[
+"String",
+"&str",
+"&String",
+"[char]"
+],
+"answer":1,
+"why":"Slices borrow part of the data without copying it."
+}
+]
+},
+{
+"after":"Lifetimes",
+"qs":[
+{
+"q":"Why doesn't `fn longest(a: &str, b: &str) -> &str` compile without a lifetime?",
+"choices":[
+"the compiler can't tell which input the returned reference borrows from",
+"&str can't be returned",
+"two references aren't allowed",
+"strings need clone"
+],
+"answer":0,
+"why":"`fn longest<'a>(a: &'a str, b: &'a str) -> &'a str` ties them together."
 }
 ]
 }
@@ -669,6 +901,56 @@ GW.addTrack({
 }
 ]
 }
+],
+"checks":[
+{
+"after":"Enums carry data",
+"qs":[
+{
+"q":"A `match` on an enum that leaves out a variant",
+"choices":[
+"compiles and does nothing for it",
+"doesn't compile unless you add `_ =>`",
+"panics if that variant appears",
+"returns None"
+],
+"answer":1,
+"why":"Matches must be exhaustive."
+}
+]
+},
+{
+"after":"Structs and methods",
+"qs":[
+{
+"q":"A method that changes the struct takes",
+"choices":[
+"self",
+"&self",
+"&mut self",
+"mut self only"
+],
+"answer":2,
+"why":"&self reads, &mut self changes, self consumes."
+}
+]
+},
+{
+"after":"Patterns",
+"qs":[
+{
+"q":"`match n { 1 | 2 => \"small\", 3..=9 => \"mid\", _ => \"big\" }` with n = 9 gives",
+"choices":[
+"\"small\"",
+"\"mid\"",
+"\"big\"",
+"doesn't compile"
+],
+"answer":1,
+"why":"..= includes the end."
+}
+]
+}
 ]
 },
 {
@@ -793,6 +1075,56 @@ GW.addTrack({
 }
 ]
 }
+],
+"checks":[
+{
+"after":"The ? operator",
+"qs":[
+{
+"q":"Inside `fn f() -> Result<i32, String>`, what does `let n = parse()?;` do on an Err?",
+"choices":[
+"returns that Err from f immediately",
+"panics",
+"sets n to 0",
+"ignores the error"
+],
+"answer":0,
+"why":"On Ok it unwraps the value. It only works in functions that return Result or Option."
+}
+]
+},
+{
+"after":"Handy methods",
+"qs":[
+{
+"q":"`\"x\".parse::<i32>().unwrap_or(0)` is",
+"choices":[
+"a panic",
+"0",
+"\"x\"",
+"None"
+],
+"answer":1,
+"why":"unwrap() would panic here."
+}
+]
+},
+{
+"after":"panic!",
+"qs":[
+{
+"q":"When is `panic!` (or unwrap) the right choice?",
+"choices":[
+"for bugs that should never happen, not for bad user input",
+"for every error",
+"never",
+"only in tests"
+],
+"answer":0,
+"why":"Return a Result for errors the caller can handle."
+}
+]
+}
 ]
 },
 {
@@ -914,6 +1246,167 @@ GW.addTrack({
 }
 ]
 }
+],
+"checks":[
+{
+"after":"Iterators",
+"qs":[
+{
+"q":"`(1..4).map(|x| x * 2).collect::<Vec<_>>()` is",
+"choices":[
+"[2, 4, 6, 8]",
+"[2, 4, 6]",
+"[1, 2, 3]",
+"a lazy iterator"
+],
+"answer":1,
+"why":"1..4 excludes 4; collect runs the lazy chain."
+}
+]
+},
+{
+"after":"Traits",
+"qs":[
+{
+"q":"A trait is closest to which C++/Java idea?",
+"choices":[
+"an interface (a set of methods a type promises to provide)",
+"a template specialisation only",
+"a struct",
+"a macro"
+],
+"answer":0,
+"why":"Traits can also have default method bodies."
+}
+]
+},
+{
+"after":"Collections",
+"qs":[
+{
+"q":"`v.get(10)` on a Vec of 3 items returns",
+"choices":[
+"None",
+"a panic",
+"0",
+"the last item"
+],
+"answer":0,
+"why":"v[10] would panic."
+}
+]
+},
+{
+"after":"Trait objects",
+"qs":[
+{
+"q":"`Box<dyn Trait>` lets you",
+"choices":[
+"store values of different types that implement the trait in one Vec",
+"avoid heap allocation",
+"make generics faster",
+"skip implementing the trait"
+],
+"answer":0,
+"why":"Calls go through a vtable, like C++ virtual functions."
+}
+]
+}
+]
+},
+{
+"type":"exam",
+"id":"rust-exam-2",
+"title":"Rust exam 2: structs, enums, errors and traits",
+"minutes":30,
+"quiz":[
+{
+"q":"What does `Some(3).map(|x| x * 2)` give?",
+"choices":[
+"Some(6)",
+"6",
+"None",
+"a compile error"
+],
+"answer":0,
+"why":"map works on the value inside, if there is one."
+},
+{
+"q":"Why won't this compile? `let v = vec![1]; let r = &v[0]; v.push(2);` (with `let mut v`)",
+"choices":[
+"push needs &mut v while r still borrows v",
+"vectors can't grow",
+"r must be mutable",
+"push takes ownership of v"
+],
+"answer":0,
+"why":"push may move the data, which would leave r dangling."
+},
+{
+"q":"`#[derive(Debug, Clone, PartialEq)]` on a struct gives it",
+"choices":[
+"{:?} printing, .clone() and ==",
+"a constructor",
+"Display",
+"sorting"
+],
+"answer":0,
+"why":"Derive PartialOrd/Ord too for sorting."
+},
+{
+"q":"A function returns `Result<u32, ParseIntError>`. Which line inside it is fine?",
+"choices":[
+"`let n: u32 = s.parse();`",
+"`let n: u32 = s.parse()?;`",
+"`let n = s.parse().unwrap_or(\"0\");`",
+"`let n: u32 = s.parse().ok();`"
+],
+"answer":1,
+"why":"parse returns a Result, so it needs ? (or match) to get the number."
+},
+{
+"q":"What is `HashMap::entry(k).or_insert(0)`?",
+"choices":[
+"a &mut to the value for k, inserting 0 first if k is missing",
+"the old value",
+"a copy of the value",
+"an Option"
+],
+"answer":0,
+"why":"`*map.entry(w).or_insert(0) += 1;` counts words."
+},
+{
+"q":"Which allows `fn show(items: &[Box<dyn Shape>])` to call `area()` on mixed shapes?",
+"choices":[
+"generics with T: Shape",
+"trait objects, with dynamic dispatch",
+"an enum of references",
+"impl Shape in the argument"
+],
+"answer":1,
+"why":"A generic T must be one concrete type for the whole slice."
+}
+],
+"tasks":[
+{
+"title":"Parse and total orders",
+"level":"medium",
+"prompt":"Read lines `item qty price` until input ends (qty a whole number, price with up to two decimals). Model the problem with a struct `Order` and a function `parse_line(&str) -> Result<Order, String>` that explains what is wrong: `line N: expected 3 fields`, `line N: bad qty` or `line N: bad price` (N counts from 1). Print each error as it is found. Then print each item's total quantity and value as `item qty value` (value with two decimals), sorted by item, then `total value` with two decimals. Work in cents to avoid rounding errors.",
+"tests":[
+{
+"in":"pen 3 1.50\ncup x 2.00\npen 2 1.50\nlamp 1 12.99\nbad\n",
+"out":"line 2: bad qty\nline 5: expected 3 fields\nlamp 1 12.99\npen 5 7.50\ntotal 20.49"
+},
+{
+"in":"a 1 0.10\na 2 0.20\n",
+"out":"a 3 0.50\ntotal 0.50",
+"hidden":true
+}
+],
+"solution":{
+"rust":"use std::collections::BTreeMap;\nuse std::io::{self, BufRead};\n\nstruct Order {\n    item: String,\n    qty: u64,\n    cents: u64, // price of one, in cents\n}\n\n// \"12.99\" -> 1299, \"3\" -> 300, \"0.5\" -> 50. None for anything else.\nfn to_cents(s: &str) -> Option<u64> {\n    let (whole, frac) = match s.split_once('.') {\n        Some((w, f)) => (w, f),\n        None => (s, \"\"),\n    };\n    if frac.len() > 2 || !frac.chars().all(|c| c.is_ascii_digit()) {\n        return None;\n    }\n    let w: u64 = whole.parse().ok()?;\n    let f: u64 = if frac.is_empty() { 0 } else { format!(\"{:0<2}\", frac).parse().ok()? };\n    Some(w * 100 + f)\n}\n\nfn parse_line(n: usize, line: &str) -> Result<Order, String> {\n    let parts: Vec<&str> = line.split_whitespace().collect();\n    if parts.len() != 3 {\n        return Err(format!(\"line {}: expected 3 fields\", n));\n    }\n    let qty = parts[1].parse::<u64>().map_err(|_| format!(\"line {}: bad qty\", n))?;\n    let cents = to_cents(parts[2]).ok_or(format!(\"line {}: bad price\", n))?;\n    Ok(Order { item: parts[0].to_string(), qty, cents })\n}\n\nfn money(c: u64) -> String {\n    format!(\"{}.{:02}\", c / 100, c % 100)\n}\n\nfn main() {\n    // BTreeMap keeps items sorted by name. Value: (total qty, total cents).\n    let mut totals: BTreeMap<String, (u64, u64)> = BTreeMap::new();\n    for (i, line) in io::stdin().lock().lines().enumerate() {\n        let line = line.unwrap();\n        if line.trim().is_empty() {\n            continue;\n        }\n        match parse_line(i + 1, &line) {\n            Ok(o) => {\n                let e = totals.entry(o.item).or_insert((0, 0));\n                e.0 += o.qty;\n                e.1 += o.qty * o.cents;\n            }\n            Err(msg) => println!(\"{}\", msg),\n        }\n    }\n    let mut all = 0;\n    for (item, (qty, cents)) in &totals {\n        println!(\"{} {} {}\", item, qty, money(*cents));\n        all += cents;\n    }\n    println!(\"total {}\", money(all));\n}\n"
+}
+}
 ]
 }
 ]
@@ -1001,6 +1494,56 @@ GW.addTrack({
 }
 ]
 }
+],
+"checks":[
+{
+"after":"Closures",
+"qs":[
+{
+"q":"A closure that changes a captured counter must be declared",
+"choices":[
+"`let c = || count += 1;`",
+"`let mut c = || count += 1;`",
+"`let c = move || count;`",
+"it isn't allowed"
+],
+"answer":1,
+"why":"Calling it mutates its environment, so the closure itself must be mut."
+}
+]
+},
+{
+"after":"Iterator adapters",
+"qs":[
+{
+"q":"`v.iter().filter(|&&x| x > 2).count()` for v = vec![1, 3, 5]",
+"choices":[
+"3",
+"2",
+"1",
+"doesn't compile"
+],
+"answer":1,
+"why":"filter receives a reference to each item reference, hence the double &."
+}
+]
+},
+{
+"after":"",
+"qs":[
+{
+"q":"What's the difference between `iter()` and `into_iter()` on a Vec?",
+"choices":[
+"iter() borrows the items; into_iter() takes ownership and consumes the Vec",
+"none",
+"into_iter() is slower",
+"iter() copies every item"
+],
+"answer":0,
+"why":"iter_mut() gives mutable references."
+}
+]
+}
 ]
 },
 {
@@ -1069,6 +1612,56 @@ GW.addTrack({
 "walk":[
 {
 "text":"**`upgrade()` can fail.** A Weak doesn't keep its target alive, so you must ask whether it still exists. The root's parent is an empty `Weak::new()`, so upgrading it gives `None` and ends the walk."
+}
+]
+}
+],
+"checks":[
+{
+"after":"Reference cycles leak",
+"qs":[
+{
+"q":"Two Rc nodes that point at each other",
+"choices":[
+"are freed normally",
+"are never freed, since each keeps the other's count above zero",
+"cause a compile error",
+"panic at drop"
+],
+"answer":1,
+"why":"Use Weak for back-pointers, such as child to parent."
+}
+]
+},
+{
+"after":"When to reach for these",
+"qs":[
+{
+"q":"Which do you need for a value with several owners that also needs mutation, single-threaded?",
+"choices":[
+"Box<T>",
+"Rc<T>",
+"Rc<RefCell<T>>",
+"&mut T"
+],
+"answer":2,
+"why":"Rc shares ownership; RefCell checks borrows at runtime."
+}
+]
+},
+{
+"after":"",
+"qs":[
+{
+"q":"Why does a recursive enum like a linked list need `Box`?",
+"choices":[
+"without it the type would have infinite size; Box stores the next node on the heap behind a pointer",
+"Box makes it faster",
+"enums can't hold structs",
+"it doesn't"
+],
+"answer":0,
+"why":"Same reason a C struct holds a pointer to itself."
 }
 ]
 }

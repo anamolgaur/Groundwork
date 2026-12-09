@@ -146,6 +146,72 @@ GW.addTrack({
 }
 ]
 }
+],
+"checks":[
+{
+"after":"Escape sequences",
+"qs":[
+{
+"q":"What does `printf(\"a\\tb\\\\n\");` print?",
+"choices":[
+"a, a tab, b, then a new line",
+"a, a tab, b, then the two characters \\ and n",
+"a\\tb\\n exactly as written",
+"a compile error"
+],
+"answer":1,
+"why":"`\\\\` is one backslash, so `\\\\n` prints a backslash followed by n. Only `\\t` is an escape here."
+}
+]
+},
+{
+"after":"printf prints exactly what you ask",
+"qs":[
+{
+"q":"`printf(\"%d\", 3.7);` is most likely to",
+"choices":[
+"print 3",
+"print 4",
+"print garbage: %d expects an int but got a double (undefined behaviour)",
+"print 3.7"
+],
+"answer":2,
+"why":"The format must match the argument's type. Turn on warnings (-Wall) and the compiler points this out."
+}
+]
+},
+{
+"after":"Statements, whitespace and comments",
+"qs":[
+{
+"q":"Which line is missing something the compiler needs?",
+"choices":[
+"`int x = 5;`",
+"`printf(\"hi\")`",
+"`/* a comment */`",
+"`return 0;`"
+],
+"answer":1,
+"why":"Every statement ends with a semicolon."
+}
+]
+},
+{
+"after":"Compiling on your own computer",
+"qs":[
+{
+"q":"What does `gcc main.c -o main -Wall` do?",
+"choices":[
+"compiles main.c into a program called main, showing common warnings",
+"runs main.c directly",
+"only checks spelling",
+"deletes main.c after compiling"
+],
+"answer":0,
+"why":"Run the result with ./main (main.exe on Windows)."
+}
+]
+}
 ]
 },
 {
@@ -325,6 +391,72 @@ GW.addTrack({
 }
 ]
 }
+],
+"checks":[
+{
+"after":"Arithmetic operators",
+"qs":[
+{
+"q":"What is `7 / 2 * 2` in C, with ints?",
+"choices":[
+"6",
+"7",
+"7.0",
+"8"
+],
+"answer":0,
+"why":"7 / 2 is 3 (integer division), then 3 * 2 = 6. Left to right for operators of equal precedence."
+}
+]
+},
+{
+"after":"Mixing types and casts",
+"qs":[
+{
+"q":"Which gives 3.5?",
+"choices":[
+"(double)(7 / 2)",
+"(double)7 / 2",
+"7 / 2",
+"(int)7.0 / 2"
+],
+"answer":1,
+"why":"Cast before dividing so the division happens in double. (double)(7 / 2) casts the already-truncated 3."
+}
+]
+},
+{
+"after":"Precedence",
+"qs":[
+{
+"q":"What is `2 + 3 * 4 - 6 / 2`?",
+"choices":[
+"7",
+"11",
+"17",
+"10"
+],
+"answer":1,
+"why":"* and / first: 2 + 12 - 3."
+}
+]
+},
+{
+"after":"Constants",
+"qs":[
+{
+"q":"What happens with `const int n = 5; n = 6;`?",
+"choices":[
+"n becomes 6",
+"a compile error",
+"a warning, then n is 6",
+"undefined behaviour at runtime"
+],
+"answer":1,
+"why":"const asks the compiler to refuse changes."
+}
+]
+}
 ]
 },
 {
@@ -486,6 +618,72 @@ GW.addTrack({
 },
 {
 "text":"**Why long long?** Squaring 10⁹ gives 10¹⁸, far beyond int's 2.1·10⁹."
+}
+]
+}
+],
+"checks":[
+{
+"after":"The classic bug: = instead of ==",
+"qs":[
+{
+"q":"`int x = 0; if (x = 5) printf(\"yes\");` prints",
+"choices":[
+"yes, and x is now 5",
+"nothing",
+"a compile error",
+"yes, and x is still 0"
+],
+"answer":0,
+"why":"`x = 5` assigns and evaluates to 5, which is true. Compilers warn about this with -Wall."
+}
+]
+},
+{
+"after":"switch",
+"qs":[
+{
+"q":"A `case` without `break` will",
+"choices":[
+"jump to the end of the switch",
+"fall through into the next case's statements",
+"cause a compile error",
+"loop back to the top"
+],
+"answer":1,
+"why":"Fall-through is deliberate in C. Forgetting break is a very common bug."
+}
+]
+},
+{
+"after":"Short-circuit evaluation",
+"qs":[
+{
+"q":"In `if (p != NULL && p->val > 0)`, what happens when p is NULL?",
+"choices":[
+"the second part is skipped, so there's no crash",
+"both parts run and it crashes",
+"it's a compile error",
+"the condition is true"
+],
+"answer":0,
+"why":"&& stops at the first false operand."
+}
+]
+},
+{
+"after":"The ternary operator",
+"qs":[
+{
+"q":"`int m = a > b ? a : b;` stores",
+"choices":[
+"the smaller of a and b",
+"the larger of a and b",
+"1 or 0",
+"a + b"
+],
+"answer":1,
+"why":"condition ? value-if-true : value-if-false."
 }
 ]
 }
@@ -654,6 +852,72 @@ GW.addTrack({
 }
 ]
 }
+],
+"checks":[
+{
+"after":"for: the same three parts in one line",
+"qs":[
+{
+"q":"How many times does `for (int i = 10; i > 0; i -= 3)` run its body?",
+"choices":[
+"3",
+"4",
+"10",
+"forever"
+],
+"answer":1,
+"why":"i takes 10, 7, 4, 1, then -2 stops the loop: 4 times."
+}
+]
+},
+{
+"after":"Off-by-one errors",
+"qs":[
+{
+"q":"To visit every element of `int a[n]`, the loop condition should be",
+"choices":[
+"i < n, starting at i = 0",
+"i <= n, starting at i = 0",
+"i < n, starting at i = 1",
+"i <= n - 2"
+],
+"answer":0,
+"why":"Indexes run from 0 to n - 1. `i <= n` reads one element past the end."
+}
+]
+},
+{
+"after":"do-while: run, then check",
+"qs":[
+{
+"q":"How many times does the body of `do { ... } while (0);` run?",
+"choices":[
+"0",
+"1",
+"forever",
+"it doesn't compile"
+],
+"answer":1,
+"why":"do-while checks after the body."
+}
+]
+},
+{
+"after":"break and continue",
+"qs":[
+{
+"q":"What does `continue` do inside a for loop?",
+"choices":[
+"leaves the loop",
+"skips the rest of this iteration and goes to the update step",
+"restarts the loop from the beginning",
+"does nothing"
+],
+"answer":1,
+"why":"break leaves the loop; continue moves to the next iteration."
+}
+]
+}
 ]
 },
 {
@@ -802,6 +1066,72 @@ GW.addTrack({
 }
 ]
 }
+],
+"checks":[
+{
+"after":"Pass by value",
+"qs":[
+{
+"q":"`void f(int x) { x = 9; }` and then `int a = 1; f(a);`. What is a?",
+"choices":[
+"1",
+"9",
+"undefined",
+"0"
+],
+"answer":0,
+"why":"f gets a copy of a. Changing the copy doesn't touch the caller's variable."
+}
+]
+},
+{
+"after":"Scope and lifetime",
+"qs":[
+{
+"q":"A `static int count = 0;` inside a function",
+"choices":[
+"is reset to 0 on every call",
+"keeps its value between calls and is initialised once",
+"can be used by any other function",
+"lives on the stack"
+],
+"answer":1,
+"why":"static local variables live for the whole program but are only visible inside that function."
+}
+]
+},
+{
+"after":"Prototypes",
+"qs":[
+{
+"q":"Why put `int square(int x);` above main when square is defined below it?",
+"choices":[
+"so the compiler knows square's types where main calls it",
+"it makes the function faster",
+"it's required for every variable",
+"so square can be called only once"
+],
+"answer":0,
+"why":"The prototype is a declaration; the definition can come later or in another file."
+}
+]
+},
+{
+"after":"The call stack",
+"qs":[
+{
+"q":"Infinite recursion in C usually ends with",
+"choices":[
+"the program running forever quietly",
+"a stack overflow crash (often a segmentation fault)",
+"a compile error",
+"the function returning 0"
+],
+"answer":1,
+"why":"Every call takes stack space until it runs out."
+}
+]
+}
 ]
 },
 {
@@ -918,6 +1248,72 @@ GW.addTrack({
 "walk":[
 {
 "text":"**Cost.** 2²⁰ ≈ 10⁶ masks × 20 bits = 2·10⁷ steps: fine. Each extra item doubles the work, so bitmask brute force stops being practical around n = 25."
+}
+]
+}
+],
+"checks":[
+{
+"after":"Increment: prefix and postfix",
+"qs":[
+{
+"q":"`int i = 5; int j = i++ + 1;` What are i and j?",
+"choices":[
+"i = 6, j = 6",
+"i = 6, j = 7",
+"i = 5, j = 6",
+"i = 5, j = 7"
+],
+"answer":0,
+"why":"i++ gives the old value (5) and then increments i. So j = 5 + 1."
+}
+]
+},
+{
+"after":"Bits",
+"qs":[
+{
+"q":"What is `6 & 3`, and what is `6 | 3`?",
+"choices":[
+"2 and 6",
+"2 and 7",
+"9 and 3",
+"0 and 7"
+],
+"answer":1,
+"why":"6 = 110, 3 = 011. AND keeps common bits: 010 = 2. OR keeps any: 111 = 7."
+}
+]
+},
+{
+"after":"Two's complement",
+"qs":[
+{
+"q":"In 8-bit two's complement, what does the bit pattern 11111111 mean?",
+"choices":[
+"255",
+"-1",
+"-127",
+"-0"
+],
+"answer":1,
+"why":"Invert the bits and add 1 to read a negative value: 00000001, so -1."
+}
+]
+},
+{
+"after":"Subsets as bitmasks",
+"qs":[
+{
+"q":"For a set of 3 items, `mask = 5` (binary 101) means the subset with",
+"choices":[
+"items 0 and 2",
+"items 1 and 2",
+"5 items",
+"item 5"
+],
+"answer":0,
+"why":"Bit i set means item i is in the subset."
 }
 ]
 }
@@ -1233,6 +1629,72 @@ GW.addTrack({
 }
 ]
 }
+],
+"checks":[
+{
+"after":"Why indexing is O(1)",
+"qs":[
+{
+"q":"For `int a[100]` at address 1000 with 4-byte ints, where is `a[10]`?",
+"choices":[
+"1010",
+"1040",
+"1100",
+"it depends on the other elements"
+],
+"answer":1,
+"why":"address = start + index × size = 1000 + 10 × 4. No searching, so it takes the same time for any index."
+}
+]
+},
+{
+"after":"Passing arrays to functions",
+"qs":[
+{
+"q":"Inside `void f(int a[])`, what does `sizeof(a)` give?",
+"choices":[
+"the size of the whole array",
+"the size of a pointer (the array decayed to a pointer)",
+"the number of elements",
+"0"
+],
+"answer":1,
+"why":"Arrays passed to functions become pointers. That's why you pass the length as a separate argument."
+}
+]
+},
+{
+"after":"Indexing starts at 0",
+"qs":[
+{
+"q":"`int a[5];` Which index is out of bounds?",
+"choices":[
+"0",
+"4",
+"5",
+"none"
+],
+"answer":2,
+"why":"Valid indexes are 0 to 4. C doesn't check, so a[5] is a silent bug."
+}
+]
+},
+{
+"after":"Common array algorithms",
+"qs":[
+{
+"q":"Finding the largest element of an unsorted array of n numbers takes",
+"choices":[
+"O(1)",
+"O(log n)",
+"O(n)",
+"O(n log n)"
+],
+"answer":2,
+"why":"Every element must be looked at once."
+}
+]
+}
 ]
 },
 {
@@ -1338,6 +1800,56 @@ GW.addTrack({
 },
 {
 "text":"**Recursion depth.** On a 200×200 grid that's all land, the recursion can go 40 000 calls deep. That's fine here; for much larger grids use an explicit stack or BFS queue."
+}
+]
+}
+],
+"checks":[
+{
+"after":"How it sits in memory",
+"qs":[
+{
+"q":"`int m[3][4]` is stored row by row. Which element comes right after `m[0][3]` in memory?",
+"choices":[
+"m[1][3]",
+"m[1][0]",
+"m[0][4] (which doesn't exist)",
+"m[3][0]"
+],
+"answer":1,
+"why":"Row-major order: all of row 0, then all of row 1. Looping row by row is cache friendly."
+}
+]
+},
+{
+"after":"Passing to functions",
+"qs":[
+{
+"q":"Which parameter declaration works for passing `int m[3][4]`?",
+"choices":[
+"int **m",
+"int m[][4]",
+"int m[][]",
+"int *m[4]"
+],
+"answer":1,
+"why":"The compiler needs the row length to compute addresses. int ** is a different type (pointer to pointer)."
+}
+]
+},
+{
+"after":"Common matrix patterns",
+"qs":[
+{
+"q":"To transpose a square matrix in place, you swap a[i][j] with a[j][i] for",
+"choices":[
+"every i and j",
+"only j > i (the upper triangle)",
+"only i == j",
+"only the first row"
+],
+"answer":1,
+"why":"Swapping every pair twice would put it back the way it was."
 }
 ]
 }
@@ -1488,6 +2000,72 @@ GW.addTrack({
 "walk":[
 {
 "text":"**Two reversals.** Reversing the whole string puts the words in the right order but each word is backwards; reversing each word fixes them. This uses O(1) extra memory, which is why it's a classic interview question."
+}
+]
+}
+],
+"checks":[
+{
+"after":"Reading strings",
+"qs":[
+{
+"q":"Why is `char s[5]; strcpy(s, \"hello\");` a bug?",
+"choices":[
+"strcpy can't copy literals",
+"\"hello\" needs 6 bytes including the terminating '\\0'",
+"s must be declared with malloc",
+"it isn't a bug"
+],
+"answer":1,
+"why":"Always leave room for the '\\0'. Writing past the end is a buffer overflow."
+}
+]
+},
+{
+"after":"string.h",
+"qs":[
+{
+"q":"What does `strcmp(\"apple\", \"banana\")` return?",
+"choices":[
+"0",
+"a negative number",
+"a positive number",
+"1 always"
+],
+"answer":1,
+"why":"strcmp compares character by character; 'a' < 'b', so the result is negative. 0 means equal."
+}
+]
+},
+{
+"after":"Walking a string",
+"qs":[
+{
+"q":"A loop `for (i = 0; s[i] != '\\0'; i++)` stops",
+"choices":[
+"at the terminating null character",
+"after 100 characters",
+"at the first space",
+"never"
+],
+"answer":0,
+"why":"Every C string ends with '\\0'."
+}
+]
+},
+{
+"after":"Counting characters",
+"qs":[
+{
+"q":"`if (c >= 'a' && c <= 'z') count[c - 'a']++;` uses `c - 'a'` because",
+"choices":[
+"it converts to uppercase",
+"it turns 'a'..'z' into indexes 0..25",
+"it's the ASCII code",
+"it removes spaces"
+],
+"answer":1,
+"why":"Letters have consecutive codes."
 }
 ]
 }
@@ -1653,6 +2231,72 @@ GW.addTrack({
 }
 ]
 }
+],
+"checks":[
+{
+"after":"Two operators",
+"qs":[
+{
+"q":"`int x = 3; int *p = &x; *p += 2;` What is x?",
+"choices":[
+"3",
+"5",
+"the address of x plus 2",
+"a compile error"
+],
+"answer":1,
+"why":"*p is x itself, so *p += 2 changes x."
+}
+]
+},
+{
+"after":"Pointer arithmetic",
+"qs":[
+{
+"q":"If `p` points to `a[2]` of an int array, what does `*(p + 1)` read?",
+"choices":[
+"the byte after a[2]",
+"a[3]",
+"a[2] + 1",
+"a[1]"
+],
+"answer":1,
+"why":"Pointer arithmetic counts in elements, not bytes."
+}
+]
+},
+{
+"after":"NULL",
+"qs":[
+{
+"q":"What happens if you dereference a NULL pointer?",
+"choices":[
+"you get 0",
+"undefined behaviour, usually a crash",
+"the compiler refuses",
+"it points to the first variable"
+],
+"answer":1,
+"why":"Check pointers from malloc and searches before using them."
+}
+]
+},
+{
+"after":"Common mistakes",
+"qs":[
+{
+"q":"What's wrong with `int *p; *p = 5;`?",
+"choices":[
+"p was never given an address, so it writes somewhere random",
+"nothing",
+"5 isn't a pointer",
+"the * is in the wrong place"
+],
+"answer":0,
+"why":"Point it at something first: `int x; int *p = &x;`."
+}
+]
+}
 ]
 },
 {
@@ -1803,6 +2447,72 @@ GW.addTrack({
 }
 ]
 }
+],
+"checks":[
+{
+"after":"The three classic bugs",
+"qs":[
+{
+"q":"Which of these is a use-after-free?",
+"choices":[
+"int *p = malloc(4); free(p); p = NULL;",
+"int *p = malloc(4); free(p); *p = 1;",
+"int *p = malloc(4); *p = 1; free(p);",
+"int *p = NULL; free(p);"
+],
+"answer":1,
+"why":"Writing through p after free touches memory you no longer own. free(NULL) is allowed."
+}
+]
+},
+{
+"after":"malloc, calloc, realloc, free (stdlib.h)",
+"qs":[
+{
+"q":"How do you allocate room for n ints?",
+"choices":[
+"malloc(n)",
+"malloc(n * sizeof(int))",
+"malloc(sizeof(n))",
+"calloc(sizeof(int))"
+],
+"answer":1,
+"why":"malloc counts bytes. calloc(n, sizeof(int)) also works and zero-fills."
+}
+]
+},
+{
+"after":"Stack vs heap",
+"qs":[
+{
+"q":"Why is returning the address of a local variable from a function a bug?",
+"choices":[
+"the local's stack space is reused after the function returns",
+"locals are read-only",
+"addresses can't be returned",
+"it's fine"
+],
+"answer":0,
+"why":"Allocate with malloc if the data must outlive the function."
+}
+]
+},
+{
+"after":"Dynamic 2D arrays",
+"qs":[
+{
+"q":"To free a 2D array made with one malloc per row plus one for the row pointers, you",
+"choices":[
+"call free once on the row pointers",
+"free each row, then the array of row pointers",
+"free the row pointers, then each row",
+"don't need to free it"
+],
+"answer":1,
+"why":"Freeing the pointer array first loses the addresses of the rows."
+}
+]
+}
 ]
 },
 {
@@ -1899,6 +2609,56 @@ GW.addTrack({
 },
 {
 "text":"**Comparing squared distances** avoids `sqrt` and floating-point error: if d₁² > d₂² then d₁ > d₂."
+}
+]
+}
+],
+"checks":[
+{
+"after":"Callbacks",
+"qs":[
+{
+"q":"What is the type of `cmp` in `int (*cmp)(const void *, const void *)`?",
+"choices":[
+"a pointer to a function taking two const void * and returning int",
+"a function returning a pointer to int",
+"an array of two pointers",
+"a pointer to an int"
+],
+"answer":0,
+"why":"The parentheses around *cmp make it a pointer to a function. This is qsort's comparator type."
+}
+]
+},
+{
+"after":"void pointers: generic code in C",
+"qs":[
+{
+"q":"Why must you cast a `void *` before dereferencing it?",
+"choices":[
+"void pointers are always NULL",
+"the compiler doesn't know the size or type of what it points to",
+"void * is read-only",
+"you don't have to"
+],
+"answer":1,
+"why":"Cast to the real type first, e.g. `*(const int *)a`."
+}
+]
+},
+{
+"after":"Dispatch tables",
+"qs":[
+{
+"q":"`int (*ops[])(int, int) = {add, sub};` then `ops[1](5, 3)` returns",
+"choices":[
+"8",
+"2",
+"an error",
+"the address of sub"
+],
+"answer":1,
+"why":"An array of function pointers picks a function by index."
 }
 ]
 }
@@ -2164,6 +2924,72 @@ GW.addTrack({
 }
 ]
 }
+],
+"checks":[
+{
+"after":"The dot and the arrow",
+"qs":[
+{
+"q":"With `struct P *q = &pt;`, which reads the x field?",
+"choices":[
+"q.x",
+"q->x",
+"*q.x",
+"&q.x"
+],
+"answer":1,
+"why":"q->x means (*q).x. `*q.x` parses as *(q.x), which is wrong."
+}
+]
+},
+{
+"after":"Passing structs to functions",
+"qs":[
+{
+"q":"Why pass a large struct as `const struct Big *` instead of by value?",
+"choices":[
+"It avoids copying the whole struct, and const stops accidental changes",
+"Structs can't be passed by value",
+"It makes the struct global",
+"It frees the struct afterwards"
+],
+"answer":0,
+"why":"By-value copies every byte on each call."
+}
+]
+},
+{
+"after":"Sorting with qsort",
+"qs":[
+{
+"q":"A qsort comparator for structs by `age` ascending returns a negative value when",
+"choices":[
+"the first struct's age is smaller",
+"the first struct's age is bigger",
+"they are equal",
+"always"
+],
+"answer":0,
+"why":"Negative means \"a comes first\"."
+}
+]
+},
+{
+"after":"Self-referential structs",
+"qs":[
+{
+"q":"Why must a struct node hold `struct node *next` and not `struct node next`?",
+"choices":[
+"a struct can't contain itself (its size would be infinite), but it can hold a pointer to its own type",
+"pointers are faster",
+"it's a style rule",
+"both are fine"
+],
+"answer":0,
+"why":"A pointer has a fixed size."
+}
+]
+}
 ]
 },
 {
@@ -2263,6 +3089,72 @@ GW.addTrack({
 },
 {
 "text":"**`%02x` and `%04lx`.** `x` prints hexadecimal, `0` pads with zeros, the number is the minimum width, and `l` says the argument is a long."
+}
+]
+}
+],
+"checks":[
+{
+"after":"The functions",
+"qs":[
+{
+"q":"`fopen` returns NULL when",
+"choices":[
+"the file is empty",
+"the file can't be opened (missing, no permission, ...)",
+"the file is binary",
+"never"
+],
+"answer":1,
+"why":"Always check for NULL before reading or writing."
+}
+]
+},
+{
+"after":"Robust input: read a line, then parse it",
+"qs":[
+{
+"q":"Why read with `fgets` and then parse with `sscanf`?",
+"choices":[
+"A bad line can be reported and skipped without leaving junk in the input",
+"fgets is faster than scanf for numbers",
+"sscanf can read files",
+"scanf can't read integers"
+],
+"answer":0,
+"why":"If scanf(\"%d\") meets \"abc\" it stops and leaves \"abc\" unread, which can loop forever."
+}
+]
+},
+{
+"after":"Text vs binary",
+"qs":[
+{
+"q":"`fwrite(&x, sizeof x, 1, f)` writes x as",
+"choices":[
+"readable digits",
+"its raw bytes",
+"a line of text",
+"JSON"
+],
+"answer":1,
+"why":"fprintf writes text; fwrite writes the bytes in memory."
+}
+]
+},
+{
+"after":"Buffering",
+"qs":[
+{
+"q":"A program prints \"step 1\" with printf (no newline) and then crashes. Why might nothing appear?",
+"choices":[
+"stdout is buffered, and the buffer was never flushed",
+"printf needs a newline to compile",
+"crashes delete the screen",
+"the text went to stderr"
+],
+"answer":0,
+"why":"Use fflush(stdout), or print debug output to stderr."
 }
 ]
 }
@@ -2427,6 +3319,72 @@ GW.addTrack({
 }
 ]
 }
+],
+"checks":[
+{
+"after":"What actually happens",
+"qs":[
+{
+"q":"Every recursive call",
+"choices":[
+"reuses the caller's local variables",
+"gets its own stack frame with its own parameters and locals",
+"runs in parallel",
+"is turned into a loop by the compiler"
+],
+"answer":1,
+"why":"That's why deep recursion can overflow the stack."
+}
+]
+},
+{
+"after":"The cost of naive recursion",
+"qs":[
+{
+"q":"Naive recursive `fib(n)` takes roughly how much time?",
+"choices":[
+"O(n)",
+"O(n log n)",
+"exponential, about O(1.6^n)",
+"O(n^2)"
+],
+"answer":2,
+"why":"Each call makes two more, recomputing the same values. Memoisation makes it O(n)."
+}
+]
+},
+{
+"after":"Thinking recursively",
+"qs":[
+{
+"q":"A correct recursive function needs",
+"choices":[
+"a base case, and recursive calls that move towards it",
+"a loop inside it",
+"a global variable",
+"at least two recursive calls"
+],
+"answer":0,
+"why":"Without a base case it never stops."
+}
+]
+},
+{
+"after":"Recursion with choices: generating subsets",
+"qs":[
+{
+"q":"How many subsets does a set of n elements have?",
+"choices":[
+"n",
+"n²",
+"2^n",
+"n!"
+],
+"answer":2,
+"why":"Each element is either in or out."
+}
+]
+}
 ]
 },
 {
@@ -2523,6 +3481,72 @@ GW.addTrack({
 },
 {
 "text":"**Still not safe with side effects.** `MAX(i++, j)` evaluates `i++` twice. A `static inline int max(int a, int b)` function has none of these problems, which is why modern C prefers it."
+}
+]
+}
+],
+"checks":[
+{
+"after":"The preprocessor",
+"qs":[
+{
+"q":"With `#define SQ(x) x * x`, what is `SQ(1 + 2)`?",
+"choices":[
+"9",
+"5",
+"6",
+"a compile error"
+],
+"answer":1,
+"why":"It expands to 1 + 2 * 1 + 2 = 5. Write macros as ((x) * (x)), or use a function."
+}
+]
+},
+{
+"after":"Linker errors",
+"qs":[
+{
+"q":"\"undefined reference to `foo'\" means",
+"choices":[
+"foo has a syntax error",
+"foo was declared but no object file defined it (or it wasn't linked in)",
+"foo was defined twice",
+"foo is a macro"
+],
+"answer":1,
+"why":"Compiling succeeds with a prototype; the linker then can't find the body."
+}
+]
+},
+{
+"after":"Declarations vs definitions",
+"qs":[
+{
+"q":"`extern int count;` in a header",
+"choices":[
+"declares count; one .c file must define it",
+"defines count and sets it to 0",
+"makes count private",
+"is an error"
+],
+"answer":0,
+"why":"Defining a variable in a header that two files include gives \"multiple definition\" at link time."
+}
+]
+},
+{
+"after":"static at file level",
+"qs":[
+{
+"q":"A function marked `static` in util.c",
+"choices":[
+"can be called from any file",
+"can be called only from inside util.c",
+"keeps its local variables between calls",
+"runs once"
+],
+"answer":1,
+"why":"File-level static hides a name from other files."
 }
 ]
 }
@@ -2694,6 +3718,72 @@ GW.addTrack({
 }
 ]
 }
+],
+"checks":[
+{
+"after":"Insert at the front: O(1)",
+"qs":[
+{
+"q":"To insert at the front of a singly linked list you must",
+"choices":[
+"set the new node's next to head, then make head point to the new node",
+"walk to the end first",
+"shift every node",
+"free the old head"
+],
+"answer":0,
+"why":"Two pointer updates, independent of the list's length."
+}
+]
+},
+{
+"after":"Reverse in place (a favourite exam question)",
+"qs":[
+{
+"q":"Reversing a list in place needs how many pointer variables besides head?",
+"choices":[
+"none",
+"one",
+"about three: prev, cur and next",
+"one per node"
+],
+"answer":2,
+"why":"Save next before you redirect cur->next, or you lose the rest of the list."
+}
+]
+},
+{
+"after":"Arrays vs linked lists",
+"qs":[
+{
+"q":"Which is faster on a linked list than on an array?",
+"choices":[
+"accessing the 500th element",
+"inserting after a node you already have a pointer to",
+"binary search",
+"sorting with quick sort"
+],
+"answer":1,
+"why":"Linked lists trade random access for cheap insertion."
+}
+]
+},
+{
+"after":"Freeing a list",
+"qs":[
+{
+"q":"What's wrong with `for (p = head; p; p = p->next) free(p);`?",
+"choices":[
+"it reads p->next after p was freed",
+"nothing",
+"free needs the size",
+"it frees only the head"
+],
+"answer":0,
+"why":"Save next before freeing the node."
+}
+]
+}
 ]
 },
 {
@@ -2799,6 +3889,72 @@ GW.addTrack({
 },
 {
 "text":"**Visiting cuts the list.** Everything after the current page is the forward history. Free it before attaching the new page, or AddressSanitizer reports a leak."
+}
+]
+}
+],
+"checks":[
+{
+"after":"Doubly linked lists",
+"qs":[
+{
+"q":"Deleting a node you already have a pointer to is O(1) in a doubly linked list because",
+"choices":[
+"the node knows its previous node, so no search is needed",
+"the list is sorted",
+"nodes are stored in an array",
+"it isn't O(1)"
+],
+"answer":0,
+"why":"In a singly linked list you'd have to walk from the head to find the previous node."
+}
+]
+},
+{
+"after":"Sentinel nodes",
+"qs":[
+{
+"q":"What does a sentinel (dummy) node remove?",
+"choices":[
+"the need for malloc",
+"special cases for an empty list and for the first and last nodes",
+"the need for next pointers",
+"all bugs"
+],
+"answer":1,
+"why":"With a sentinel every real node has a neighbour on both sides."
+}
+]
+},
+{
+"after":"Circular lists",
+"qs":[
+{
+"q":"How do you know you've gone all the way around a circular list?",
+"choices":[
+"you reach NULL",
+"you come back to the node you started from",
+"after n² steps",
+"the list tells you"
+],
+"answer":1,
+"why":"There's no NULL at the end of a circular list."
+}
+]
+},
+{
+"after":"Which list when?",
+"qs":[
+{
+"q":"A browser's back and forward history fits best in",
+"choices":[
+"a doubly linked list",
+"a singly linked list",
+"a sorted array",
+"a hash table"
+],
+"answer":0,
+"why":"You move both ways from the current page."
 }
 ]
 }
@@ -2940,6 +4096,72 @@ GW.addTrack({
 },
 {
 "text":"**Keep a count.** With only front and rear indexes, \"full\" and \"empty\" look the same (front == rear). Storing the count (or leaving one slot unused) tells them apart."
+}
+]
+}
+],
+"checks":[
+{
+"after":"Stack: last in, first out (LIFO)",
+"qs":[
+{
+"q":"Push 1, 2, 3, pop, push 4, pop. What's left, from the top?",
+"choices":[
+"3 2 1",
+"2 1",
+"4 2 1",
+"1"
+],
+"answer":1,
+"why":"After pushing 1 2 3, pop removes 3; push 4 then pop removes 4."
+}
+]
+},
+{
+"after":"Queue: first in, first out (FIFO)",
+"qs":[
+{
+"q":"Why use a circular buffer for an array-based queue?",
+"choices":[
+"To sort the elements",
+"So the space freed at the front can be reused without shifting elements",
+"To make pop O(n)",
+"Queues can't use arrays otherwise"
+],
+"answer":1,
+"why":"head and tail wrap around with % capacity."
+}
+]
+},
+{
+"after":"A classic: balanced brackets",
+"qs":[
+{
+"q":"Checking `([)]` with a stack, the error is found at",
+"choices":[
+"the first (",
+"the [",
+"the )",
+"the end of the string"
+],
+"answer":2,
+"why":"The top of the stack is [, which doesn't match )."
+}
+]
+},
+{
+"after":"Another classic: evaluating postfix",
+"qs":[
+{
+"q":"What is the postfix expression `3 4 + 2 *`?",
+"choices":[
+"11",
+"14",
+"10",
+"24"
+],
+"answer":1,
+"why":"(3 + 4) * 2."
 }
 ]
 }
@@ -3113,6 +4335,209 @@ GW.addTrack({
 }
 ]
 }
+],
+"checks":[
+{
+"after":"Linear vs binary search",
+"qs":[
+{
+"q":"Binary search on 1,000,000 sorted numbers needs at most about how many comparisons?",
+"choices":[
+"1,000",
+"500,000",
+"20",
+"1,000,000"
+],
+"answer":2,
+"why":"Each step halves the range: log2(10^6) ≈ 20."
+}
+]
+},
+{
+"after":"The O(n log n) sorts",
+"qs":[
+{
+"q":"Which sort is O(n log n) in the worst case but needs O(n) extra memory?",
+"choices":[
+"quicksort",
+"merge sort",
+"insertion sort",
+"bubble sort"
+],
+"answer":1,
+"why":"Quicksort can degrade to O(n^2); merge sort needs a temporary array."
+}
+]
+},
+{
+"after":"The simple O(n^2) sorts (asked in every lab)",
+"qs":[
+{
+"q":"Which simple sort is fastest on an array that's already sorted?",
+"choices":[
+"selection sort",
+"insertion sort (O(n) then)",
+"bubble sort without an early exit",
+"they're all the same"
+],
+"answer":1,
+"why":"Selection sort always does O(n²) comparisons."
+},
+{
+"q":"Binary search on an unsorted array",
+"choices":[
+"works but slowly",
+"can give wrong answers",
+"sorts it first",
+"is O(1)"
+],
+"answer":1,
+"why":"It relies on order to throw away half each step."
+}
+]
+}
+]
+},
+{
+"type":"exam",
+"id":"c-exam-3",
+"title":"C exam 3: linked lists, stacks, queues and sorting",
+"minutes":40,
+"body":"This exam covers the \"Data structures in C\" group. It is the kind of paper a DSA lab assessment sets: a few questions on how the structures behave, then two programs you write from scratch. Free every node you allocate.",
+"quiz":[
+{
+"q":"Inserting at the head of a singly linked list with n nodes takes",
+"choices":[
+"O(1)",
+"O(log n)",
+"O(n)",
+"O(n log n)"
+],
+"answer":0,
+"why":"Only the new node and the head pointer change."
+},
+{
+"q":"Why does `void push(struct node *head, int v)` fail to change the caller's list when it inserts at the front?",
+"choices":[
+"malloc can't be called inside a function",
+"head is a copy; the function needs `struct node **head` (or to return the new head)",
+"the list must be global",
+"push must be recursive"
+],
+"answer":1,
+"why":"C passes everything by value, pointers included."
+},
+{
+"q":"Which structure gives \"last in, first out\"?",
+"choices":[
+"stack",
+"queue",
+"circular queue",
+"deque used from both ends"
+],
+"answer":0,
+"why":"Function calls use a stack for exactly this reason."
+},
+{
+"q":"In a circular queue in an array of size N with `front` and `rear` indexes, the next slot after `rear` is",
+"choices":[
+"rear + 1",
+"(rear + 1) % N",
+"rear - 1",
+"N - rear"
+],
+"answer":1,
+"why":"The modulo wraps back to 0 at the end of the array."
+},
+{
+"q":"Which sort is stable and always O(n log n)?",
+"choices":[
+"quick sort",
+"selection sort",
+"merge sort",
+"heap sort"
+],
+"answer":2,
+"why":"Quick sort is O(n²) in the worst case; heap sort isn't stable."
+},
+{
+"q":"Output?",
+"choices":[
+"1 4 5",
+"5 4 1",
+"1 5 4",
+"4 1 5"
+],
+"code":"int a[] = {5, 1, 4};\nfor (int i = 0; i < 2; i++)\n    for (int j = 0; j < 2 - i; j++)\n        if (a[j] > a[j + 1]) { int t = a[j]; a[j] = a[j + 1]; a[j + 1] = t; }\nprintf(\"%d %d %d\", a[0], a[1], a[2]);",
+"lang":"c",
+"answer":0,
+"why":"Two bubble-sort passes are enough for 3 elements."
+},
+{
+"q":"Reversing a singly linked list in place needs",
+"choices":[
+"a second list",
+"three pointers: previous, current and next",
+"recursion only",
+"a stack of all nodes"
+],
+"answer":1,
+"why":"Turn each next pointer around as you walk the list."
+}
+],
+"tasks":[
+{
+"title":"Reverse in groups of k",
+"level":"medium",
+"prompt":"Read n, then n integers, then k (1 ≤ k ≤ n ≤ 1000). Build a singly linked list from the integers, reverse it in groups of k (a last group shorter than k is also reversed), and print the list on one line separated by spaces. Use malloc for the nodes and free them at the end.",
+"tests":[
+{
+"in":"8\n1 2 3 4 5 6 7 8\n3\n",
+"out":"3 2 1 6 5 4 8 7"
+},
+{
+"in":"5\n10 20 30 40 50\n1\n",
+"out":"10 20 30 40 50",
+"hidden":true
+},
+{
+"in":"4\n1 2 3 4\n4\n",
+"out":"4 3 2 1",
+"hidden":true
+}
+],
+"solution":{
+"c":"#include <stdio.h>\n#include <stdlib.h>\n\nstruct node { int val; struct node *next; };\n\n/* Reverse the first k nodes starting at head (or fewer, if the list ends).\n   Returns the new head of the whole list. Recursion handles the rest. */\nstatic struct node *reverse_k(struct node *head, int k) {\n    struct node *prev = NULL, *cur = head;\n    int count = 0;\n    while (cur && count < k) {            /* ordinary in-place reverse, stopped after k nodes */\n        struct node *next = cur->next;\n        cur->next = prev;\n        prev = cur;\n        cur = next;\n        count++;\n    }\n    if (head) head->next = reverse_k(cur, k);   /* old head is now the group's tail */\n    return prev;                                 /* prev is the group's new head */\n}\n\nint main(void) {\n    int n, k;\n    if (scanf(\"%d\", &n) != 1) return 0;\n    struct node *head = NULL, *tail = NULL;\n    for (int i = 0; i < n; i++) {\n        struct node *nd = malloc(sizeof *nd);\n        if (!nd) return 1;\n        scanf(\"%d\", &nd->val);\n        nd->next = NULL;\n        if (tail) tail->next = nd; else head = nd;   /* append at the tail: O(1) */\n        tail = nd;\n    }\n    scanf(\"%d\", &k);\n    head = reverse_k(head, k);\n    for (struct node *p = head; p; p = p->next)\n        printf(\"%d%c\", p->val, p->next ? ' ' : '\\n');\n    while (head) { struct node *t = head->next; free(head); head = t; }\n    return 0;\n}\n"
+}
+},
+{
+"title":"Balanced brackets with positions",
+"level":"medium",
+"prompt":"Read one line of up to 10,000 characters. Using a stack, check that the brackets `()`, `[]` and `{}` are balanced; ignore every other character. Print `ok` if they are. Otherwise print `error at N`, where N is the 1-based position of the first closing bracket that doesn't match, or, if the line ends with brackets still open, the position of the earliest one still open.",
+"tests":[
+{
+"in":"a(b[c]{d}e)f\n",
+"out":"ok"
+},
+{
+"in":"(x]\n",
+"out":"error at 3"
+},
+{
+"in":"{[()]}(\n",
+"out":"error at 7",
+"hidden":true
+},
+{
+"in":"((a)\n",
+"out":"error at 1",
+"hidden":true
+}
+],
+"solution":{
+"c":"#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    static char line[10005];\n    static int stack[10005];       /* positions of open brackets, not the characters */\n    int top = 0;\n    if (!fgets(line, sizeof line, stdin)) return 0;\n    int len = (int)strcspn(line, \"\\r\\n\");\n    for (int i = 0; i < len; i++) {\n        char c = line[i];\n        if (c == '(' || c == '[' || c == '{') {\n            stack[top++] = i;      /* remember where it opened */\n        } else if (c == ')' || c == ']' || c == '}') {\n            char want = c == ')' ? '(' : c == ']' ? '[' : '{';\n            if (top == 0 || line[stack[top - 1]] != want) {\n                printf(\"error at %d\\n\", i + 1);\n                return 0;\n            }\n            top--;\n        }\n    }\n    if (top > 0) printf(\"error at %d\\n\", stack[0] + 1);   /* the earliest unclosed one is at the bottom */\n    else printf(\"ok\\n\");\n    return 0;\n}\n"
+}
+}
 ]
 }
 ]
@@ -3232,6 +4657,72 @@ GW.addTrack({
 }
 ]
 }
+],
+"checks":[
+{
+"after":"The four traversals",
+"qs":[
+{
+"q":"Which traversal of a binary search tree prints the keys in sorted order?",
+"choices":[
+"preorder",
+"inorder",
+"postorder",
+"level order"
+],
+"answer":1,
+"why":"Left subtree, node, right subtree: smaller keys first."
+}
+]
+},
+{
+"after":"Recursion depth",
+"qs":[
+{
+"q":"The recursion depth of a traversal is",
+"choices":[
+"always log n",
+"the height of the tree, which can be n for a tree shaped like a list",
+"always n",
+"1"
+],
+"answer":1,
+"why":"A degenerate tree makes recursion as deep as the number of nodes."
+}
+]
+},
+{
+"after":"Building a tree from input",
+"qs":[
+{
+"q":"In the input format \"value, then -1 for no child\" read recursively, the order of values is",
+"choices":[
+"preorder: node, then left subtree, then right subtree",
+"inorder",
+"level by level",
+"random"
+],
+"answer":0,
+"why":"Building follows the same order as the traversal that wrote it."
+}
+]
+},
+{
+"after":"Recursion fits trees",
+"qs":[
+{
+"q":"The number of nodes in a tree, recursively, is",
+"choices":[
+"1 + count(left) + count(right), and 0 for an empty tree",
+"count(left) * count(right)",
+"the height",
+"2^height"
+],
+"answer":0,
+"why":"Most tree problems are this shape."
+}
+]
+}
 ]
 },
 {
@@ -3345,6 +4836,72 @@ GW.addTrack({
 }
 ]
 }
+],
+"checks":[
+{
+"after":"Delete: three cases",
+"qs":[
+{
+"q":"Deleting a BST node with two children: you usually",
+"choices":[
+"delete both children too",
+"replace its key with the inorder successor (or predecessor), then delete that node",
+"make the left child the new root",
+"it's not allowed"
+],
+"answer":1,
+"why":"The successor has at most one child, so deleting it is one of the easy cases."
+}
+]
+},
+{
+"after":"Why the shape matters",
+"qs":[
+{
+"q":"Inserting 1, 2, 3, 4, 5 in that order into an empty BST gives a tree of height",
+"choices":[
+"3",
+"5 (a chain)",
+"2",
+"1"
+],
+"answer":1,
+"why":"Sorted input makes a linked list. Balanced trees (AVL, red-black) rotate to prevent this."
+}
+]
+},
+{
+"after":"Insert",
+"qs":[
+{
+"q":"Searching a balanced BST with a million keys takes about how many comparisons?",
+"choices":[
+"1,000,000",
+"1,000",
+"20",
+"1"
+],
+"answer":2,
+"why":"log2(1,000,000) ≈ 20."
+}
+]
+},
+{
+"after":"Useful BST facts",
+"qs":[
+{
+"q":"Where is the smallest key in a BST?",
+"choices":[
+"follow left children from the root until there are none",
+"at the root",
+"at the last leaf on the right",
+"anywhere; you must search all nodes"
+],
+"answer":0,
+"why":"The largest is at the far right."
+}
+]
+}
 ]
 },
 {
@@ -3448,6 +5005,72 @@ GW.addTrack({
 },
 {
 "text":"**Negation for a max-heap.** A min-heap of −x pops the largest x first, so one heap implementation does both jobs."
+}
+]
+}
+],
+"checks":[
+{
+"after":"The array layout",
+"qs":[
+{
+"q":"In a 0-based array heap, the children of index 4 are at",
+"choices":[
+"5 and 6",
+"9 and 10",
+"8 and 9",
+"2 and 3"
+],
+"answer":1,
+"why":"Children of i are 2i + 1 and 2i + 2."
+}
+]
+},
+{
+"after":"Build a heap in O(n)",
+"qs":[
+{
+"q":"Building a heap by sifting down from the last parent to the root costs",
+"choices":[
+"O(n log n)",
+"O(n)",
+"O(log n)",
+"O(n^2)"
+],
+"answer":1,
+"why":"Most nodes are near the bottom and sift down only a little. The total sums to O(n)."
+}
+]
+},
+{
+"after":"Push: add at the end, sift up",
+"qs":[
+{
+"q":"Pushing into a heap of n items costs",
+"choices":[
+"O(1)",
+"O(log n)",
+"O(n)",
+"O(n log n)"
+],
+"answer":1,
+"why":"Sift up moves along one path to the root."
+}
+]
+},
+{
+"after":"Heap sort",
+"qs":[
+{
+"q":"Is heap sort stable?",
+"choices":[
+"yes",
+"no",
+"only for integers",
+"only in place"
+],
+"answer":1,
+"why":"Swapping the root with the last item can reorder equal keys."
 }
 ]
 }
@@ -3562,6 +5185,205 @@ GW.addTrack({
 }
 ]
 }
+],
+"checks":[
+{
+"after":"Collisions",
+"qs":[
+{
+"q":"With chaining, a collision means",
+"choices":[
+"two keys landed in the same bucket, so that bucket's list holds both",
+"one of the keys is lost",
+"the table must be resized immediately",
+"the hash function is wrong"
+],
+"answer":0,
+"why":"Collisions are normal; a good hash just keeps the lists short."
+}
+]
+},
+{
+"after":"Load factor and resizing",
+"qs":[
+{
+"q":"Load factor is",
+"choices":[
+"the number of buckets",
+"number of stored keys ÷ number of buckets",
+"the length of the longest chain",
+"the time per lookup"
+],
+"answer":1,
+"why":"Keep it below about 0.75 (or 1 for chaining) by resizing and rehashing."
+}
+]
+},
+{
+"after":"Worst case",
+"qs":[
+{
+"q":"When can a hash table lookup take O(n)?",
+"choices":[
+"when many keys land in the same bucket",
+"never",
+"when the table is empty",
+"always"
+],
+"answer":0,
+"why":"A good hash function and resizing make that rare."
+}
+]
+},
+{
+"after":"What hash tables are for",
+"qs":[
+{
+"q":"Which task is a hash table bad at?",
+"choices":[
+"checking if a word was seen before",
+"counting frequencies",
+"listing keys in sorted order",
+"grouping by key"
+],
+"answer":2,
+"why":"Use a BST or sort the keys for ordered output."
+}
+]
+}
+]
+},
+{
+"type":"exam",
+"id":"c-exam-4",
+"title":"C exam 4: trees, heaps and hashing",
+"minutes":40,
+"body":"This exam covers binary trees, binary search trees, heaps and hash tables. Draw small trees on paper before you answer the tracing questions.",
+"quiz":[
+{
+"q":"The inorder traversal of a binary search tree gives the keys",
+"choices":[
+"in sorted order",
+"in the order they were inserted",
+"level by level",
+"in reverse order"
+],
+"answer":0,
+"why":"Left subtree, node, right subtree: smaller keys first."
+},
+{
+"q":"Inserting 1, 2, 3, 4, 5 in that order into an empty (unbalanced) BST gives a tree of height",
+"choices":[
+"2",
+"3",
+"5 (counting nodes on the longest path)",
+"1"
+],
+"answer":2,
+"why":"Sorted input makes a chain, so search becomes O(n)."
+},
+{
+"q":"In a min-heap stored in an array from index 0, the children of index i are at",
+"choices":[
+"2i and 2i + 1",
+"2i + 1 and 2i + 2",
+"i + 1 and i + 2",
+"i / 2 and i / 2 + 1"
+],
+"answer":1,
+"why":"With 1-based arrays they would be 2i and 2i + 1."
+},
+{
+"q":"Building a heap from n unsorted items with sift-down from the middle backwards costs",
+"choices":[
+"O(n)",
+"O(n log n)",
+"O(log n)",
+"O(n²)"
+],
+"answer":0,
+"why":"Most nodes are near the bottom and sift down only a little."
+},
+{
+"q":"Two keys hash to the same bucket. In separate chaining you",
+"choices":[
+"overwrite the old key",
+"keep both in a linked list for that bucket",
+"double the table immediately",
+"reject the second key"
+],
+"answer":1,
+"why":"Open addressing instead probes for another free slot."
+},
+{
+"q":"Deleting a BST node that has two children: you replace its key with",
+"choices":[
+"its left child's key",
+"its inorder successor's key (smallest in the right subtree), then delete that node",
+"the root's key",
+"0"
+],
+"answer":1,
+"why":"The successor has at most one child, so it's easy to remove."
+},
+{
+"q":"What does this print for the tree with root 1, left child 2 (with children 4 and 5) and right child 3?",
+"choices":[
+"1 2 4 5 3",
+"4 2 5 1 3",
+"4 5 2 3 1",
+"1 2 3 4 5"
+],
+"code":"void f(struct tn *t) { if (!t) return; f(t->left); f(t->right); printf(\"%d \", t->key); }",
+"lang":"c",
+"answer":2,
+"why":"Postorder: both children before the node."
+}
+],
+"tasks":[
+{
+"title":"BST range report",
+"level":"medium",
+"prompt":"Read n, then n distinct integers to insert into an empty binary search tree in that order, then two integers lo and hi. Print the height of the tree (number of nodes on the longest root-to-leaf path), then on the next line all keys with lo ≤ key ≤ hi in increasing order separated by spaces (print `none` if there are none). Visit only the parts of the tree that can hold keys in the range. Free the tree at the end.",
+"tests":[
+{
+"in":"7\n50 30 70 20 40 60 80\n35 65\n",
+"out":"3\n40 50 60"
+},
+{
+"in":"5\n1 2 3 4 5\n6 9\n",
+"out":"5\nnone",
+"hidden":true
+},
+{
+"in":"1\n7\n7 7\n",
+"out":"1\n7",
+"hidden":true
+}
+],
+"solution":{
+"c":"#include <stdio.h>\n#include <stdlib.h>\n\nstruct tn { int key; struct tn *left, *right; };\n\nstatic struct tn *insert(struct tn *t, int key) {\n    if (!t) {\n        t = malloc(sizeof *t);\n        if (!t) exit(1);\n        t->key = key; t->left = t->right = NULL;\n        return t;\n    }\n    if (key < t->key) t->left = insert(t->left, key);\n    else t->right = insert(t->right, key);\n    return t;\n}\n\nstatic int height(const struct tn *t) {\n    if (!t) return 0;\n    int a = height(t->left), b = height(t->right);\n    return 1 + (a > b ? a : b);\n}\n\nstatic int printed = 0;   /* how many keys were printed, for spacing and \"none\" */\n\n/* Inorder, but skip a subtree when it can't contain keys in [lo, hi]. */\nstatic void range(const struct tn *t, int lo, int hi) {\n    if (!t) return;\n    if (t->key > lo) range(t->left, lo, hi);      /* smaller keys only help if key > lo */\n    if (lo <= t->key && t->key <= hi) {\n        printf(printed ? \" %d\" : \"%d\", t->key);\n        printed++;\n    }\n    if (t->key < hi) range(t->right, lo, hi);\n}\n\nstatic void destroy(struct tn *t) {\n    if (!t) return;\n    destroy(t->left); destroy(t->right); free(t);\n}\n\nint main(void) {\n    int n, lo, hi;\n    if (scanf(\"%d\", &n) != 1) return 0;\n    struct tn *root = NULL;\n    for (int i = 0; i < n; i++) { int x; scanf(\"%d\", &x); root = insert(root, x); }\n    scanf(\"%d %d\", &lo, &hi);\n    printf(\"%d\\n\", height(root));\n    range(root, lo, hi);\n    printf(printed ? \"\\n\" : \"none\\n\");\n    destroy(root);\n    return 0;\n}\n"
+}
+},
+{
+"title":"Top k frequent with a heap",
+"level":"hard",
+"prompt":"Read n and k, then n integers (values fit in int; 1 ≤ k ≤ number of distinct values, n ≤ 100000). Print the k values that appear most often, most frequent first; break ties by the smaller value first. Count with a hash table you write yourself (chaining is fine) and pick the answer with a heap or by sorting the distinct values.",
+"tests":[
+{
+"in":"8 2\n4 1 4 2 2 4 3 2\n",
+"out":"2\n4"
+},
+{
+"in":"5 3\n-1 -1 7 7 0\n",
+"out":"-1\n7\n0",
+"hidden":true
+}
+],
+"solution":{
+"c":"#include <stdio.h>\n#include <stdlib.h>\n\n#define BUCKETS 131071          /* a prime number of buckets spreads keys evenly */\n\nstruct entry { int key, count; struct entry *next; };\nstatic struct entry *table[BUCKETS];\n\nstatic unsigned hash(int key) { return ((unsigned)key * 2654435761u) % BUCKETS; }\n\nstatic void add(int key) {\n    unsigned h = hash(key);\n    for (struct entry *e = table[h]; e; e = e->next)\n        if (e->key == key) { e->count++; return; }\n    struct entry *e = malloc(sizeof *e);           /* not found: new entry at the chain's front */\n    if (!e) exit(1);\n    e->key = key; e->count = 1; e->next = table[h]; table[h] = e;\n}\n\n/* Higher count first; on a tie, the smaller key first. */\nstatic int cmp(const void *a, const void *b) {\n    const struct entry *x = *(struct entry *const *)a, *y = *(struct entry *const *)b;\n    if (x->count != y->count) return y->count - x->count;\n    return (x->key > y->key) - (x->key < y->key);   /* avoids overflow of x->key - y->key */\n}\n\nint main(void) {\n    int n, k;\n    if (scanf(\"%d %d\", &n, &k) != 2) return 0;\n    for (int i = 0; i < n; i++) { int x; scanf(\"%d\", &x); add(x); }\n    struct entry **all = malloc(sizeof *all * (size_t)(n > 0 ? n : 1));\n    int m = 0;\n    for (int b = 0; b < BUCKETS; b++)\n        for (struct entry *e = table[b]; e; e = e->next) all[m++] = e;\n    qsort(all, (size_t)m, sizeof *all, cmp);\n    for (int i = 0; i < k && i < m; i++) printf(\"%d\\n\", all[i]->key);\n    for (int b = 0; b < BUCKETS; b++)\n        while (table[b]) { struct entry *t = table[b]->next; free(table[b]); table[b] = t; }\n    free(all);\n    return 0;\n}\n"
+}
+}
 ]
 }
 ]
@@ -3674,6 +5496,72 @@ GW.addTrack({
 }
 ]
 }
+],
+"checks":[
+{
+"after":"Storing a graph",
+"qs":[
+{
+"q":"For a graph with 10^5 vertices and 2×10^5 edges, which representation fits in memory?",
+"choices":[
+"adjacency matrix",
+"adjacency lists",
+"either",
+"neither"
+],
+"answer":1,
+"why":"A matrix needs 10^10 cells. Lists need O(V + E)."
+}
+]
+},
+{
+"after":"Breadth-first search (BFS)",
+"qs":[
+{
+"q":"Why does BFS find shortest paths in an unweighted graph?",
+"choices":[
+"It visits vertices in order of their distance from the start",
+"It always goes deep first",
+"It sorts the edges",
+"It only works on trees"
+],
+"answer":0,
+"why":"The queue holds distance d before d + 1."
+}
+]
+},
+{
+"after":"Depth-first search (DFS)",
+"qs":[
+{
+"q":"Why keep a visited array in DFS?",
+"choices":[
+"to avoid looping forever around cycles and doing work twice",
+"to sort the vertices",
+"to find shortest paths",
+"it's optional for every graph"
+],
+"answer":0,
+"why":"Trees don't need it; general graphs do."
+}
+]
+},
+{
+"after":"Grids are graphs",
+"qs":[
+{
+"q":"In a grid, how many neighbours does an inner cell have with 4-directional moves?",
+"choices":[
+"2",
+"4",
+"8",
+"3"
+],
+"answer":1,
+"why":"Up, down, left, right. 8 counts diagonals too."
+}
+]
+}
 ]
 },
 {
@@ -3778,6 +5666,67 @@ GW.addTrack({
 },
 {
 "text":"**Union by size + path halving** keep the union-find trees almost flat, so each `find` is effectively constant time even for 10⁵ vertices."
+}
+]
+}
+],
+"checks":[
+{
+"after":"Dijkstra's shortest paths",
+"qs":[
+{
+"q":"Dijkstra's algorithm can give wrong answers when",
+"choices":[
+"the graph is directed",
+"some edge weights are negative",
+"the graph has cycles",
+"there are more than 1000 vertices"
+],
+"answer":1,
+"why":"It assumes a finished vertex can't get cheaper later. Use Bellman-Ford for negative weights."
+}
+]
+},
+{
+"after":"Topological sort (Kahn's algorithm)",
+"qs":[
+{
+"q":"Kahn's algorithm outputs fewer than V vertices. What does that tell you?",
+"choices":[
+"the graph is disconnected",
+"the graph has a cycle",
+"the graph is a tree",
+"nothing"
+],
+"answer":1,
+"why":"Vertices on a cycle never reach in-degree 0."
+}
+]
+},
+{
+"after":"Minimum spanning tree",
+"qs":[
+{
+"q":"A minimum spanning tree of a connected graph with V vertices has how many edges?",
+"choices":[
+"V",
+"V - 1",
+"2V",
+"E"
+],
+"answer":1,
+"why":"Any tree on V vertices has V - 1 edges."
+},
+{
+"q":"Why doesn't Dijkstra's algorithm work with negative edge weights?",
+"choices":[
+"it assumes a vertex's distance is final once it's taken from the heap",
+"the heap can't store negatives",
+"it would run forever",
+"it does work"
+],
+"answer":0,
+"why":"Use Bellman-Ford when edges can be negative."
 }
 ]
 }
@@ -3894,6 +5843,72 @@ GW.addTrack({
 }
 ]
 }
+],
+"checks":[
+{
+"after":"From slow recursion to DP",
+"qs":[
+{
+"q":"Dynamic programming helps when a problem has",
+"choices":[
+"overlapping subproblems and optimal substructure",
+"no recursion at all",
+"only one possible answer",
+"random input"
+],
+"answer":0,
+"why":"Each subproblem is solved once and its answer reused."
+}
+]
+},
+{
+"after":"The recipe",
+"qs":[
+{
+"q":"In the coin-change DP `ways[x] += ways[x - c]`, what does `ways[0] = 1` mean?",
+"choices":[
+"it's an arbitrary starting value",
+"there is exactly one way to make 0: use no coins",
+"zero coins are allowed only once",
+"nothing; it could be 0"
+],
+"answer":1,
+"why":"Getting the base case right is half of every DP."
+}
+]
+},
+{
+"after":"Classic examples",
+"qs":[
+{
+"q":"The number of ways to climb n stairs taking 1 or 2 steps follows",
+"choices":[
+"ways(n) = ways(n-1) + ways(n-2)",
+"ways(n) = 2 * ways(n-1)",
+"ways(n) = n",
+"ways(n) = n!"
+],
+"answer":0,
+"why":"The last step is either 1 or 2: the Fibonacci recurrence."
+}
+]
+},
+{
+"after":"Greedy vs DP",
+"qs":[
+{
+"q":"Coins {1, 3, 4}, amount 6. Greedy (largest coin first) uses 3 coins (4+1+1). The fewest possible is",
+"choices":[
+"1",
+"2",
+"3",
+"6"
+],
+"answer":1,
+"why":"3 + 3. DP considers every coin at every amount."
+}
+]
+}
 ]
 },
 {
@@ -3997,6 +6012,56 @@ GW.addTrack({
 },
 {
 "text":"**`1 % mod`** handles m = 1, where every power is 0."
+}
+]
+}
+],
+"checks":[
+{
+"after":"Greedy",
+"qs":[
+{
+"q":"Greedy coin change (always take the biggest coin) fails for coins {1, 3, 4} and amount 6 because",
+"choices":[
+"it uses too many 1s",
+"it picks 4 + 1 + 1 (3 coins) but 3 + 3 (2 coins) is better",
+"6 can't be made",
+"it never terminates"
+],
+"answer":1,
+"why":"Greedy needs a proof that the local choice is safe. Here it isn't."
+}
+]
+},
+{
+"after":"Divide and conquer",
+"qs":[
+{
+"q":"Merge sort's recurrence T(n) = 2T(n/2) + O(n) solves to",
+"choices":[
+"O(n)",
+"O(n log n)",
+"O(n^2)",
+"O(log n)"
+],
+"answer":1,
+"why":"log n levels, each doing O(n) work."
+}
+]
+},
+{
+"after":"Divide and conquer vs DP",
+"qs":[
+{
+"q":"When do you need DP instead of plain divide and conquer?",
+"choices":[
+"when the subproblems overlap and would be solved again and again",
+"when the input is sorted",
+"when the subproblems are independent",
+"never"
+],
+"answer":0,
+"why":"Merge sort's halves don't overlap; Fibonacci's subproblems do."
 }
 ]
 }

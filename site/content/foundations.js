@@ -67,6 +67,72 @@ GW.addTrack({
 "answer":1,
 "why":"Running programs keep their data in RAM. The SSD only holds files."
 }
+],
+"checks":[
+{
+"after":"Bits and bytes",
+"qs":[
+{
+"q":"How many different values can one byte hold?",
+"choices":[
+"8",
+"255",
+"256",
+"1024"
+],
+"answer":2,
+"why":"8 bits, each 0 or 1: 2^8 = 256 values (0 to 255 unsigned)."
+}
+]
+},
+{
+"after":"Counting in binary",
+"qs":[
+{
+"q":"What is binary 1011 in decimal?",
+"choices":[
+"10",
+"11",
+"13",
+"1011"
+],
+"answer":1,
+"why":"8 + 0 + 2 + 1 = 11."
+}
+]
+},
+{
+"after":"The parts that matter for programming",
+"qs":[
+{
+"q":"Where do a running program's variables live?",
+"choices":[
+"on the hard disk",
+"in RAM (memory)",
+"in the CPU only",
+"in the source file"
+],
+"answer":1,
+"why":"Registers hold the few values the CPU is working on right now."
+}
+]
+},
+{
+"after":"The instruction loop",
+"qs":[
+{
+"q":"The CPU's basic loop is",
+"choices":[
+"fetch an instruction, decode it, execute it, repeat",
+"compile, link, run",
+"read, write, delete",
+"input, output, sleep"
+],
+"answer":0,
+"why":"Billions of times per second."
+}
+]
+}
 ]
 },
 {
@@ -142,6 +208,72 @@ GW.addTrack({
 "answer":0,
 "why":"The compiler reads the whole file, so grammar errors anywhere stop compilation. Python, by contrast, reports some errors only when the line executes."
 }
+],
+"checks":[
+{
+"after":"1. Compile ahead of time (C, C++, Rust)",
+"qs":[
+{
+"q":"A C program compiled on Windows x86-64 will run on",
+"choices":[
+"Windows x86-64 machines; other systems or CPUs need a recompile",
+"any computer",
+"any computer with a C compiler, without recompiling",
+"only the computer that compiled it"
+],
+"answer":0,
+"why":"Machine code is specific to a CPU and operating system."
+}
+]
+},
+{
+"after":"3. Compile to bytecode and run it on a virtual machine (Java, C#)",
+"qs":[
+{
+"q":"Why can the same Java .class file run on Windows and Linux?",
+"choices":[
+"it contains machine code for both",
+"it holds bytecode, and each system has its own JVM that runs it",
+"Java is interpreted line by line from source",
+"it doesn't; it must be recompiled"
+],
+"answer":1,
+"why":"\"Write once, run anywhere\" comes from the virtual machine."
+}
+]
+},
+{
+"after":"2. Interpret (Python, classically)",
+"qs":[
+{
+"q":"A program with a typo in a function that is never called",
+"choices":[
+"may run fine in Python, but won't compile in C",
+"fails in both",
+"runs in both",
+"fails only in Python"
+],
+"answer":0,
+"why":"Interpreters find many errors only when that line runs."
+}
+]
+},
+{
+"after":"High level and low level",
+"qs":[
+{
+"q":"Which is the lowest level?",
+"choices":[
+"Python",
+"C",
+"Java",
+"assembly"
+],
+"answer":3,
+"why":"Assembly maps almost one to one onto machine instructions."
+}
+]
+}
 ]
 },
 {
@@ -206,6 +338,72 @@ GW.addTrack({
 "answer":0,
 "why":"Definitions live in source files or libraries; headers declare them so calls can be checked."
 }
+],
+"checks":[
+{
+"after":"Step 1: Preprocessing (`gcc -E main.c`)",
+"qs":[
+{
+"q":"Which step replaces `#include <stdio.h>` with the header's text?",
+"choices":[
+"preprocessing",
+"compilation",
+"assembly",
+"linking"
+],
+"answer":0,
+"why":"The compiler proper never sees the # lines."
+}
+]
+},
+{
+"after":"Step 4: Linking",
+"qs":[
+{
+"q":"\"undefined reference to `printf'\" would be reported by",
+"choices":[
+"the preprocessor",
+"the compiler",
+"the linker",
+"the operating system at run time"
+],
+"answer":2,
+"why":"The linker joins your object files with libraries and finds every function's body."
+}
+]
+},
+{
+"after":"Step 2: Compilation (`gcc -S main.c`)",
+"qs":[
+{
+"q":"What does the compilation step output?",
+"choices":[
+"an executable",
+"assembly code (main.s)",
+"preprocessed C",
+"a library"
+],
+"answer":1,
+"why":"The assembler turns that into an object file."
+}
+]
+},
+{
+"after":"Why headers exist",
+"qs":[
+{
+"q":"A header such as stdio.h mainly contains",
+"choices":[
+"declarations, so the compiler can check your calls",
+"the full code of printf",
+"your main function",
+"machine code"
+],
+"answer":0,
+"why":"The code itself is linked in from the C library."
+}
+]
+}
 ]
 },
 {
@@ -269,6 +467,72 @@ GW.addTrack({
 ],
 "answer":1,
 "why":"Edge cases at the boundaries expose off-by-one mistakes."
+}
+],
+"checks":[
+{
+"after":"3. Runtime errors",
+"qs":[
+{
+"q":"Dividing an int by zero in C is",
+"choices":[
+"a compile error, always",
+"a runtime error (it usually crashes), and the compiler may not notice",
+"a logic error that prints 0",
+"fine: the result is infinity"
+],
+"answer":1,
+"why":"The compiler only catches it when both values are known at compile time."
+}
+]
+},
+{
+"after":"4. Logic errors",
+"qs":[
+{
+"q":"A program compiles and runs but prints the wrong total. That's",
+"choices":[
+"a syntax error",
+"a type error",
+"a runtime error",
+"a logic error"
+],
+"answer":3,
+"why":"Only tests and careful tracing find logic errors."
+}
+]
+},
+{
+"after":"1. Syntax errors (compile time)",
+"qs":[
+{
+"q":"A missing closing brace is",
+"choices":[
+"a syntax error",
+"a runtime error",
+"a logic error",
+"a linker error"
+],
+"answer":0,
+"why":"The compiler can't even understand the program's structure."
+}
+]
+},
+{
+"after":"How to read an error message",
+"qs":[
+{
+"q":"A compiler lists 30 errors. Which do you fix first?",
+"choices":[
+"the last one",
+"the first one, then recompile",
+"the longest one",
+"any, they're independent"
+],
+"answer":1,
+"why":"One early mistake often causes many later errors."
+}
+]
 }
 ]
 }
@@ -392,7 +656,73 @@ GW.addTrack({
 "code":"printf(\"Hello, %s!\\n\", name);"
 }
 ]
+},
+"checks":[
+{
+"after":"Rules for matching here",
+"qs":[
+{
+"q":"Your output is `5 ` (with a trailing space) and the expected output is `5`. Here that",
+"choices":[
+"passes: trailing spaces at the ends of lines are ignored",
+"fails",
+"passes only for hidden tests",
+"crashes the checker"
+],
+"answer":0,
+"why":"Many online judges are stricter, so it's still a good habit to avoid stray spaces."
 }
+]
+},
+{
+"after":"How judges and this site check your code",
+"qs":[
+{
+"q":"Your program prints \"Enter a number:\" before reading. On a judge this",
+"choices":[
+"is required",
+"fails the test, because the prompt is extra output",
+"is ignored",
+"only matters in C"
+],
+"answer":1,
+"why":"Judges compare all of standard output. Print only what the problem asks for."
+}
+]
+},
+{
+"after":"Input formats",
+"qs":[
+{
+"q":"A problem says \"the first line has T, then T test cases\". Your program should",
+"choices":[
+"read T, then loop T times reading one case each",
+"read until the end of the input without reading T",
+"ask the user how many cases there are",
+"print T first"
+],
+"answer":0,
+"why":"Judges never print prompts like \"Enter a number\"."
+}
+]
+},
+{
+"after":"The Input tab",
+"qs":[
+{
+"q":"Your program prints \"Enter n: \" before reading. On a judge this makes the answer",
+"choices":[
+"correct",
+"wrong: the extra text is part of the output",
+"faster",
+"a compile error"
+],
+"answer":1,
+"why":"Print only what the problem asks for."
+}
+]
+}
+]
 },
 {
 "type":"lesson",
@@ -526,7 +856,73 @@ GW.addTrack({
 "text":"**Mind the range.** Values go up to 10^9, which fits in a 32-bit `int` (max about 2.147 × 10^9). If you were adding them up, you would need `long long`."
 }
 ]
+},
+"checks":[
+{
+"after":"How fast is it? Big-O",
+"qs":[
+{
+"q":"Two nested loops, each running n times, do about how much work?",
+"choices":[
+"O(n)",
+"O(2n)",
+"O(n^2)",
+"O(log n)"
+],
+"answer":2,
+"why":"n iterations of something that is itself n steps."
 }
+]
+},
+{
+"after":"Rules for counting",
+"qs":[
+{
+"q":"Which grows slowest as n gets large?",
+"choices":[
+"O(log n)",
+"O(n)",
+"O(n log n)",
+"O(√n)"
+],
+"answer":0,
+"why":"log n grows slower than any power of n."
+}
+]
+},
+{
+"after":"Dry runs (tracing)",
+"qs":[
+{
+"q":"What does a dry run mean?",
+"choices":[
+"following the code by hand with a small input, writing down variables at each step",
+"running the program without input",
+"compiling without running",
+"deleting test files"
+],
+"answer":0,
+"why":"It's the best way to find off-by-one errors."
+}
+]
+},
+{
+"after":"Space complexity",
+"qs":[
+{
+"q":"Making a copy of an n-element array uses extra space",
+"choices":[
+"O(1)",
+"O(log n)",
+"O(n)",
+"O(n²)"
+],
+"answer":2,
+"why":"In-place algorithms use O(1) extra space."
+}
+]
+}
+]
 },
 {
 "type":"lesson",
@@ -648,7 +1044,73 @@ GW.addTrack({
 "text":"**Formatting rounds for you.** `%.2f` prints exactly two decimals, rounding the last one. 7/3 = 2.333… prints as `2.33`."
 }
 ]
+},
+"checks":[
+{
+"after":"Integers have a fixed size",
+"qs":[
+{
+"q":"A 32-bit signed int holds up to about",
+"choices":[
+"65 thousand",
+"2.1 billion",
+"4.3 billion",
+"9 × 10^18"
+],
+"answer":1,
+"why":"2^31 − 1 = 2,147,483,647. Use long long beyond that."
 }
+]
+},
+{
+"after":"Decimals are approximations",
+"qs":[
+{
+"q":"Why might `0.1 + 0.2 == 0.3` be false?",
+"choices":[
+"0.1 and 0.2 have no exact binary representation, so the sum is off by a tiny amount",
+"the compiler rounds badly",
+"== doesn't work on decimals",
+"it's always true"
+],
+"answer":0,
+"why":"Compare floating-point values with a tolerance."
+}
+]
+},
+{
+"after":"Integer division",
+"qs":[
+{
+"q":"In C, what is `-7 / 2`?",
+"choices":[
+"-3 (C truncates toward zero)",
+"-4",
+"-3.5",
+"3"
+],
+"answer":0,
+"why":"Python's // gives -4 because it floors."
+}
+]
+},
+{
+"after":"Characters are small numbers",
+"qs":[
+{
+"q":"In C, `'7' - '0'` is",
+"choices":[
+"'7'",
+"7",
+"55",
+"an error"
+],
+"answer":1,
+"why":"Digit characters have consecutive codes."
+}
+]
+}
+]
 },
 {
 "type":"exam",

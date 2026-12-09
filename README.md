@@ -18,6 +18,8 @@ exported and imported from the Progress dialog.
 
 The site is plain static files, so any static host works.
 
+**Vercel (from a GitHub repo):** push this folder to GitHub, import the repo at vercel.com/new, and set *Root Directory* to `site` (Framework preset: Other, no build command). Without that setting the site is served under `/site/` and the root address shows a 404.
+
 **Netlify (drag and drop):** sign in at app.netlify.com, open *Sites*, and drag
 the `site` folder onto the "Deploy manually" area. Netlify gives you a URL.
 
@@ -68,8 +70,8 @@ filled in from the model solution. `--only <name>` limits the run to one file.
 ## Content
 
 - Foundations: how computers, compilers and interpreters work (7 lessons, 1 exam)
-- C: 28 lessons with 70 exercises (through trees, heaps, hashing, graphs and DP), 3 exams
-- C++: 20 lessons with 54 exercises covering OOP, the STL, move semantics and modern C++, 3 exams
+- C: 28 lessons with 70 exercises (through trees, heaps, hashing, graphs and DP), 5 exams
+- C++: 20 lessons with 54 exercises covering OOP, the STL, move semantics and modern C++, 4 exams (one is an OOP lab practice paper)
 - DSA lab: 10 assessments x 3 tasks, C or C++
 - OOP lab: 10 assessments x 3 tasks, C++
 - Practice: 114 problems in the order of Striver's A2Z DSA sheet, each linked to
@@ -79,10 +81,11 @@ filled in from the model solution. `--only <name>` limits the run to one file.
 - Settings: black, dim or light theme; accent colour (or the colour of the
   current language); six editor colour themes; editor font size and tab width.
   Saved in the browser, separately from progress.
+- "Check yourself" questions inside every lesson (about four per lesson, 393 in all), graded as soon as you pick an answer
 - Review page: quiz and exam questions answered wrong come back until answered
   right. Stored in the browser with the rest of the progress.
-- Python: 13 lessons with 38 exercises, 2 exams
-- JavaScript: 10 lessons with 27 exercises, 2 exams
-- TypeScript: 7 lessons with 20 exercises, 2 exams (strict mode; type errors fail a check)
-- Java: 10 lessons with 28 exercises, 2 exams (self-check: run with `java Main.java`, JDK 17+)
-- Rust: 9 lessons with 25 exercises, 2 exams (self-check: `cargo run` or the Rust Playground)
+- Python: 13 lessons with 38 exercises, 3 exams
+- JavaScript: 10 lessons with 27 exercises, 3 exams
+- TypeScript: 7 lessons with 20 exercises, 3 exams (strict mode; type errors fail a check)
+- Java: 10 lessons with 28 exercises, 3 exams (self-check: run with `java Main.java`, JDK 17+)
+- Rust: 9 lessons with 25 exercises, 3 exams (self-check: `cargo run` or the Rust Playground)

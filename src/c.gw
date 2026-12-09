@@ -221,6 +221,36 @@ int main(void) {
 --- walk
 **About the exit code.** The model solution returns 0 even for the error because this site's checker treats a non-zero exit as a crash. In your own programs, return 1 (or `EXIT_FAILURE` from `<stdlib.h>`) on errors so scripts can detect them.
 
+--- check Escape sequences
+? What does `printf("a\tb\\n");` print?
+- a, a tab, b, then a new line
++ a, a tab, b, then the two characters \ and n
+- a\tb\n exactly as written
+- a compile error
+> `\\` is one backslash, so `\\n` prints a backslash followed by n. Only `\t` is an escape here.
+--- check printf prints exactly what you ask
+? `printf("%d", 3.7);` is most likely to
+- print 3
+- print 4
++ print garbage: %d expects an int but got a double (undefined behaviour)
+- print 3.7
+> The format must match the argument's type. Turn on warnings (-Wall) and the compiler points this out.
+
+--- check Statements, whitespace and comments
+? Which line is missing something the compiler needs?
+- `int x = 5;`
++ `printf("hi")`
+- `/* a comment */`
+- `return 0;`
+> Every statement ends with a semicolon.
+--- check Compiling on your own computer
+? What does `gcc main.c -o main -Wall` do?
++ compiles main.c into a program called main, showing common warnings
+- runs main.c directly
+- only checks spelling
+- deletes main.c after compiling
+> Run the result with ./main (main.exe on Windows).
+
 === lesson c-variables
 title: Variables, types and arithmetic
 minutes: 15
@@ -486,6 +516,36 @@ int main(void) {
 **Signed overflow is undefined behaviour.** If `a * b` overflows an `int`, C doesn't promise anything: the result can be garbage, and the optimiser may assume it never happens. Pick a type that's big enough before you compute.
 --- walk
 **`-7 % 2` is `-1` in C.** Since C99, division truncates toward zero, so `-7 / 2` is `-3` and the remainder keeps the sign of the left operand. Python gives `1` here; this difference trips people up when porting code.
+
+--- check Arithmetic operators
+? What is `7 / 2 * 2` in C, with ints?
++ 6
+- 7
+- 7.0
+- 8
+> 7 / 2 is 3 (integer division), then 3 * 2 = 6. Left to right for operators of equal precedence.
+--- check Mixing types and casts
+? Which gives 3.5?
+- (double)(7 / 2)
++ (double)7 / 2
+- 7 / 2
+- (int)7.0 / 2
+> Cast before dividing so the division happens in double. (double)(7 / 2) casts the already-truncated 3.
+
+--- check Precedence
+? What is `2 + 3 * 4 - 6 / 2`?
+- 7
++ 11
+- 17
+- 10
+> * and / first: 2 + 12 - 3.
+--- check Constants
+? What happens with `const int n = 5; n = 6;`?
+- n becomes 6
++ a compile error
+- a warning, then n is 6
+- undefined behaviour at runtime
+> const asks the compiler to refuse changes.
 
 === lesson c-conditions
 title: Decisions: if, else and switch
@@ -764,6 +824,36 @@ int main(void) {
 **Sort first, then one check.** Once c is the longest side, the triangle inequality is just `a + b > c`, and Pythagoras is `a² + b² = c²`. Sorting removes a pile of cases.
 --- walk
 **Why long long?** Squaring 10⁹ gives 10¹⁸, far beyond int's 2.1·10⁹.
+
+--- check The classic bug: = instead of ==
+? `int x = 0; if (x = 5) printf("yes");` prints
++ yes, and x is now 5
+- nothing
+- a compile error
+- yes, and x is still 0
+> `x = 5` assigns and evaluates to 5, which is true. Compilers warn about this with -Wall.
+--- check switch
+? A `case` without `break` will
+- jump to the end of the switch
++ fall through into the next case's statements
+- cause a compile error
+- loop back to the top
+> Fall-through is deliberate in C. Forgetting break is a very common bug.
+
+--- check Short-circuit evaluation
+? In `if (p != NULL && p->val > 0)`, what happens when p is NULL?
++ the second part is skipped, so there's no crash
+- both parts run and it crashes
+- it's a compile error
+- the condition is true
+> && stops at the first false operand.
+--- check The ternary operator
+? `int m = a > b ? a : b;` stores
+- the smaller of a and b
++ the larger of a and b
+- 1 or 0
+- a + b
+> condition ? value-if-true : value-if-false.
 
 === lesson c-loops
 title: Loops: while, for and do-while
@@ -1066,6 +1156,36 @@ int main(void) {
 --- walk
 **Why long long for n?** Starting below 10⁶, the sequence climbs as high as about 5.7·10¹⁰ before falling. An int would overflow.
 
+--- check for: the same three parts in one line
+? How many times does `for (int i = 10; i > 0; i -= 3)` run its body?
+- 3
++ 4
+- 10
+- forever
+> i takes 10, 7, 4, 1, then -2 stops the loop: 4 times.
+--- check Off-by-one errors
+? To visit every element of `int a[n]`, the loop condition should be
++ i < n, starting at i = 0
+- i <= n, starting at i = 0
+- i < n, starting at i = 1
+- i <= n - 2
+> Indexes run from 0 to n - 1. `i <= n` reads one element past the end.
+
+--- check do-while: run, then check
+? How many times does the body of `do { ... } while (0);` run?
+- 0
++ 1
+- forever
+- it doesn't compile
+> do-while checks after the body.
+--- check break and continue
+? What does `continue` do inside a for loop?
+- leaves the loop
++ skips the rest of this iteration and goes to the update step
+- restarts the loop from the beginning
+- does nothing
+> break leaves the loop; continue moves to the next iteration.
+
 === lesson c-functions
 title: Functions, parameters and scope
 minutes: 18
@@ -1344,6 +1464,36 @@ int main(void) {
 --- walk
 **Scope vs lifetime.** Scope is where a name is visible (here: inside the function). Lifetime is how long the storage exists (here: the whole run). Ordinary locals have both limited to one call.
 
+--- check Pass by value
+? `void f(int x) { x = 9; }` and then `int a = 1; f(a);`. What is a?
++ 1
+- 9
+- undefined
+- 0
+> f gets a copy of a. Changing the copy doesn't touch the caller's variable.
+--- check Scope and lifetime
+? A `static int count = 0;` inside a function
+- is reset to 0 on every call
++ keeps its value between calls and is initialised once
+- can be used by any other function
+- lives on the stack
+> static local variables live for the whole program but are only visible inside that function.
+
+--- check Prototypes
+? Why put `int square(int x);` above main when square is defined below it?
++ so the compiler knows square's types where main calls it
+- it makes the function faster
+- it's required for every variable
+- so square can be called only once
+> The prototype is a declaration; the definition can come later or in another file.
+--- check The call stack
+? Infinite recursion in C usually ends with
+- the program running forever quietly
++ a stack overflow crash (often a segmentation fault)
+- a compile error
+- the function returning 0
+> Every call takes stack space until it runs out.
+
 
 === lesson c-operators
 title: Operators, precedence and bits
@@ -1559,6 +1709,36 @@ int main(void) {
 }
 --- walk
 **Cost.** 2²⁰ ≈ 10⁶ masks × 20 bits = 2·10⁷ steps: fine. Each extra item doubles the work, so bitmask brute force stops being practical around n = 25.
+
+--- check Increment: prefix and postfix
+? `int i = 5; int j = i++ + 1;` What are i and j?
++ i = 6, j = 6
+- i = 6, j = 7
+- i = 5, j = 6
+- i = 5, j = 7
+> i++ gives the old value (5) and then increments i. So j = 5 + 1.
+--- check Bits
+? What is `6 & 3`, and what is `6 | 3`?
+- 2 and 6
++ 2 and 7
+- 9 and 3
+- 0 and 7
+> 6 = 110, 3 = 011. AND keeps common bits: 010 = 2. OR keeps any: 111 = 7.
+
+--- check Two's complement
+? In 8-bit two's complement, what does the bit pattern 11111111 mean?
+- 255
++ -1
+- -127
+- -0
+> Invert the bits and add 1 to read a negative value: 00000001, so -1.
+--- check Subsets as bitmasks
+? For a set of 3 items, `mask = 5` (binary 101) means the subset with
++ items 0 and 2
+- items 1 and 2
+- 5 items
+- item 5
+> Bit i set means item i is in the subset.
 
 === exam c-exam-1
 title: C exam 1: the basics
@@ -1975,6 +2155,36 @@ int main(void) {
 --- walk
 **One pass, O(n).** Trying every (start, end) pair is O(n²) and too slow for 10⁵ numbers; Kadane's algorithm keeps just two running values.
 
+--- check Why indexing is O(1)
+? For `int a[100]` at address 1000 with 4-byte ints, where is `a[10]`?
+- 1010
++ 1040
+- 1100
+- it depends on the other elements
+> address = start + index × size = 1000 + 10 × 4. No searching, so it takes the same time for any index.
+--- check Passing arrays to functions
+? Inside `void f(int a[])`, what does `sizeof(a)` give?
+- the size of the whole array
++ the size of a pointer (the array decayed to a pointer)
+- the number of elements
+- 0
+> Arrays passed to functions become pointers. That's why you pass the length as a separate argument.
+
+--- check Indexing starts at 0
+? `int a[5];` Which index is out of bounds?
+- 0
+- 4
++ 5
+- none
+> Valid indexes are 0 to 4. C doesn't check, so a[5] is a silent bug.
+--- check Common array algorithms
+? Finding the largest element of an unsorted array of n numbers takes
+- O(1)
+- O(log n)
++ O(n)
+- O(n log n)
+> Every element must be looked at once.
+
 
 === lesson c-2d-arrays
 title: 2D arrays and matrices
@@ -2174,6 +2384,29 @@ int main(void) {
 **Every land cell is visited once.** The outer loops find an unvisited land cell; `fill` erases its whole island, so the outer loops never count it again. Total work is O(r × c).
 --- walk
 **Recursion depth.** On a 200×200 grid that's all land, the recursion can go 40 000 calls deep. That's fine here; for much larger grids use an explicit stack or BFS queue.
+
+--- check How it sits in memory
+? `int m[3][4]` is stored row by row. Which element comes right after `m[0][3]` in memory?
+- m[1][3]
++ m[1][0]
+- m[0][4] (which doesn't exist)
+- m[3][0]
+> Row-major order: all of row 0, then all of row 1. Looping row by row is cache friendly.
+--- check Passing to functions
+? Which parameter declaration works for passing `int m[3][4]`?
+- int **m
++ int m[][4]
+- int m[][]
+- int *m[4]
+> The compiler needs the row length to compute addresses. int ** is a different type (pointer to pointer).
+
+--- check Common matrix patterns
+? To transpose a square matrix in place, you swap a[i][j] with a[j][i] for
+- every i and j
++ only j > i (the upper triangle)
+- only i == j
+- only the first row
+> Swapping every pair twice would put it back the way it was.
 
 === lesson c-strings
 title: Strings in C
@@ -2434,6 +2667,36 @@ int main(void) {
 }
 --- walk
 **Two reversals.** Reversing the whole string puts the words in the right order but each word is backwards; reversing each word fixes them. This uses O(1) extra memory, which is why it's a classic interview question.
+
+--- check Reading strings
+? Why is `char s[5]; strcpy(s, "hello");` a bug?
+- strcpy can't copy literals
++ "hello" needs 6 bytes including the terminating '\0'
+- s must be declared with malloc
+- it isn't a bug
+> Always leave room for the '\0'. Writing past the end is a buffer overflow.
+--- check string.h
+? What does `strcmp("apple", "banana")` return?
+- 0
++ a negative number
+- a positive number
+- 1 always
+> strcmp compares character by character; 'a' < 'b', so the result is negative. 0 means equal.
+
+--- check Walking a string
+? A loop `for (i = 0; s[i] != '\0'; i++)` stops
++ at the terminating null character
+- after 100 characters
+- at the first space
+- never
+> Every C string ends with '\0'.
+--- check Counting characters
+? `if (c >= 'a' && c <= 'z') count[c - 'a']++;` uses `c - 'a'` because
+- it converts to uppercase
++ it turns 'a'..'z' into indexes 0..25
+- it's the ASCII code
+- it removes spaces
+> Letters have consecutive codes.
 
 === lesson c-pointers
 title: Pointers: addresses you can hold
@@ -2752,6 +3015,36 @@ int main(void) {
 --- walk
 **Why `void *`?** qsort sorts any type, so it hands your comparator untyped pointers. You cast them back to the real type inside.
 
+--- check Two operators
+? `int x = 3; int *p = &x; *p += 2;` What is x?
+- 3
++ 5
+- the address of x plus 2
+- a compile error
+> *p is x itself, so *p += 2 changes x.
+--- check Pointer arithmetic
+? If `p` points to `a[2]` of an int array, what does `*(p + 1)` read?
+- the byte after a[2]
++ a[3]
+- a[2] + 1
+- a[1]
+> Pointer arithmetic counts in elements, not bytes.
+
+--- check NULL
+? What happens if you dereference a NULL pointer?
+- you get 0
++ undefined behaviour, usually a crash
+- the compiler refuses
+- it points to the first variable
+> Check pointers from malloc and searches before using them.
+--- check Common mistakes
+? What's wrong with `int *p; *p = 5;`?
++ p was never given an address, so it writes somewhere random
+- nothing
+- 5 isn't a pointer
+- the * is in the wrong place
+> Point it at something first: `int x; int *p = &x;`.
+
 === lesson c-memory
 title: Dynamic memory: malloc and free
 minutes: 20
@@ -3034,6 +3327,36 @@ int main(void) {
 --- walk
 **`size_t` loops counting down.** `size_t` is unsigned, so `i >= 0` is always true and `i--` from 0 wraps to a huge number. Loop with `i > 0` and use `i - 1`.
 
+--- check The three classic bugs
+? Which of these is a use-after-free?
+- int *p = malloc(4); free(p); p = NULL;
++ int *p = malloc(4); free(p); *p = 1;
+- int *p = malloc(4); *p = 1; free(p);
+- int *p = NULL; free(p);
+> Writing through p after free touches memory you no longer own. free(NULL) is allowed.
+--- check malloc, calloc, realloc, free (stdlib.h)
+? How do you allocate room for n ints?
+- malloc(n)
++ malloc(n * sizeof(int))
+- malloc(sizeof(n))
+- calloc(sizeof(int))
+> malloc counts bytes. calloc(n, sizeof(int)) also works and zero-fills.
+
+--- check Stack vs heap
+? Why is returning the address of a local variable from a function a bug?
++ the local's stack space is reused after the function returns
+- locals are read-only
+- addresses can't be returned
+- it's fine
+> Allocate with malloc if the data must outlive the function.
+--- check Dynamic 2D arrays
+? To free a 2D array made with one malloc per row plus one for the row pointers, you
+- call free once on the row pointers
++ free each row, then the array of row pointers
+- free the row pointers, then each row
+- don't need to free it
+> Freeing the pointer array first loses the addresses of the rows.
+
 
 === lesson c-function-pointers
 title: Function pointers, callbacks and void pointers
@@ -3237,6 +3560,29 @@ int main(void) {
 **One function, three types.** `max_of` never looks inside an element. It only knows each one is `size` bytes long and asks `cmp` which is bigger. That's exactly how `qsort` is written.
 --- walk
 **Comparing squared distances** avoids `sqrt` and floating-point error: if d₁² > d₂² then d₁ > d₂.
+
+--- check Callbacks
+? What is the type of `cmp` in `int (*cmp)(const void *, const void *)`?
++ a pointer to a function taking two const void * and returning int
+- a function returning a pointer to int
+- an array of two pointers
+- a pointer to an int
+> The parentheses around *cmp make it a pointer to a function. This is qsort's comparator type.
+--- check void pointers: generic code in C
+? Why must you cast a `void *` before dereferencing it?
+- void pointers are always NULL
++ the compiler doesn't know the size or type of what it points to
+- void * is read-only
+- you don't have to
+> Cast to the real type first, e.g. `*(const int *)a`.
+
+--- check Dispatch tables
+? `int (*ops[])(int, int) = {add, sub};` then `ops[1](5, 3)` returns
+- 8
++ 2
+- an error
+- the address of sub
+> An array of function pointers picks a function by index.
 
 === exam c-exam-2
 title: C exam 2: arrays, strings, pointers, memory
@@ -3694,6 +4040,36 @@ int main(void) {
 --- walk
 **`it->qty`** is shorthand for `(*it).qty`: follow the pointer, then pick the field. Returning a pointer from `find` lets the caller change the item in place.
 
+--- check The dot and the arrow
+? With `struct P *q = &pt;`, which reads the x field?
+- q.x
++ q->x
+- *q.x
+- &q.x
+> q->x means (*q).x. `*q.x` parses as *(q.x), which is wrong.
+--- check Passing structs to functions
+? Why pass a large struct as `const struct Big *` instead of by value?
++ It avoids copying the whole struct, and const stops accidental changes
+- Structs can't be passed by value
+- It makes the struct global
+- It frees the struct afterwards
+> By-value copies every byte on each call.
+
+--- check Sorting with qsort
+? A qsort comparator for structs by `age` ascending returns a negative value when
++ the first struct's age is smaller
+- the first struct's age is bigger
+- they are equal
+- always
+> Negative means "a comes first".
+--- check Self-referential structs
+? Why must a struct node hold `struct node *next` and not `struct node next`?
++ a struct can't contain itself (its size would be infinite), but it can hold a pointer to its own type
+- pointers are faster
+- it's a style rule
+- both are fine
+> A pointer has a fixed size.
+
 
 === lesson c-files
 title: Files and formatted input
@@ -3876,6 +4252,36 @@ int main(void) {
 **`int c`, not `char c`.** `getchar` returns either a byte value (0–255) or `EOF` (−1). A `char` can't hold all 257 possibilities, so storing the result in a char makes byte 255 look like EOF (or EOF never match).
 --- walk
 **`%02x` and `%04lx`.** `x` prints hexadecimal, `0` pads with zeros, the number is the minimum width, and `l` says the argument is a long.
+
+--- check The functions
+? `fopen` returns NULL when
+- the file is empty
++ the file can't be opened (missing, no permission, ...)
+- the file is binary
+- never
+> Always check for NULL before reading or writing.
+--- check Robust input: read a line, then parse it
+? Why read with `fgets` and then parse with `sscanf`?
++ A bad line can be reported and skipped without leaving junk in the input
+- fgets is faster than scanf for numbers
+- sscanf can read files
+- scanf can't read integers
+> If scanf("%d") meets "abc" it stops and leaves "abc" unread, which can loop forever.
+
+--- check Text vs binary
+? `fwrite(&x, sizeof x, 1, f)` writes x as
+- readable digits
++ its raw bytes
+- a line of text
+- JSON
+> fprintf writes text; fwrite writes the bytes in memory.
+--- check Buffering
+? A program prints "step 1" with printf (no newline) and then crashes. Why might nothing appear?
++ stdout is buffered, and the buffer was never flushed
+- printf needs a newline to compile
+- crashes delete the screen
+- the text went to stderr
+> Use fflush(stdout), or print debug output to stderr.
 
 === lesson c-recursion
 title: Recursion
@@ -4165,6 +4571,36 @@ int main(void) {
 --- walk
 **O(1) safety checks.** Instead of scanning the board, we keep which columns and diagonals are taken. Cells on one "\" diagonal share r − c; on one "/" diagonal they share r + c.
 
+--- check What actually happens
+? Every recursive call
+- reuses the caller's local variables
++ gets its own stack frame with its own parameters and locals
+- runs in parallel
+- is turned into a loop by the compiler
+> That's why deep recursion can overflow the stack.
+--- check The cost of naive recursion
+? Naive recursive `fib(n)` takes roughly how much time?
+- O(n)
+- O(n log n)
++ exponential, about O(1.6^n)
+- O(n^2)
+> Each call makes two more, recomputing the same values. Memoisation makes it O(n).
+
+--- check Thinking recursively
+? A correct recursive function needs
++ a base case, and recursive calls that move towards it
+- a loop inside it
+- a global variable
+- at least two recursive calls
+> Without a base case it never stops.
+--- check Recursion with choices: generating subsets
+? How many subsets does a set of n elements have?
+- n
+- n²
++ 2^n
+- n!
+> Each element is either in or out.
+
 === lesson c-preprocessor
 title: The preprocessor, headers and multi-file programs
 minutes: 22
@@ -4390,6 +4826,36 @@ int main(void) {
 **What went wrong.** `SQUARE(a + b)` expanded to `a + b * a + b`. `MAX(a, b) * 2` became `a > b ? a : b * 2`, doubling only b. `ABS(a - b)` became `a - b < 0 ? -a - b : a - b`.
 --- walk
 **Still not safe with side effects.** `MAX(i++, j)` evaluates `i++` twice. A `static inline int max(int a, int b)` function has none of these problems, which is why modern C prefers it.
+
+--- check The preprocessor
+? With `#define SQ(x) x * x`, what is `SQ(1 + 2)`?
+- 9
++ 5
+- 6
+- a compile error
+> It expands to 1 + 2 * 1 + 2 = 5. Write macros as ((x) * (x)), or use a function.
+--- check Linker errors
+? "undefined reference to `foo'" means
+- foo has a syntax error
++ foo was declared but no object file defined it (or it wasn't linked in)
+- foo was defined twice
+- foo is a macro
+> Compiling succeeds with a prototype; the linker then can't find the body.
+
+--- check Declarations vs definitions
+? `extern int count;` in a header
++ declares count; one .c file must define it
+- defines count and sets it to 0
+- makes count private
+- is an error
+> Defining a variable in a header that two files include gives "multiple definition" at link time.
+--- check static at file level
+? A function marked `static` in util.c
+- can be called from any file
++ can be called only from inside util.c
+- keeps its local variables between calls
+- runs once
+> File-level static hides a name from other files.
 
 === group Data structures in C
 
@@ -4832,6 +5298,36 @@ int main(void) {
 --- walk
 **The dummy head trick.** Starting with a stack-allocated `dummy` node means "append to tail" works the same for the first node as for every other one. The real list starts at `dummy.next`.
 
+--- check Insert at the front: O(1)
+? To insert at the front of a singly linked list you must
++ set the new node's next to head, then make head point to the new node
+- walk to the end first
+- shift every node
+- free the old head
+> Two pointer updates, independent of the list's length.
+--- check Reverse in place (a favourite exam question)
+? Reversing a list in place needs how many pointer variables besides head?
+- none
+- one
++ about three: prev, cur and next
+- one per node
+> Save next before you redirect cur->next, or you lose the rest of the list.
+
+--- check Arrays vs linked lists
+? Which is faster on a linked list than on an array?
+- accessing the 500th element
++ inserting after a node you already have a pointer to
+- binary search
+- sorting with quick sort
+> Linked lists trade random access for cheap insertion.
+--- check Freeing a list
+? What's wrong with `for (p = head; p; p = p->next) free(p);`?
++ it reads p->next after p was freed
+- nothing
+- free needs the size
+- it frees only the head
+> Save next before freeing the node.
+
 
 === lesson c-dll
 title: Doubly linked and circular lists
@@ -5051,6 +5547,36 @@ int main(void) {
 **Why doubly linked?** Back needs `prev`, forward needs `next`. With both, each step is O(1).
 --- walk
 **Visiting cuts the list.** Everything after the current page is the forward history. Free it before attaching the new page, or AddressSanitizer reports a leak.
+
+--- check Doubly linked lists
+? Deleting a node you already have a pointer to is O(1) in a doubly linked list because
++ the node knows its previous node, so no search is needed
+- the list is sorted
+- nodes are stored in an array
+- it isn't O(1)
+> In a singly linked list you'd have to walk from the head to find the previous node.
+--- check Sentinel nodes
+? What does a sentinel (dummy) node remove?
+- the need for malloc
++ special cases for an empty list and for the first and last nodes
+- the need for next pointers
+- all bugs
+> With a sentinel every real node has a neighbour on both sides.
+
+--- check Circular lists
+? How do you know you've gone all the way around a circular list?
+- you reach NULL
++ you come back to the node you started from
+- after n² steps
+- the list tells you
+> There's no NULL at the end of a circular list.
+--- check Which list when?
+? A browser's back and forward history fits best in
++ a doubly linked list
+- a singly linked list
+- a sorted array
+- a hash table
+> You move both ways from the current page.
 
 === lesson c-stack-queue
 title: Stacks and queues in C
@@ -5350,6 +5876,36 @@ int main(void) {
 **Why circular?** A plain array queue moves `front` forward forever and runs out of room even when it's nearly empty. Wrapping the indexes with `% cap` reuses the freed slots.
 --- walk
 **Keep a count.** With only front and rear indexes, "full" and "empty" look the same (front == rear). Storing the count (or leaving one slot unused) tells them apart.
+
+--- check Stack: last in, first out (LIFO)
+? Push 1, 2, 3, pop, push 4, pop. What's left, from the top?
+- 3 2 1
++ 2 1
+- 4 2 1
+- 1
+> After pushing 1 2 3, pop removes 3; push 4 then pop removes 4.
+--- check Queue: first in, first out (FIFO)
+? Why use a circular buffer for an array-based queue?
+- To sort the elements
++ So the space freed at the front can be reused without shifting elements
+- To make pop O(n)
+- Queues can't use arrays otherwise
+> head and tail wrap around with % capacity.
+
+--- check A classic: balanced brackets
+? Checking `([)]` with a stack, the error is found at
+- the first (
+- the [
++ the )
+- the end of the string
+> The top of the stack is [, which doesn't match ).
+--- check Another classic: evaluating postfix
+? What is the postfix expression `3 4 + 2 *`?
+- 11
++ 14
+- 10
+- 24
+> (3 + 4) * 2.
 
 === lesson c-sorting
 title: Searching and sorting
@@ -5667,6 +6223,203 @@ int main(void) {
 --- walk
 **Worst case.** With the last element as pivot, an already sorted array makes every partition lopsided and quick sort becomes O(n²). Real libraries pick a random or median-of-three pivot.
 
+--- check Linear vs binary search
+? Binary search on 1,000,000 sorted numbers needs at most about how many comparisons?
+- 1,000
+- 500,000
++ 20
+- 1,000,000
+> Each step halves the range: log2(10^6) ≈ 20.
+--- check The O(n log n) sorts
+? Which sort is O(n log n) in the worst case but needs O(n) extra memory?
+- quicksort
++ merge sort
+- insertion sort
+- bubble sort
+> Quicksort can degrade to O(n^2); merge sort needs a temporary array.
+
+--- check The simple O(n^2) sorts (asked in every lab)
+? Which simple sort is fastest on an array that's already sorted?
+- selection sort
++ insertion sort (O(n) then)
+- bubble sort without an early exit
+- they're all the same
+> Selection sort always does O(n²) comparisons.
+? Binary search on an unsorted array
+- works but slowly
++ can give wrong answers
+- sorts it first
+- is O(1)
+> It relies on order to throw away half each step.
+
+=== exam c-exam-3
+title: C exam 3: linked lists, stacks, queues and sorting
+minutes: 40
+--- body
+This exam covers the "Data structures in C" group. It is the kind of paper a DSA lab assessment sets: a few questions on how the structures behave, then two programs you write from scratch. Free every node you allocate.
+--- quiz
+? Inserting at the head of a singly linked list with n nodes takes
++ O(1)
+- O(log n)
+- O(n)
+- O(n log n)
+> Only the new node and the head pointer change.
+? Why does `void push(struct node *head, int v)` fail to change the caller's list when it inserts at the front?
+- malloc can't be called inside a function
++ head is a copy; the function needs `struct node **head` (or to return the new head)
+- the list must be global
+- push must be recursive
+> C passes everything by value, pointers included.
+? Which structure gives "last in, first out"?
++ stack
+- queue
+- circular queue
+- deque used from both ends
+> Function calls use a stack for exactly this reason.
+? In a circular queue in an array of size N with `front` and `rear` indexes, the next slot after `rear` is
+- rear + 1
++ (rear + 1) % N
+- rear - 1
+- N - rear
+> The modulo wraps back to 0 at the end of the array.
+? Which sort is stable and always O(n log n)?
+- quick sort
+- selection sort
++ merge sort
+- heap sort
+> Quick sort is O(n²) in the worst case; heap sort isn't stable.
+? Output?
+```c
+int a[] = {5, 1, 4};
+for (int i = 0; i < 2; i++)
+    for (int j = 0; j < 2 - i; j++)
+        if (a[j] > a[j + 1]) { int t = a[j]; a[j] = a[j + 1]; a[j + 1] = t; }
+printf("%d %d %d", a[0], a[1], a[2]);
+```
++ 1 4 5
+- 5 4 1
+- 1 5 4
+- 4 1 5
+> Two bubble-sort passes are enough for 3 elements.
+? Reversing a singly linked list in place needs
+- a second list
++ three pointers: previous, current and next
+- recursion only
+- a stack of all nodes
+> Turn each next pointer around as you walk the list.
+--- task
+title: Reverse in groups of k
+level: medium
+--- prompt
+Read n, then n integers, then k (1 ≤ k ≤ n ≤ 1000). Build a singly linked list from the integers, reverse it in groups of k (a last group shorter than k is also reversed), and print the list on one line separated by spaces. Use malloc for the nodes and free them at the end.
+--- test
+8
+1 2 3 4 5 6 7 8
+3
+~~~
+3 2 1 6 5 4 8 7
+--- test hidden
+5
+10 20 30 40 50
+1
+~~~
+10 20 30 40 50
+--- test hidden
+4
+1 2 3 4
+4
+~~~
+4 3 2 1
+--- solution c
+#include <stdio.h>
+#include <stdlib.h>
+
+struct node { int val; struct node *next; };
+
+/* Reverse the first k nodes starting at head (or fewer, if the list ends).
+   Returns the new head of the whole list. Recursion handles the rest. */
+static struct node *reverse_k(struct node *head, int k) {
+    struct node *prev = NULL, *cur = head;
+    int count = 0;
+    while (cur && count < k) {            /* ordinary in-place reverse, stopped after k nodes */
+        struct node *next = cur->next;
+        cur->next = prev;
+        prev = cur;
+        cur = next;
+        count++;
+    }
+    if (head) head->next = reverse_k(cur, k);   /* old head is now the group's tail */
+    return prev;                                 /* prev is the group's new head */
+}
+
+int main(void) {
+    int n, k;
+    if (scanf("%d", &n) != 1) return 0;
+    struct node *head = NULL, *tail = NULL;
+    for (int i = 0; i < n; i++) {
+        struct node *nd = malloc(sizeof *nd);
+        if (!nd) return 1;
+        scanf("%d", &nd->val);
+        nd->next = NULL;
+        if (tail) tail->next = nd; else head = nd;   /* append at the tail: O(1) */
+        tail = nd;
+    }
+    scanf("%d", &k);
+    head = reverse_k(head, k);
+    for (struct node *p = head; p; p = p->next)
+        printf("%d%c", p->val, p->next ? ' ' : '\n');
+    while (head) { struct node *t = head->next; free(head); head = t; }
+    return 0;
+}
+--- task
+title: Balanced brackets with positions
+level: medium
+--- prompt
+Read one line of up to 10,000 characters. Using a stack, check that the brackets `()`, `[]` and `{}` are balanced; ignore every other character. Print `ok` if they are. Otherwise print `error at N`, where N is the 1-based position of the first closing bracket that doesn't match, or, if the line ends with brackets still open, the position of the earliest one still open.
+--- test
+a(b[c]{d}e)f
+~~~
+ok
+--- test
+(x]
+~~~
+error at 3
+--- test hidden
+{[()]}(
+~~~
+error at 7
+--- test hidden
+((a)
+~~~
+error at 1
+--- solution c
+#include <stdio.h>
+#include <string.h>
+
+int main(void) {
+    static char line[10005];
+    static int stack[10005];       /* positions of open brackets, not the characters */
+    int top = 0;
+    if (!fgets(line, sizeof line, stdin)) return 0;
+    int len = (int)strcspn(line, "\r\n");
+    for (int i = 0; i < len; i++) {
+        char c = line[i];
+        if (c == '(' || c == '[' || c == '{') {
+            stack[top++] = i;      /* remember where it opened */
+        } else if (c == ')' || c == ']' || c == '}') {
+            char want = c == ')' ? '(' : c == ']' ? '[' : '{';
+            if (top == 0 || line[stack[top - 1]] != want) {
+                printf("error at %d\n", i + 1);
+                return 0;
+            }
+            top--;
+        }
+    }
+    if (top > 0) printf("error at %d\n", stack[0] + 1);   /* the earliest unclosed one is at the bottom */
+    else printf("ok\n");
+    return 0;
+}
+
 
 === group Trees, heaps and hashing
 
@@ -5944,6 +6697,36 @@ int main(void) {
 **Diameter: compute heights, record the best bend.** Every longest path has a highest node where it bends; there its length is height(left) + height(right) + 2. Computing that inside the height function visits each node once: O(n) instead of O(n²).
 --- walk
 **`%n` in sscanf** stores how many characters were consumed so far, letting us walk through a line number by number.
+
+--- check The four traversals
+? Which traversal of a binary search tree prints the keys in sorted order?
+- preorder
++ inorder
+- postorder
+- level order
+> Left subtree, node, right subtree: smaller keys first.
+--- check Recursion depth
+? The recursion depth of a traversal is
+- always log n
++ the height of the tree, which can be n for a tree shaped like a list
+- always n
+- 1
+> A degenerate tree makes recursion as deep as the number of nodes.
+
+--- check Building a tree from input
+? In the input format "value, then -1 for no child" read recursively, the order of values is
++ preorder: node, then left subtree, then right subtree
+- inorder
+- level by level
+- random
+> Building follows the same order as the traversal that wrote it.
+--- check Recursion fits trees
+? The number of nodes in a tree, recursively, is
++ 1 + count(left) + count(right), and 0 for an empty tree
+- count(left) * count(right)
+- the height
+- 2^height
+> Most tree problems are this shape.
 
 === lesson c-bst
 title: Binary search trees
@@ -6227,6 +7010,36 @@ int main(void) {
 --- walk
 **k-th smallest = k-th in inorder.** Inorder visits a BST in sorted order, so count down while visiting and stop at zero.
 
+--- check Delete: three cases
+? Deleting a BST node with two children: you usually
+- delete both children too
++ replace its key with the inorder successor (or predecessor), then delete that node
+- make the left child the new root
+- it's not allowed
+> The successor has at most one child, so deleting it is one of the easy cases.
+--- check Why the shape matters
+? Inserting 1, 2, 3, 4, 5 in that order into an empty BST gives a tree of height
+- 3
++ 5 (a chain)
+- 2
+- 1
+> Sorted input makes a linked list. Balanced trees (AVL, red-black) rotate to prevent this.
+
+--- check Insert
+? Searching a balanced BST with a million keys takes about how many comparisons?
+- 1,000,000
+- 1,000
++ 20
+- 1
+> log2(1,000,000) ≈ 20.
+--- check Useful BST facts
+? Where is the smallest key in a BST?
++ follow left children from the root until there are none
+- at the root
+- at the last leaf on the right
+- anywhere; you must search all nodes
+> The largest is at the far right.
+
 === lesson c-heap
 title: Heaps and priority queues
 minutes: 22
@@ -6460,6 +7273,36 @@ int main(void) {
 --- walk
 **Negation for a max-heap.** A min-heap of −x pops the largest x first, so one heap implementation does both jobs.
 
+--- check The array layout
+? In a 0-based array heap, the children of index 4 are at
+- 5 and 6
++ 9 and 10
+- 8 and 9
+- 2 and 3
+> Children of i are 2i + 1 and 2i + 2.
+--- check Build a heap in O(n)
+? Building a heap by sifting down from the last parent to the root costs
+- O(n log n)
++ O(n)
+- O(log n)
+- O(n^2)
+> Most nodes are near the bottom and sift down only a little. The total sums to O(n).
+
+--- check Push: add at the end, sift up
+? Pushing into a heap of n items costs
+- O(1)
++ O(log n)
+- O(n)
+- O(n log n)
+> Sift up moves along one path to the root.
+--- check Heap sort
+? Is heap sort stable?
+- yes
++ no
+- only for integers
+- only in place
+> Swapping the root with the last item can reorder equal keys.
+
 === lesson c-hashing
 title: Hash tables
 minutes: 22
@@ -6690,6 +7533,228 @@ int main(void) {
 **Longest run without sorting.** Only start counting from a value x whose x − 1 is absent (a run's first element). Each value is then counted once over all runs, so the total is O(n) rather than O(n²).
 --- walk
 **Multiplicative hashing.** Multiplying by a large odd constant and keeping the top bits spreads even sequential keys (1, 2, 3, …) across the table, which a plain `x % CAP` wouldn't do as well for patterned input.
+
+--- check Collisions
+? With chaining, a collision means
++ two keys landed in the same bucket, so that bucket's list holds both
+- one of the keys is lost
+- the table must be resized immediately
+- the hash function is wrong
+> Collisions are normal; a good hash just keeps the lists short.
+--- check Load factor and resizing
+? Load factor is
+- the number of buckets
++ number of stored keys ÷ number of buckets
+- the length of the longest chain
+- the time per lookup
+> Keep it below about 0.75 (or 1 for chaining) by resizing and rehashing.
+
+--- check Worst case
+? When can a hash table lookup take O(n)?
++ when many keys land in the same bucket
+- never
+- when the table is empty
+- always
+> A good hash function and resizing make that rare.
+--- check What hash tables are for
+? Which task is a hash table bad at?
+- checking if a word was seen before
+- counting frequencies
++ listing keys in sorted order
+- grouping by key
+> Use a BST or sort the keys for ordered output.
+
+=== exam c-exam-4
+title: C exam 4: trees, heaps and hashing
+minutes: 40
+--- body
+This exam covers binary trees, binary search trees, heaps and hash tables. Draw small trees on paper before you answer the tracing questions.
+--- quiz
+? The inorder traversal of a binary search tree gives the keys
++ in sorted order
+- in the order they were inserted
+- level by level
+- in reverse order
+> Left subtree, node, right subtree: smaller keys first.
+? Inserting 1, 2, 3, 4, 5 in that order into an empty (unbalanced) BST gives a tree of height
+- 2
+- 3
++ 5 (counting nodes on the longest path)
+- 1
+> Sorted input makes a chain, so search becomes O(n).
+? In a min-heap stored in an array from index 0, the children of index i are at
+- 2i and 2i + 1
++ 2i + 1 and 2i + 2
+- i + 1 and i + 2
+- i / 2 and i / 2 + 1
+> With 1-based arrays they would be 2i and 2i + 1.
+? Building a heap from n unsorted items with sift-down from the middle backwards costs
++ O(n)
+- O(n log n)
+- O(log n)
+- O(n²)
+> Most nodes are near the bottom and sift down only a little.
+? Two keys hash to the same bucket. In separate chaining you
+- overwrite the old key
++ keep both in a linked list for that bucket
+- double the table immediately
+- reject the second key
+> Open addressing instead probes for another free slot.
+? Deleting a BST node that has two children: you replace its key with
+- its left child's key
++ its inorder successor's key (smallest in the right subtree), then delete that node
+- the root's key
+- 0
+> The successor has at most one child, so it's easy to remove.
+? What does this print for the tree with root 1, left child 2 (with children 4 and 5) and right child 3?
+```c
+void f(struct tn *t) { if (!t) return; f(t->left); f(t->right); printf("%d ", t->key); }
+```
+- 1 2 4 5 3
+- 4 2 5 1 3
++ 4 5 2 3 1
+- 1 2 3 4 5
+> Postorder: both children before the node.
+--- task
+title: BST range report
+level: medium
+--- prompt
+Read n, then n distinct integers to insert into an empty binary search tree in that order, then two integers lo and hi. Print the height of the tree (number of nodes on the longest root-to-leaf path), then on the next line all keys with lo ≤ key ≤ hi in increasing order separated by spaces (print `none` if there are none). Visit only the parts of the tree that can hold keys in the range. Free the tree at the end.
+--- test
+7
+50 30 70 20 40 60 80
+35 65
+~~~
+3
+40 50 60
+--- test hidden
+5
+1 2 3 4 5
+6 9
+~~~
+5
+none
+--- test hidden
+1
+7
+7 7
+~~~
+1
+7
+--- solution c
+#include <stdio.h>
+#include <stdlib.h>
+
+struct tn { int key; struct tn *left, *right; };
+
+static struct tn *insert(struct tn *t, int key) {
+    if (!t) {
+        t = malloc(sizeof *t);
+        if (!t) exit(1);
+        t->key = key; t->left = t->right = NULL;
+        return t;
+    }
+    if (key < t->key) t->left = insert(t->left, key);
+    else t->right = insert(t->right, key);
+    return t;
+}
+
+static int height(const struct tn *t) {
+    if (!t) return 0;
+    int a = height(t->left), b = height(t->right);
+    return 1 + (a > b ? a : b);
+}
+
+static int printed = 0;   /* how many keys were printed, for spacing and "none" */
+
+/* Inorder, but skip a subtree when it can't contain keys in [lo, hi]. */
+static void range(const struct tn *t, int lo, int hi) {
+    if (!t) return;
+    if (t->key > lo) range(t->left, lo, hi);      /* smaller keys only help if key > lo */
+    if (lo <= t->key && t->key <= hi) {
+        printf(printed ? " %d" : "%d", t->key);
+        printed++;
+    }
+    if (t->key < hi) range(t->right, lo, hi);
+}
+
+static void destroy(struct tn *t) {
+    if (!t) return;
+    destroy(t->left); destroy(t->right); free(t);
+}
+
+int main(void) {
+    int n, lo, hi;
+    if (scanf("%d", &n) != 1) return 0;
+    struct tn *root = NULL;
+    for (int i = 0; i < n; i++) { int x; scanf("%d", &x); root = insert(root, x); }
+    scanf("%d %d", &lo, &hi);
+    printf("%d\n", height(root));
+    range(root, lo, hi);
+    printf(printed ? "\n" : "none\n");
+    destroy(root);
+    return 0;
+}
+--- task
+title: Top k frequent with a heap
+level: hard
+--- prompt
+Read n and k, then n integers (values fit in int; 1 ≤ k ≤ number of distinct values, n ≤ 100000). Print the k values that appear most often, most frequent first; break ties by the smaller value first. Count with a hash table you write yourself (chaining is fine) and pick the answer with a heap or by sorting the distinct values.
+--- test
+8 2
+4 1 4 2 2 4 3 2
+~~~
+2
+4
+--- test hidden
+5 3
+-1 -1 7 7 0
+~~~
+-1
+7
+0
+--- solution c
+#include <stdio.h>
+#include <stdlib.h>
+
+#define BUCKETS 131071          /* a prime number of buckets spreads keys evenly */
+
+struct entry { int key, count; struct entry *next; };
+static struct entry *table[BUCKETS];
+
+static unsigned hash(int key) { return ((unsigned)key * 2654435761u) % BUCKETS; }
+
+static void add(int key) {
+    unsigned h = hash(key);
+    for (struct entry *e = table[h]; e; e = e->next)
+        if (e->key == key) { e->count++; return; }
+    struct entry *e = malloc(sizeof *e);           /* not found: new entry at the chain's front */
+    if (!e) exit(1);
+    e->key = key; e->count = 1; e->next = table[h]; table[h] = e;
+}
+
+/* Higher count first; on a tie, the smaller key first. */
+static int cmp(const void *a, const void *b) {
+    const struct entry *x = *(struct entry *const *)a, *y = *(struct entry *const *)b;
+    if (x->count != y->count) return y->count - x->count;
+    return (x->key > y->key) - (x->key < y->key);   /* avoids overflow of x->key - y->key */
+}
+
+int main(void) {
+    int n, k;
+    if (scanf("%d %d", &n, &k) != 2) return 0;
+    for (int i = 0; i < n; i++) { int x; scanf("%d", &x); add(x); }
+    struct entry **all = malloc(sizeof *all * (size_t)(n > 0 ? n : 1));
+    int m = 0;
+    for (int b = 0; b < BUCKETS; b++)
+        for (struct entry *e = table[b]; e; e = e->next) all[m++] = e;
+    qsort(all, (size_t)m, sizeof *all, cmp);
+    for (int i = 0; i < k && i < m; i++) printf("%d\n", all[i]->key);
+    for (int b = 0; b < BUCKETS; b++)
+        while (table[b]) { struct entry *t = table[b]->next; free(table[b]); table[b] = t; }
+    free(all);
+    return 0;
+}
 
 
 === group Graphs and algorithm design
@@ -6946,6 +8011,36 @@ int main(void) {
 --- walk
 **Why a seen neighbour means a cycle.** In an undirected graph, if v is already marked and isn't reached back through the arriving edge, there are two different routes to it: a cycle.
 
+--- check Storing a graph
+? For a graph with 10^5 vertices and 2×10^5 edges, which representation fits in memory?
+- adjacency matrix
++ adjacency lists
+- either
+- neither
+> A matrix needs 10^10 cells. Lists need O(V + E).
+--- check Breadth-first search (BFS)
+? Why does BFS find shortest paths in an unweighted graph?
++ It visits vertices in order of their distance from the start
+- It always goes deep first
+- It sorts the edges
+- It only works on trees
+> The queue holds distance d before d + 1.
+
+--- check Depth-first search (DFS)
+? Why keep a visited array in DFS?
++ to avoid looping forever around cycles and doing work twice
+- to sort the vertices
+- to find shortest paths
+- it's optional for every graph
+> Trees don't need it; general graphs do.
+--- check Grids are graphs
+? In a grid, how many neighbours does an inner cell have with 4-directional moves?
+- 2
++ 4
+- 8
+- 3
+> Up, down, left, right. 8 counts diagonals too.
+
 === lesson c-graph-algos
 title: Topological sort, Dijkstra and minimum spanning trees
 minutes: 30
@@ -7159,6 +8254,35 @@ int main(void) {
 --- walk
 **Union by size + path halving** keep the union-find trees almost flat, so each `find` is effectively constant time even for 10⁵ vertices.
 
+--- check Dijkstra's shortest paths
+? Dijkstra's algorithm can give wrong answers when
+- the graph is directed
++ some edge weights are negative
+- the graph has cycles
+- there are more than 1000 vertices
+> It assumes a finished vertex can't get cheaper later. Use Bellman-Ford for negative weights.
+--- check Topological sort (Kahn's algorithm)
+? Kahn's algorithm outputs fewer than V vertices. What does that tell you?
+- the graph is disconnected
++ the graph has a cycle
+- the graph is a tree
+- nothing
+> Vertices on a cycle never reach in-degree 0.
+
+--- check Minimum spanning tree
+? A minimum spanning tree of a connected graph with V vertices has how many edges?
+- V
++ V - 1
+- 2V
+- E
+> Any tree on V vertices has V - 1 edges.
+? Why doesn't Dijkstra's algorithm work with negative edge weights?
++ it assumes a vertex's distance is final once it's taken from the heap
+- the heap can't store negatives
+- it would run forever
+- it does work
+> Use Bellman-Ford when edges can be negative.
+
 === lesson c-dp
 title: Dynamic programming
 minutes: 30
@@ -7370,6 +8494,36 @@ int main(void) {
 --- walk
 **Recovering the answer.** The table only stores lengths. Walking back from (n, m) and following whichever neighbour produced each value retraces the choices, giving one actual LCS.
 
+--- check From slow recursion to DP
+? Dynamic programming helps when a problem has
++ overlapping subproblems and optimal substructure
+- no recursion at all
+- only one possible answer
+- random input
+> Each subproblem is solved once and its answer reused.
+--- check The recipe
+? In the coin-change DP `ways[x] += ways[x - c]`, what does `ways[0] = 1` mean?
+- it's an arbitrary starting value
++ there is exactly one way to make 0: use no coins
+- zero coins are allowed only once
+- nothing; it could be 0
+> Getting the base case right is half of every DP.
+
+--- check Classic examples
+? The number of ways to climb n stairs taking 1 or 2 steps follows
++ ways(n) = ways(n-1) + ways(n-2)
+- ways(n) = 2 * ways(n-1)
+- ways(n) = n
+- ways(n) = n!
+> The last step is either 1 or 2: the Fibonacci recurrence.
+--- check Greedy vs DP
+? Coins {1, 3, 4}, amount 6. Greedy (largest coin first) uses 3 coins (4+1+1). The fewest possible is
+- 1
++ 2
+- 3
+- 6
+> 3 + 3. DP considers every coin at every amount.
+
 === lesson c-greedy
 title: Greedy algorithms and divide and conquer
 minutes: 22
@@ -7575,6 +8729,29 @@ int main(void) {
 **Counting during the merge.** When an element from the right half is placed before the remaining `mid - i` elements of the left half, it forms an inversion with each of them. Adding them all at once makes the count O(n log n) instead of checking every pair.
 --- walk
 **`1 % mod`** handles m = 1, where every power is 0.
+
+--- check Greedy
+? Greedy coin change (always take the biggest coin) fails for coins {1, 3, 4} and amount 6 because
+- it uses too many 1s
++ it picks 4 + 1 + 1 (3 coins) but 3 + 3 (2 coins) is better
+- 6 can't be made
+- it never terminates
+> Greedy needs a proof that the local choice is safe. Here it isn't.
+--- check Divide and conquer
+? Merge sort's recurrence T(n) = 2T(n/2) + O(n) solves to
+- O(n)
++ O(n log n)
+- O(n^2)
+- O(log n)
+> log n levels, each doing O(n) work.
+
+--- check Divide and conquer vs DP
+? When do you need DP instead of plain divide and conquer?
++ when the subproblems overlap and would be solved again and again
+- when the input is sorted
+- when the subproblems are independent
+- never
+> Merge sort's halves don't overlap; Fibonacci's subproblems do.
 
 === exam c-exam-final
 title: C final exam

@@ -139,6 +139,56 @@ GW.addTrack({
 }
 ]
 }
+],
+"checks":[
+{
+"after":"Why bother?",
+"qs":[
+{
+"q":"What happens to TypeScript types when the code runs?",
+"choices":[
+"they're checked again at runtime",
+"they're erased; the output is plain JavaScript",
+"they slow the program down",
+"they become comments"
+],
+"answer":1,
+"why":"Types exist only for the checker. Data from outside (input, JSON) is still unchecked at runtime."
+}
+]
+},
+{
+"after":"Error codes",
+"qs":[
+{
+"q":"Does a type error stop `tsc` from producing JavaScript by default?",
+"choices":[
+"always",
+"no, it still emits JS unless noEmitOnError is set",
+"only in strict mode",
+"only for errors in imports"
+],
+"answer":1,
+"why":"This course treats any type error as a failure, like a compile error in C."
+}
+]
+},
+{
+"after":"Input in this course",
+"qs":[
+{
+"q":"Why is the type of `prompt()` here `string | null`?",
+"choices":[
+"it returns null when there's no more input, and the checker makes you handle that",
+"prompt always fails",
+"it's a bug in TypeScript",
+"numbers come back as null"
+],
+"answer":0,
+"why":"`prompt() ?? \"\"` or a null check removes null."
+}
+]
+}
 ]
 },
 {
@@ -260,6 +310,72 @@ GW.addTrack({
 }
 ]
 }
+],
+"checks":[
+{
+"after":"Literal types and const",
+"qs":[
+{
+"q":"What is the type of `x` in `const x = \"up\";`?",
+"choices":[
+"string",
+"the literal type \"up\"",
+"any",
+"unknown"
+],
+"answer":1,
+"why":"With let, it would widen to string because it could change."
+}
+]
+},
+{
+"after":"any, unknown and never",
+"qs":[
+{
+"q":"What's the difference between `any` and `unknown`?",
+"choices":[
+"any switches checking off; unknown forces you to narrow before using it",
+"they're identical",
+"unknown switches checking off; any is safe",
+"unknown is only for errors"
+],
+"answer":0,
+"why":"Prefer unknown for values you haven't checked yet, like parsed JSON."
+}
+]
+},
+{
+"after":"Inference: you rarely need to write types",
+"qs":[
+{
+"q":"`let n = 5; n = \"five\";` gives",
+"choices":[
+"n becomes \"five\"",
+"a type error: n was inferred as number",
+"a runtime error",
+"nothing"
+],
+"answer":1,
+"why":"Inference fixes the type at the declaration."
+}
+]
+},
+{
+"after":"Type aliases",
+"qs":[
+{
+"q":"`type ID = string | number;` creates",
+"choices":[
+"a new name for that union type",
+"a runtime class",
+"a variable",
+"an enum"
+],
+"answer":0,
+"why":"Aliases vanish at runtime like all types."
+}
+]
+}
 ]
 },
 {
@@ -378,6 +494,72 @@ GW.addTrack({
 }
 ]
 }
+],
+"checks":[
+{
+"after":"Narrowing checks",
+"qs":[
+{
+"q":"Given `v: string | number`, which check lets you call `v.toUpperCase()`?",
+"choices":[
+"`if (v)`",
+"`if (typeof v === \"string\")`",
+"`if (v instanceof String)`",
+"`if (v.length)`"
+],
+"answer":1,
+"why":"typeof narrows primitives; instanceof is for classes."
+}
+]
+},
+{
+"after":"Exhaustiveness with never",
+"qs":[
+{
+"q":"Why assign to a `never` variable in a switch's default?",
+"choices":[
+"so adding a new union member causes a compile error until it's handled",
+"to make the switch faster",
+"to catch runtime exceptions",
+"it's required syntax"
+],
+"answer":0,
+"why":"If every case is handled, nothing reaches default, so the value really is never."
+}
+]
+},
+{
+"after":"Discriminated unions",
+"qs":[
+{
+"q":"In `type Shape = { kind: \"circle\"; r: number } | { kind: \"sq\"; side: number }`, checking `s.kind === \"circle\"` lets you",
+"choices":[
+"use s.r safely in that branch",
+"use s.side",
+"nothing; you need a cast",
+"convert s to a circle at runtime"
+],
+"answer":0,
+"why":"The shared literal field is the discriminant."
+}
+]
+},
+{
+"after":"Optional values",
+"qs":[
+{
+"q":"`function f(x?: number)` means x has type",
+"choices":[
+"number",
+"number | undefined",
+"number | null",
+"any"
+],
+"answer":1,
+"why":"Optional parameters may be left out entirely."
+}
+]
+}
 ]
 },
 {
@@ -493,6 +675,72 @@ GW.addTrack({
 "walk":[
 {
 "text":"**`in` narrowing.** `\"volume\" in s` checks at run time whether the property exists; the `s is Solid` return type passes that knowledge to the checker."
+}
+]
+}
+],
+"checks":[
+{
+"after":"Structural typing",
+"qs":[
+{
+"q":"An object with extra properties is passed (via a variable) where `{ name: string }` is expected. Is it allowed?",
+"choices":[
+"yes: it has the required shape, and that's all that matters",
+"no: the names must match an interface declaration",
+"only with a cast",
+"only for classes"
+],
+"answer":0,
+"why":"Fresh object literals get an extra \"excess property\" check; variables don't."
+}
+]
+},
+{
+"after":"Index signatures and Record",
+"qs":[
+{
+"q":"`Record<string, number>` describes",
+"choices":[
+"an array of numbers",
+"an object whose keys are strings and values are numbers",
+"a Map",
+"a tuple"
+],
+"answer":1,
+"why":"Same as `{ [key: string]: number }`."
+}
+]
+},
+{
+"after":"interface or type?",
+"qs":[
+{
+"q":"Which can an `interface` do that a `type` alias can't?",
+"choices":[
+"be reopened later to add members (declaration merging)",
+"describe object shapes",
+"be extended",
+"describe functions"
+],
+"answer":0,
+"why":"Otherwise they're mostly interchangeable."
+}
+]
+},
+{
+"after":"Functions in types",
+"qs":[
+{
+"q":"`type Cmp = (a: number, b: number) => number;` describes",
+"choices":[
+"a function taking two numbers and returning a number",
+"an object with a, b",
+"a tuple",
+"a class"
+],
+"answer":0,
+"why":"Use it for callbacks like sort comparators."
 }
 ]
 }
@@ -682,6 +930,72 @@ GW.addTrack({
 }
 ]
 }
+],
+"checks":[
+{
+"after":"Constraints",
+"qs":[
+{
+"q":"Why write `function longest<T extends { length: number }>(a: T, b: T)`?",
+"choices":[
+"so the body can use .length, while callers still get their exact type back",
+"to allow only strings",
+"it makes T optional",
+"it's needed for any generic"
+],
+"answer":0,
+"why":"Without the constraint, T might not have length."
+}
+]
+},
+{
+"after":"Built-in utility types",
+"qs":[
+{
+"q":"`Partial<User>` gives",
+"choices":[
+"User with only the first property",
+"User with every property optional",
+"User with every property readonly",
+"a User array"
+],
+"answer":1,
+"why":"Readonly, Pick, Omit and Required are the other common ones."
+}
+]
+},
+{
+"after":"Generic types and classes",
+"qs":[
+{
+"q":"`class Box<T> { constructor(public value: T) {} }` then `new Box(3).value` has type",
+"choices":[
+"number",
+"T",
+"any",
+"unknown"
+],
+"answer":0,
+"why":"T is inferred from the constructor argument."
+}
+]
+},
+{
+"after":"keyof and indexed access",
+"qs":[
+{
+"q":"Given `type P = { x: number; s: string }`, `P[\"s\"]` is",
+"choices":[
+"P",
+"string",
+"\"s\"",
+"number | string"
+],
+"answer":1,
+"why":"Indexed access looks up a property's type."
+}
+]
+}
 ]
 },
 {
@@ -803,6 +1117,167 @@ GW.addTrack({
 }
 ]
 }
+],
+"checks":[
+{
+"after":"Access modifiers",
+"qs":[
+{
+"q":"Does `private` in TypeScript stop access at runtime?",
+"choices":[
+"yes, always",
+"no: it's a compile-time check only; `#field` is the runtime-private version",
+"only in strict mode",
+"only for methods"
+],
+"answer":1,
+"why":"TypeScript's private disappears with the other types."
+}
+]
+},
+{
+"after":"abstract",
+"qs":[
+{
+"q":"An abstract class",
+"choices":[
+"can be created with new",
+"can't be created directly; subclasses must implement its abstract methods",
+"has no constructors",
+"can't have normal methods"
+],
+"answer":1,
+"why":"Like a C++ class with pure virtual functions."
+}
+]
+},
+{
+"after":"implements",
+"qs":[
+{
+"q":"Can a class implement several interfaces?",
+"choices":[
+"yes: `class A implements I, J`",
+"no, only one",
+"only if they're empty",
+"only abstract classes"
+],
+"answer":0,
+"why":"It can still extend only one class."
+}
+]
+},
+{
+"after":"override",
+"qs":[
+{
+"q":"What does the `override` keyword catch (with noImplicitOverride)?",
+"choices":[
+"a method that's meant to override but doesn't match any base method, for example after a typo or rename",
+"slow methods",
+"private methods",
+"duplicate classes"
+],
+"answer":0,
+"why":"It's a compile-time safety net."
+}
+]
+}
+]
+},
+{
+"type":"exam",
+"id":"ts-exam-2",
+"title":"TypeScript exam 2: generics and classes",
+"minutes":30,
+"quiz":[
+{
+"q":"Given `function first<T>(xs: T[]): T | undefined`, what is the type of `first([\"a\", \"b\"])`?",
+"choices":[
+"string | undefined",
+"any",
+"T",
+"string[]"
+],
+"answer":0,
+"why":"T is inferred as string from the argument."
+},
+{
+"q":"`keyof { id: number; name: string }` is",
+"choices":[
+"string",
+"\"id\" | \"name\"",
+"number | string",
+"an object type"
+],
+"answer":1,
+"why":"keyof gives a union of the property names."
+},
+{
+"q":"Which is an error under strict mode?",
+"choices":[
+"`let x: number | undefined; x = 5;`",
+"`function len(s: string | null) { return s.length; }`",
+"`const a: readonly number[] = [1, 2];`",
+"`let u: unknown = 3;`"
+],
+"answer":1,
+"why":"s might be null. Narrow first: `s?.length ?? 0`."
+},
+{
+"q":"`class C implements I` requires",
+"choices":[
+"C to have every member I declares, with compatible types",
+"I to be an abstract class",
+"C to call super()",
+"nothing at runtime or compile time"
+],
+"answer":0,
+"why":"implements is a compile-time check only."
+},
+{
+"q":"`Pick<User, \"id\" | \"name\">` gives",
+"choices":[
+"User without id and name",
+"an object type with only id and name from User",
+"a union of the two types",
+"an array"
+],
+"answer":1,
+"why":"Omit is the opposite."
+},
+{
+"q":"Can a generic function be called with an explicit type, as in `parse<number>(text)`?",
+"choices":[
+"yes, when the type can't be inferred or you want to be explicit",
+"no, types are always inferred",
+"only for classes",
+"only with any"
+],
+"answer":0,
+"why":"Explicit type arguments go in angle brackets after the name."
+}
+],
+"tasks":[
+{
+"title":"A typed priority queue",
+"level":"medium",
+"prompt":"Write a generic class `MinQueue<T>` backed by a binary heap, created with a compare function `(a: T, b: T) => number`. Use it to schedule jobs: read lines `name priority` until input ends (priority is an integer). Print the job names in order of priority, smallest first; jobs with equal priority keep their input order. Lines that don't have a name and an integer priority are skipped.",
+"tests":[
+{
+"in":"build 2\ntest 1\ndeploy 3\nlint 1\n",
+"out":"test\nlint\nbuild\ndeploy"
+},
+{
+"in":"a x\nb 5\n",
+"out":"b",
+"hidden":true
+}
+],
+"solution":{
+"ts":"// A binary min-heap that works for any T, given a way to compare two items.\nclass MinQueue<T> {\n  private items: T[] = [];\n  constructor(private readonly cmp: (a: T, b: T) => number) {}\n\n  get size(): number { return this.items.length; }\n\n  push(x: T): void {\n    const a = this.items;\n    a.push(x);\n    let i = a.length - 1;\n    while (i > 0) {                              // sift up while smaller than the parent\n      const p = (i - 1) >> 1;\n      if (this.cmp(a[i], a[p]) >= 0) break;\n      [a[i], a[p]] = [a[p], a[i]];\n      i = p;\n    }\n  }\n\n  pop(): T | undefined {\n    const a = this.items;\n    if (a.length === 0) return undefined;\n    const top = a[0];\n    const last = a.pop()!;                       // non-empty, so pop() can't be undefined\n    if (a.length > 0) {\n      a[0] = last;\n      let i = 0;\n      for (;;) {                                 // sift down to the smaller child\n        const l = 2 * i + 1, r = l + 1;\n        let m = i;\n        if (l < a.length && this.cmp(a[l], a[m]) < 0) m = l;\n        if (r < a.length && this.cmp(a[r], a[m]) < 0) m = r;\n        if (m === i) break;\n        [a[i], a[m]] = [a[m], a[i]];\n        i = m;\n      }\n    }\n    return top;\n  }\n}\n\ninterface Job { name: string; priority: number; seq: number }\n\n// Heaps aren't stable, so the input position (seq) breaks ties.\nconst q = new MinQueue<Job>((x, y) => x.priority - y.priority || x.seq - y.seq);\nlet line: string | null;\nlet seq = 0;\nwhile ((line = prompt()) !== null) {\n  const parts = line.trim().split(/\\s+/);\n  if (parts.length !== 2) continue;\n  const priority = Number(parts[1]);\n  if (!Number.isInteger(priority)) continue;\n  q.push({ name: parts[0], priority, seq: seq++ });\n}\nfor (let job = q.pop(); job !== undefined; job = q.pop()) console.log(job.name);\n"
+}
+}
 ]
 }
 ]
@@ -896,6 +1371,72 @@ GW.addTrack({
 "walk":[
 {
 "text":"**Types that parse strings.** `${string}:${infer P}/${infer Rest}` matches the text up to the first `:param/`, capturing the name and the rest. Recursion handles any number of parameters. Web frameworks use exactly this to type route handlers."
+}
+]
+}
+],
+"checks":[
+{
+"after":"Mapped types",
+"qs":[
+{
+"q":"`{ [K in keyof T]: boolean }` produces",
+"choices":[
+"an object type with T's keys, each of type boolean",
+"an array of T's keys",
+"T itself",
+"a union of booleans"
+],
+"answer":0,
+"why":"Mapped types loop over keys at the type level."
+}
+]
+},
+{
+"after":"satisfies",
+"qs":[
+{
+"q":"What does `const cfg = {...} satisfies Config` do that `const cfg: Config = {...}` doesn't?",
+"choices":[
+"checks against Config but keeps the more precise inferred type of the value",
+"skips type checking",
+"converts the value at runtime",
+"makes it readonly"
+],
+"answer":0,
+"why":"An annotation widens to Config; satisfies only checks."
+}
+]
+},
+{
+"after":"Conditional types",
+"qs":[
+{
+"q":"`type IsStr<T> = T extends string ? \"yes\" : \"no\"`. What is `IsStr<42>`?",
+"choices":[
+"\"yes\"",
+"\"no\"",
+"never",
+"boolean"
+],
+"answer":1,
+"why":"Conditional types choose a branch from a type test."
+}
+]
+},
+{
+"after":"Template literal types",
+"qs":[
+{
+"q":"`` type E = `on${\"Click\" | \"Key\"}` `` is",
+"choices":[
+"\"onClick\" | \"onKey\"",
+"string",
+"\"on\"",
+"an error"
+],
+"answer":0,
+"why":"Template literal types combine unions of strings."
 }
 ]
 }

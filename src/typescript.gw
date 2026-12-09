@@ -179,6 +179,29 @@ if (nick !== null && nick.length > 0) console.log("aka " + nick);
 --- walk
 **Prefer narrowing to `!`.** The non-null assertion `prompt()!` silences the checker but crashes at run time if the input really is missing. `??` and explicit checks keep the program correct.
 
+--- check Why bother?
+? What happens to TypeScript types when the code runs?
+- they're checked again at runtime
++ they're erased; the output is plain JavaScript
+- they slow the program down
+- they become comments
+> Types exist only for the checker. Data from outside (input, JSON) is still unchecked at runtime.
+--- check Error codes
+? Does a type error stop `tsc` from producing JavaScript by default?
+- always
++ no, it still emits JS unless noEmitOnError is set
+- only in strict mode
+- only for errors in imports
+> This course treats any type error as a failure, like a compile error in C.
+
+--- check Input in this course
+? Why is the type of `prompt()` here `string | null`?
++ it returns null when there's no more input, and the checker makes you handle that
+- prompt always fails
+- it's a bug in TypeScript
+- numbers come back as null
+> `prompt() ?? ""` or a null check removes null.
+
 === lesson ts-basics
 title: Basic types and inference
 minutes: 18
@@ -356,6 +379,36 @@ while ((line = prompt()) !== null) {
 }
 --- walk
 **Derive the type from the data.** `as const` plus `(typeof LIGHTS)[number]` gives the union from the array, so the list and the type can never drift apart. `Record<Light, Light>` makes TypeScript check that every colour has a next colour.
+
+--- check Literal types and const
+? What is the type of `x` in `const x = "up";`?
+- string
++ the literal type "up"
+- any
+- unknown
+> With let, it would widen to string because it could change.
+--- check any, unknown and never
+? What's the difference between `any` and `unknown`?
++ any switches checking off; unknown forces you to narrow before using it
+- they're identical
+- unknown switches checking off; any is safe
+- unknown is only for errors
+> Prefer unknown for values you haven't checked yet, like parsed JSON.
+
+--- check Inference: you rarely need to write types
+? `let n = 5; n = "five";` gives
+- n becomes "five"
++ a type error: n was inferred as number
+- a runtime error
+- nothing
+> Inference fixes the type at the declaration.
+--- check Type aliases
+? `type ID = string | number;` creates
++ a new name for that union type
+- a runtime class
+- a variable
+- an enum
+> Aliases vanish at runtime like all types.
 
 === lesson ts-unions
 title: Unions and narrowing
@@ -615,6 +668,36 @@ while ((line = prompt()) !== null) {
 --- walk
 **The `never` check.** If you add `{ kind: "sub" }` to `Command` and forget a case, `c` in the default branch is no longer `never`, and the assignment becomes a compile error pointing at the missing case.
 
+--- check Narrowing checks
+? Given `v: string | number`, which check lets you call `v.toUpperCase()`?
+- `if (v)`
++ `if (typeof v === "string")`
+- `if (v instanceof String)`
+- `if (v.length)`
+> typeof narrows primitives; instanceof is for classes.
+--- check Exhaustiveness with never
+? Why assign to a `never` variable in a switch's default?
++ so adding a new union member causes a compile error until it's handled
+- to make the switch faster
+- to catch runtime exceptions
+- it's required syntax
+> If every case is handled, nothing reaches default, so the value really is never.
+
+--- check Discriminated unions
+? In `type Shape = { kind: "circle"; r: number } | { kind: "sq"; side: number }`, checking `s.kind === "circle"` lets you
++ use s.r safely in that branch
+- use s.side
+- nothing; you need a cast
+- convert s to a circle at runtime
+> The shared literal field is the discriminant.
+--- check Optional values
+? `function f(x?: number)` means x has type
+- number
++ number | undefined
+- number | null
+- any
+> Optional parameters may be left out entirely.
+
 === lesson ts-interfaces
 title: Interfaces and object types
 minutes: 18
@@ -831,6 +914,36 @@ while ((line = prompt()) !== null) {
 }
 --- walk
 **`in` narrowing.** `"volume" in s` checks at run time whether the property exists; the `s is Solid` return type passes that knowledge to the checker.
+
+--- check Structural typing
+? An object with extra properties is passed (via a variable) where `{ name: string }` is expected. Is it allowed?
++ yes: it has the required shape, and that's all that matters
+- no: the names must match an interface declaration
+- only with a cast
+- only for classes
+> Fresh object literals get an extra "excess property" check; variables don't.
+--- check Index signatures and Record
+? `Record<string, number>` describes
+- an array of numbers
++ an object whose keys are strings and values are numbers
+- a Map
+- a tuple
+> Same as `{ [key: string]: number }`.
+
+--- check interface or type?
+? Which can an `interface` do that a `type` alias can't?
++ be reopened later to add members (declaration merging)
+- describe object shapes
+- be extended
+- describe functions
+> Otherwise they're mostly interchangeable.
+--- check Functions in types
+? `type Cmp = (a: number, b: number) => number;` describes
++ a function taking two numbers and returning a number
+- an object with a, b
+- a tuple
+- a class
+> Use it for callbacks like sort comparators.
 
 === exam ts-exam-1
 title: TypeScript exam 1
@@ -1143,6 +1256,36 @@ while ((line = prompt()) !== null) {
 --- walk
 **Map as a linked hash map.** Deleting and re-inserting a key moves it to the end, and iteration starts from the oldest key. That gives an O(1) LRU without writing a doubly linked list.
 
+--- check Constraints
+? Why write `function longest<T extends { length: number }>(a: T, b: T)`?
++ so the body can use .length, while callers still get their exact type back
+- to allow only strings
+- it makes T optional
+- it's needed for any generic
+> Without the constraint, T might not have length.
+--- check Built-in utility types
+? `Partial<User>` gives
+- User with only the first property
++ User with every property optional
+- User with every property readonly
+- a User array
+> Readonly, Pick, Omit and Required are the other common ones.
+
+--- check Generic types and classes
+? `class Box<T> { constructor(public value: T) {} }` then `new Box(3).value` has type
++ number
+- T
+- any
+- unknown
+> T is inferred from the constructor argument.
+--- check keyof and indexed access
+? Given `type P = { x: number; s: string }`, `P["s"]` is
+- P
++ string
+- "s"
+- number | string
+> Indexed access looks up a property's type.
+
 === lesson ts-classes
 title: Classes, access modifiers and interfaces
 minutes: 18
@@ -1402,6 +1545,153 @@ while ((line = prompt()) !== null) {
 --- walk
 **Mapped types.** `{ [E in keyof Events]?: ... }` builds one property per event name, each with its own handler type. `Events[E]` looks up the argument tuple for that event, which is what makes `emit("purchase", user)` a compile error.
 
+--- check Access modifiers
+? Does `private` in TypeScript stop access at runtime?
+- yes, always
++ no: it's a compile-time check only; `#field` is the runtime-private version
+- only in strict mode
+- only for methods
+> TypeScript's private disappears with the other types.
+--- check abstract
+? An abstract class
+- can be created with new
++ can't be created directly; subclasses must implement its abstract methods
+- has no constructors
+- can't have normal methods
+> Like a C++ class with pure virtual functions.
+
+--- check implements
+? Can a class implement several interfaces?
++ yes: `class A implements I, J`
+- no, only one
+- only if they're empty
+- only abstract classes
+> It can still extend only one class.
+--- check override
+? What does the `override` keyword catch (with noImplicitOverride)?
++ a method that's meant to override but doesn't match any base method, for example after a typo or rename
+- slow methods
+- private methods
+- duplicate classes
+> It's a compile-time safety net.
+
+=== exam ts-exam-2
+title: TypeScript exam 2: generics and classes
+minutes: 30
+--- quiz
+? Given `function first<T>(xs: T[]): T | undefined`, what is the type of `first(["a", "b"])`?
++ string | undefined
+- any
+- T
+- string[]
+> T is inferred as string from the argument.
+? `keyof { id: number; name: string }` is
+- string
++ "id" | "name"
+- number | string
+- an object type
+> keyof gives a union of the property names.
+? Which is an error under strict mode?
+- `let x: number | undefined; x = 5;`
++ `function len(s: string | null) { return s.length; }`
+- `const a: readonly number[] = [1, 2];`
+- `let u: unknown = 3;`
+> s might be null. Narrow first: `s?.length ?? 0`.
+? `class C implements I` requires
++ C to have every member I declares, with compatible types
+- I to be an abstract class
+- C to call super()
+- nothing at runtime or compile time
+> implements is a compile-time check only.
+? `Pick<User, "id" | "name">` gives
+- User without id and name
++ an object type with only id and name from User
+- a union of the two types
+- an array
+> Omit is the opposite.
+? Can a generic function be called with an explicit type, as in `parse<number>(text)`?
++ yes, when the type can't be inferred or you want to be explicit
+- no, types are always inferred
+- only for classes
+- only with any
+> Explicit type arguments go in angle brackets after the name.
+--- task
+title: A typed priority queue
+level: medium
+--- prompt
+Write a generic class `MinQueue<T>` backed by a binary heap, created with a compare function `(a: T, b: T) => number`. Use it to schedule jobs: read lines `name priority` until input ends (priority is an integer). Print the job names in order of priority, smallest first; jobs with equal priority keep their input order. Lines that don't have a name and an integer priority are skipped.
+--- test
+build 2
+test 1
+deploy 3
+lint 1
+~~~
+test
+lint
+build
+deploy
+--- test hidden
+a x
+b 5
+~~~
+b
+--- solution ts
+// A binary min-heap that works for any T, given a way to compare two items.
+class MinQueue<T> {
+  private items: T[] = [];
+  constructor(private readonly cmp: (a: T, b: T) => number) {}
+
+  get size(): number { return this.items.length; }
+
+  push(x: T): void {
+    const a = this.items;
+    a.push(x);
+    let i = a.length - 1;
+    while (i > 0) {                              // sift up while smaller than the parent
+      const p = (i - 1) >> 1;
+      if (this.cmp(a[i], a[p]) >= 0) break;
+      [a[i], a[p]] = [a[p], a[i]];
+      i = p;
+    }
+  }
+
+  pop(): T | undefined {
+    const a = this.items;
+    if (a.length === 0) return undefined;
+    const top = a[0];
+    const last = a.pop()!;                       // non-empty, so pop() can't be undefined
+    if (a.length > 0) {
+      a[0] = last;
+      let i = 0;
+      for (;;) {                                 // sift down to the smaller child
+        const l = 2 * i + 1, r = l + 1;
+        let m = i;
+        if (l < a.length && this.cmp(a[l], a[m]) < 0) m = l;
+        if (r < a.length && this.cmp(a[r], a[m]) < 0) m = r;
+        if (m === i) break;
+        [a[i], a[m]] = [a[m], a[i]];
+        i = m;
+      }
+    }
+    return top;
+  }
+}
+
+interface Job { name: string; priority: number; seq: number }
+
+// Heaps aren't stable, so the input position (seq) breaks ties.
+const q = new MinQueue<Job>((x, y) => x.priority - y.priority || x.seq - y.seq);
+let line: string | null;
+let seq = 0;
+while ((line = prompt()) !== null) {
+  const parts = line.trim().split(/\s+/);
+  if (parts.length !== 2) continue;
+  const priority = Number(parts[1]);
+  if (!Number.isInteger(priority)) continue;
+  q.push({ name: parts[0], priority, seq: seq++ });
+}
+for (let job = q.pop(); job !== undefined; job = q.pop()) console.log(job.name);
+
 
 === group Advanced types
 
@@ -1577,6 +1867,36 @@ while ((line = prompt()) !== null) {
 }
 --- walk
 **Types that parse strings.** `${string}:${infer P}/${infer Rest}` matches the text up to the first `:param/`, capturing the name and the rest. Recursion handles any number of parameters. Web frameworks use exactly this to type route handlers.
+
+--- check Mapped types
+? `{ [K in keyof T]: boolean }` produces
++ an object type with T's keys, each of type boolean
+- an array of T's keys
+- T itself
+- a union of booleans
+> Mapped types loop over keys at the type level.
+--- check satisfies
+? What does `const cfg = {...} satisfies Config` do that `const cfg: Config = {...}` doesn't?
++ checks against Config but keeps the more precise inferred type of the value
+- skips type checking
+- converts the value at runtime
+- makes it readonly
+> An annotation widens to Config; satisfies only checks.
+
+--- check Conditional types
+? `type IsStr<T> = T extends string ? "yes" : "no"`. What is `IsStr<42>`?
+- "yes"
++ "no"
+- never
+- boolean
+> Conditional types choose a branch from a type test.
+--- check Template literal types
+? `` type E = `on${"Click" | "Key"}` `` is
++ "onClick" | "onKey"
+- string
+- "on"
+- an error
+> Template literal types combine unions of strings.
 
 === exam ts-exam-final
 title: TypeScript final exam

@@ -181,6 +181,29 @@ print(f"lines: {count}")
 --- walk
 **`sys.stdin` is iterable.** Looping over it gives one line at a time, each still ending in `\n`. That's the standard way to read "until the end" in Python; `input()` would raise `EOFError` instead.
 
+--- check What this means for you
+? In Python, when is a `TypeError` such as `"3" + 4` reported?
+- when the file is loaded
++ only when that line actually runs
+- never: Python converts automatically
+- at compile time, like C
+> Types belong to values and are checked as the code runs.
+--- check Indentation is syntax
+? What ends an `if` block in Python?
+- a closing brace
+- the keyword end
++ the first line that is indented less than the block
+- a blank line
+> Blank lines don't end blocks; indentation does.
+
+--- check Your first program
+? What does `print("a", "b", sep="-", end="!")` print?
++ a-b!
+- a b!
+- a-b
+- "a"-"b"!
+> sep goes between values; end replaces the newline.
+
 === lesson py-types
 title: Values, types and operators
 minutes: 18
@@ -346,6 +369,36 @@ print(f"{a % b:.2f}")       # result has the sign of b: -7.5 % 2 is 0.5
 **Never compare floats with ==.** 0.1 and 0.2 have no exact binary representation, so their sum is a hair above 0.3. Compare with a tolerance instead.
 --- walk
 **Floor, not truncation.** C truncates toward zero (-7.5 / 2 → -3); Python floors (→ -4). The remainder follows: a = b·(a // b) + a % b always holds.
+
+--- check Operators that differ from C
+? What are `7 // 2`, `-7 // 2` and `7 / 2` in Python?
++ 3, -4 and 3.5
+- 3, -3 and 3
+- 3, -3 and 3.5
+- 3.5, -3.5 and 3.5
+> // floors toward minus infinity; / always gives a float.
+--- check Truthiness
+? Which of these is truthy?
+- 0
+- ""
+- []
++ "0"
+> A non-empty string is true, even "0" or "False".
+
+--- check Conversions
+? What does `int("3.7")` do?
+- returns 3
+- returns 4
++ raises ValueError
+- returns 3.7
+> Use int(float("3.7")) to get 3.
+--- check Multiple assignment and swapping
+? After `a, b = 1, 2` then `a, b = b, a + b`, what are a and b?
++ 2 and 3
+- 2 and 4
+- 1 and 2
+- 3 and 3
+> The right side is evaluated completely before assigning.
 
 === lesson py-control
 title: Conditions and loops
@@ -552,6 +605,36 @@ for row in range(n):
     print(" " * ((n - stars) // 2) + "*" * stars)   # str * int repeats
 --- walk
 **One formula instead of two loops.** The distance from the middle row, `abs(half - row)`, tells you how many stars are missing on each side. Thinking in terms of that distance avoids a separate loop for the bottom half.
+
+--- check for loops iterate over things
+? What does `range(2, 10, 3)` produce?
+- 2, 5, 8, 11
++ 2, 5, 8
+- 2, 3, 4, ..., 10
+- 3, 6, 9
+> The stop value is excluded.
+--- check break, continue and loop-else
+? A `for ... else` block's else runs when
+- the loop body raised an error
++ the loop finished without hitting break
+- the loop ran zero times only
+- always, after the loop
+> It means "searched everything, found nothing".
+
+--- check while
+? `n = 10` then `while n > 1: n //= 2`. What is n afterwards?
+- 0
++ 1
+- 2
+- 5
+> 10, 5, 2, 1: the loop stops when n is 1.
+--- check Reading many lines
+? `for line in sys.stdin:` gives each line
++ with its trailing newline, so you usually call .strip() or .split()
+- without the newline
+- as a list of words
+- as an int
+> int(" 5\n") works, but comparing strings needs strip().
 
 === lesson py-functions
 title: Functions
@@ -769,6 +852,36 @@ for s in subsets(input().split()):
     print(" ".join(s) if s else "{}")
 --- walk
 **Trust the recursive call.** Subsets of `a b c` are the subsets of `b c`, each either without or with `a`. Writing that sentence as code gives the whole function; there are 2ⁿ results because each word doubles the list.
+
+--- check The mutable default trap
+? `def add(x, items=[]): items.append(x); return items`. What does the second call `add(2)` return after `add(1)`?
+- [2]
++ [1, 2]
+- [1]
+- an error
+> The default list is created once, when def runs, and shared between calls. Use `items=None`.
+--- check Arguments are references to objects
+? Inside a function, `lst.append(5)` on a list argument
++ changes the caller's list too
+- changes only a local copy
+- is an error
+- replaces the caller's variable
+> Both names refer to the same list object. Rebinding (`lst = [...]`) would not affect the caller.
+
+--- check Scope
+? Inside a function, `count += 1` on a global count raises
+- nothing; it changes the global
++ UnboundLocalError, unless you declare `global count`
+- SyntaxError
+- NameError always
+> Assigning makes the name local to the function.
+--- check Lambdas
+? `sorted(["bb", "a", "ccc"], key=lambda s: -len(s))` is
++ ['ccc', 'bb', 'a']
+- ['a', 'bb', 'ccc']
+- ['bb', 'a', 'ccc']
+- an error
+> Negating the key reverses the order.
 
 === exam py-exam-1
 title: Python exam 1: basics
@@ -1019,6 +1132,36 @@ print("diagonal:", sum(t[i][i] for i in range(min(r, c))))
 --- walk
 **Don't build a grid with `[[0] * c] * r`.** That makes r references to the same inner list; changing one row changes all of them. Use a comprehension, as here.
 
+--- check Slicing
+? `a = [10, 20, 30, 40, 50]`. What is `a[1:4]` and `a[-2:]`?
++ [20, 30, 40] and [40, 50]
+- [10, 20, 30, 40] and [50]
+- [20, 30, 40, 50] and [40, 50]
+- [20, 30] and [50]
+> Slices include the start and exclude the stop.
+--- check Sorting with keys
+? How do you sort words by length, longest first, then alphabetically?
+- words.sort(reverse=True)
++ words.sort(key=lambda w: (-len(w), w))
+- sorted(words, key=len)
+- words.sort(len, reverse=True)
+> A tuple key compares item by item; negating the length reverses only that part.
+
+--- check List comprehensions
+? `[x * x for x in range(5) if x % 2 == 0]` is
++ [0, 4, 16]
+- [1, 9]
+- [0, 1, 4, 9, 16]
+- [4, 16]
+> The if filters before the value is computed.
+--- check Tuples
+? `t = (5)` makes
+- a tuple with one item
++ the int 5
+- an empty tuple
+- an error
+> A one-item tuple needs a comma: (5,).
+
 === lesson py-strings
 title: Strings
 minutes: 18
@@ -1189,6 +1332,29 @@ print(" ".join(pals) if pals else "none")
 --- walk
 **Slicing with a step.** `s[::-1]` walks the string backwards. It's the idiomatic reversal, and works on lists and tuples too.
 
+--- check Building strings efficiently
+? Why prefer `"".join(parts)` over `s += part` in a long loop?
++ Strings are immutable, so each += builds a new string, which can be O(n²) overall
+- += doesn't work on strings
+- join sorts the parts
+- there is no difference
+> join computes the total size once and copies each piece once.
+--- check f-strings
+? What does `f"{3.14159:.2f}|{7:>4}"` produce?
+- 3.14|7
++ 3.14|   7
+- 3.14159|7
+- 3.1|0007
+> `.2f` is 2 decimals; `>4` right-aligns in a width of 4.
+
+--- check Comparing strings
+? Which is True?
+- "apple" > "banana"
++ "Zebra" < "apple"
+- "10" > "9"
+- "a" == "A"
+> Comparison goes by character code, and uppercase letters come before lowercase. "10" < "9" because "1" < "9".
+
 === lesson py-dicts
 title: Dictionaries and sets
 minutes: 20
@@ -1353,6 +1519,36 @@ for word in sorted(index):
     print(f"{word}: {' '.join(map(str, sorted(index[word])))}")
 --- walk
 **`defaultdict(set)`.** Missing keys start as an empty set, so `index[word].add(doc)` works without checking first. A set ignores repeats, so a word appearing twice in one document is recorded once.
+
+--- check Counting
+? What does `Counter("banana").most_common(1)` return?
+- ['a']
++ [('a', 3)]
+- {'a': 3}
+- 3
+> A list of (item, count) pairs, highest count first.
+--- check Keys must be hashable
+? Which can be a dictionary key?
+- [1, 2]
+- {1, 2}
++ (1, 2)
+- {"a": 1}
+> Keys must be immutable (hashable). Tuples of immutable values are fine; lists, sets and dicts are not.
+
+--- check Sets
+? `{1, 2, 3} & {2, 3, 4}` is
++ {2, 3}
+- {1, 2, 3, 4}
+- {1, 4}
+- an error
+> & is intersection, | union, - difference.
+--- check Comprehensions
+? `{w: len(w) for w in ["hi", "hey", "hi"]}` has how many keys?
+- 3
++ 2
+- 1
+- 5
+> Repeated keys are overwritten.
 
 === lesson py-classes
 title: Classes and objects
@@ -1616,6 +1812,36 @@ for s in sorted(shapes, key=lambda s: s.area(), reverse=True):
 --- walk
 **A dict of classes.** Mapping the command word straight to the class replaces an if/elif chain, and `*map(float, nums)` passes however many numbers that shape needs.
 
+--- check Special ("dunder") methods
+? Which method makes `print(obj)` show a friendly text?
+- __init__
++ __str__
+- __len__
+- __eq__
+> __repr__ is the fallback and the developer-facing version.
+--- check No real private members
+? What does a leading underscore, as in `self._balance`, do?
+- makes it private; outside access is an error
++ nothing enforced; it's a convention meaning "internal"
+- makes it read-only
+- makes it a class attribute
+> Double underscores trigger name mangling, but that's still not true privacy.
+
+--- check Inheritance and polymorphism
+? In a subclass `__init__`, how do you run the parent's `__init__`?
++ super().__init__(...)
+- parent()
+- self.__init__()
+- it runs automatically
+> If the subclass defines __init__, the parent's doesn't run unless you call it.
+--- check dataclasses
+? A @dataclass with fields x and y writes for you
++ __init__, __repr__ and __eq__
+- only __init__
+- getters and setters
+- __hash__ always
+> Add order=True for < and >, frozen=True for immutability.
+
 === lesson py-errors
 title: Exceptions and debugging
 minutes: 15
@@ -1850,6 +2076,144 @@ for item in sorted(stock):
 --- walk
 **`str(KeyError('x'))` adds quotes.** That's why the solution uses `e.args[0]` for the plain item name.
 
+--- check Handling them
+? In try/except/else/finally, when does `else` run?
++ only if the try block raised no exception
+- only if an exception was caught
+- always, before finally
+- never, it's not valid Python
+> finally always runs; else runs only on success.
+--- check Raising your own
+? Which is the better habit?
+- `except:` to catch everything
++ catch the specific exceptions you expect, like `except ValueError:`
+- never use exceptions
+- catch and ignore errors with pass
+> A bare except also hides your own bugs, and even Ctrl+C.
+
+--- check Common exceptions
+? `{"a": 1}["b"]` raises
+- IndexError
++ KeyError
+- ValueError
+- nothing; it returns None
+> Use d.get("b") to get None instead.
+--- check assert
+? Should you use assert to check user input?
+- yes, always
++ no: asserts can be switched off with python -O; they're for your own assumptions
+- only for numbers
+- only in classes
+> Raise a ValueError for bad input instead.
+
+=== exam py-exam-2
+title: Python exam 2: collections, classes and errors
+minutes: 30
+--- quiz
+? Output?
+```python
+d = {}
+d.setdefault("a", []).append(1)
+d.setdefault("a", []).append(2)
+print(d)
+```
++ {'a': [1, 2]}
+- {'a': [2]}
+- {'a': [1], 'a': [2]}
+- KeyError
+> setdefault returns the existing list the second time.
+? What is `sorted({3: "c", 1: "a", 2: "b"})`?
++ [1, 2, 3]
+- ['a', 'b', 'c']
+- [(1, 'a'), (2, 'b'), (3, 'c')]
+- an error
+> Iterating a dict gives its keys.
+? `s = "hello"; s[0] = "H"` gives
+- "Hello"
++ TypeError: strings are immutable
+- "Hhello"
+- nothing
+> Build a new string: "H" + s[1:].
+? Which makes two `Point` objects with equal x and y compare equal with ==?
+- nothing; == always compares identity
++ defining __eq__ (a @dataclass does this for you)
+- defining __str__
+- inheriting from object
+> Without __eq__, == falls back to identity.
+? Output?
+```python
+try:
+    int("x")
+except ValueError:
+    print("A", end="")
+else:
+    print("B", end="")
+finally:
+    print("C")
+```
++ AC
+- ABC
+- BC
+- A
+> else runs only when no exception happened.
+? `a = [[0] * 3] * 2; a[0][0] = 1; print(a)` prints
+- [[1, 0, 0], [0, 0, 0]]
++ [[1, 0, 0], [1, 0, 0]]
+- an error
+- [[1, 1, 1], [0, 0, 0]]
+> Both rows are the same list. Use [[0] * 3 for _ in range(2)].
+--- task
+title: Gradebook
+level: medium
+--- prompt
+Read lines of the form `name subject mark` until input ends (mark is an integer 0 to 100). A line that doesn't have three parts, or whose mark isn't an integer in range, is skipped and counted as bad. Print each student, sorted by average mark descending and then by name, as `name average` with one decimal. Finally print `bad lines: N`.
+--- test
+asha maths 90
+ravi maths 70
+asha physics 80
+ravi physics abc
+meena maths 85
+ravi chem 100
+oops
+~~~
+asha 85.0
+meena 85.0
+ravi 85.0
+bad lines: 2
+--- test hidden
+x a 101
+y b -5
+z c 50
+~~~
+z 50.0
+bad lines: 2
+--- solution python
+import sys
+from collections import defaultdict
+
+marks = defaultdict(list)          # name -> list of marks
+bad = 0
+for line in sys.stdin:
+    parts = line.split()
+    if not parts:
+        continue                   # ignore blank lines entirely
+    try:
+        if len(parts) != 3:
+            raise ValueError("need name subject mark")
+        name, _subject, mark_text = parts
+        mark = int(mark_text)      # raises ValueError for "abc"
+        if not 0 <= mark <= 100:
+            raise ValueError("mark out of range")
+    except ValueError:
+        bad += 1
+        continue
+    marks[name].append(mark)
+
+averages = {name: sum(ms) / len(ms) for name, ms in marks.items()}
+for name in sorted(averages, key=lambda n: (-averages[n], n)):
+    print(f"{name} {averages[name]:.1f}")
+print(f"bad lines: {bad}")
+
 
 === group Going further
 
@@ -2000,6 +2364,29 @@ print(f"count: {count}")
 --- walk
 **Know the toolbox.** `combinations(xs, r)` (order doesn't matter), `permutations(xs, r)` (order matters) and `product(xs, repeat=r)` (with repetition) replace most hand-written nested loops for brute force.
 
+--- check Generators
+? What is `list(x * 2 for x in range(3))`?
++ [0, 2, 4]
+- [2, 4, 6]
+- a generator object
+- [0, 1, 2, 0, 1, 2]
+> The generator expression is lazy; list() pulls every value.
+--- check Handy built-ins
+? `list(zip([1, 2, 3], "ab"))` is
+- [(1, 'a'), (2, 'b'), (3, None)]
++ [(1, 'a'), (2, 'b')]
+- [1, 'a', 2, 'b', 3]
+- an error: different lengths
+> zip stops at the shortest input.
+
+--- check Comprehensions and generator expressions
+? Why is `sum(x * x for x in range(10**7))` lighter on memory than `sum([x * x for x in range(10**7)])`?
++ the generator makes one value at a time instead of building a list of 10^7 items
+- it's faster to type
+- sum works only on generators
+- it isn't
+> Both give the same result.
+
 === lesson py-stdlib
 title: Data-structure modules: collections, heapq, bisect
 minutes: 25
@@ -2148,6 +2535,36 @@ def paths(i, j):
 print(paths(0, 0))
 --- walk
 **Memoisation turns exponential into O(r·c).** Without the cache, the same cells are recomputed through many different routes. With it, each (i, j) is computed once.
+
+--- check collections
+? Why is `deque.popleft()` better than `list.pop(0)` in a BFS?
++ popleft is O(1); pop(0) shifts every remaining element, O(n)
+- pop(0) returns the wrong element
+- lists can't hold tuples
+- they're the same
+> A list is an array; a deque is built for both ends.
+--- check heapq: a min-heap on a list
+? After `heapq.heappush` of 5, 1, 3 into an empty list h, what is `h[0]`?
+- 5
++ 1
+- 3
+- unknown
+> h[0] is always the smallest item. The rest of the list is only partly ordered.
+
+--- check bisect: binary search on a sorted list
+? `bisect_left([1, 3, 3, 5], 3)` is
++ 1
+- 2
+- 3
+- True
+> The first position where 3 could go; bisect_right gives 3.
+--- check functools.lru_cache
+? What does `@lru_cache(maxsize=None)` add to a recursive fib?
++ it remembers results, turning exponential time into linear
+- it limits recursion depth
+- it makes it iterative
+- nothing for recursive functions
+> Arguments must be hashable.
 
 === lesson py-dsa
 title: Classic algorithms in Python
@@ -2334,6 +2751,29 @@ print(len(tails))
 --- walk
 **Keep the tails as small as possible.** A smaller last value can be extended by more future numbers. `tails` stays sorted, so binary search finds where each number fits: O(n log n) instead of the O(n²) DP.
 
+--- check Speed tips
+? For reading 10^6 numbers fastest in Python, use
++ `sys.stdin.read().split()` once
+- `input()` one million times
+- `eval(input())`
+- a for loop over `range` with `int(input())`
+> One big read avoids a million slow function calls.
+--- check Graphs as dicts of lists
+? `adj = defaultdict(list)` helps because
+- it sorts the neighbours
++ `adj[u].append(v)` works even the first time u appears
+- it stops duplicate edges
+- it's faster than a list
+> Missing keys start as an empty list.
+
+--- check Dijkstra with heapq
+? Why do Python Dijkstra implementations skip `if d > dist[u]: continue`?
++ the heap may hold outdated entries for a vertex; skip those
+- to avoid negative weights
+- to stop early
+- it's required by heapq
+> heapq has no decrease-key, so we push duplicates instead.
+
 === lesson py-decorators
 title: Closures, decorators and context managers
 minutes: 20
@@ -2473,6 +2913,29 @@ for line in sys.stdin:
         print("  " * len(stack) + f"{name} {clock - began}")
 --- walk
 **`with` blocks are a stack.** The most recently entered context is always the first to exit. That's why nested `with` statements, and this simulation, use last-in-first-out order.
+
+--- check Closures
+? What prints? `fs = [lambda: i for i in range(3)]; print([f() for f in fs])`
+- [0, 1, 2]
++ [2, 2, 2]
+- [0, 0, 0]
+- an error
+> Closures capture the variable, not its value at the time; all three see the final i. Use `lambda i=i: i` to capture the value.
+--- check Context managers: `with`
+? `with open("f.txt") as f:` guarantees that
++ the file is closed when the block ends, even if an exception happens
+- the file exists
+- the file is read completely
+- nothing else can open it
+> Cleanup happens in __exit__.
+
+--- check Decorators
+? `@timer` above `def f(): ...` means
++ f = timer(f)
+- timer is called every time Python starts
+- f is called once immediately
+- f becomes a class
+> Use functools.wraps inside to keep f's name and docstring.
 
 === exam py-exam-final
 title: Python final exam

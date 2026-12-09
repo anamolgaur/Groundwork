@@ -249,6 +249,36 @@ int main() {
 --- walk
 **`endl` flushes.** `cout << endl` writes a newline *and* forces the output out. In a loop printing 10⁶ lines that's 10⁶ system calls. `'\n'` just writes the newline.
 
+--- check << and >>
+? `int a; string s; cin >> a >> s;` with input `42 hello world`. What is s?
+- hello world
++ hello
+- 42
+- empty
+> `>>` on a string reads one whitespace-separated word.
+--- check Reading whole lines
+? After `cin >> n;`, why does the next `getline(cin, line)` often return an empty line?
++ The newline after the number is still in the input, and getline stops at it
+- getline can't follow cin >>
+- n was too big
+- getline reads backwards
+> Call `cin.ignore()` (or read the rest of the line) before switching to getline.
+
+--- check Namespaces
+? Why does `cout` need `std::` (or a using declaration)?
++ the standard library's names live in the std namespace
+- cout is a macro
+- it's only needed on Windows
+- for speed
+> Namespaces stop names from different libraries clashing.
+--- check Fast input for big tests
+? What does `ios::sync_with_stdio(false); cin.tie(nullptr);` do?
++ makes cin/cout much faster, but then you mustn't mix them with scanf/printf
+- turns off input
+- makes output unbuffered
+- is required to compile
+> Add it at the top of main for large inputs.
+
 === lesson cpp-references
 title: References, const and overloading
 minutes: 18
@@ -524,6 +554,36 @@ int main() {
 **`for (int& x : v) cin >> x;`** Without the `&`, x would be a copy and the vector would stay full of zeros.
 --- walk
 **Output parameters vs returning a pair.** Reference parameters are the C++98 way to return two values. Modern code often returns `pair<int,int>` or a small struct instead, and unpacks it with `auto [lo, hi] = ...`.
+
+--- check Pass by reference
+? `void inc(int &x) { x++; }` then `int a = 1; inc(a);`. What is a?
+- 1
++ 2
+- undefined
+- a compile error
+> x is another name for a itself, so a changes.
+--- check const references: fast and safe
+? Why write `void print(const vector<int> &v)` instead of `vector<int> v`?
++ No copy of the vector is made, and the function can't modify it
+- vectors can't be passed by value
+- it makes the vector global
+- it sorts the vector
+> By-value would copy every element on each call.
+
+--- check References: another name for an existing variable
+? After `int a = 1; int &r = a; r = 5;`, what is a?
+- 1
++ 5
+- undefined
+- it doesn't compile
+> r is another name for a.
+--- check Default arguments
+? With `void f(int a, int b = 2);`, which call is invalid?
+- f(1)
+- f(1, 3)
++ f()
+- none
+> Only trailing parameters can have defaults, and a still needs a value.
 
 === lesson cpp-string-vector
 title: std::string and std::vector
@@ -810,6 +870,36 @@ int main() {
 --- walk
 **`istringstream`** turns a string into an input stream, so `>>` splits it on whitespace just as it does with `cin`. It's the standard way to parse one line at a time.
 
+--- check vector: a dynamic array
+? `vector<int> v(5);` creates
+- an empty vector with capacity 5
++ five ints, all 0
+- one int with value 5
+- a compile error
+> Compare `vector<int> v{5};`, which is one element with value 5.
+--- check string
+? What does `string("abc") + 'd'` give?
++ "abcd"
+- 'abcd'
+- an error: you can't add a char
+- "abc100"
+> std::string overloads + for strings and characters. (In C, "abc" + 'd' would be pointer arithmetic.)
+
+--- check Iterators in one paragraph
+? What does `v.end()` point to?
+- the last element
++ one past the last element
+- the first element
+- nothing; it's null
+> That's why loops use `it != v.end()`.
+--- check stringstream: splitting text
+? `stringstream ss("4 5 6"); int x, sum = 0; while (ss >> x) sum += x;` gives sum
+- 456
++ 15
+- 4
+- 0
+> >> reads one number at a time until it fails.
+
 === lesson cpp-namespaces
 title: Namespaces, headers and organising a program
 minutes: 20
@@ -1032,6 +1122,36 @@ int main() {
 **The orientation test.** Two segments properly cross when each one's endpoints are on opposite sides of the other: the cross products have opposite signs. Integer arithmetic makes it exact, no floating-point tolerance needed.
 --- walk
 **Argument-dependent lookup (ADL).** Because `s` and `t` are `geo::Segment`s, writing plain `intersects(s, t)` would also find `geo::intersects`. That's the same rule that makes `cout << p` find `geo::operator<<` without a `geo::` prefix, and the rule that made `apply(stock, line)` find `std::apply` in an earlier exercise.
+
+--- check using
+? Why is `using namespace std;` discouraged in header files?
+- It's slower
++ It leaks every std name into every file that includes the header, causing name clashes
+- It's not valid C++
+- It disables the STL
+> In a .cpp file of your own it's a convenience; in headers it affects other people's code.
+--- check Header and source files
+? Where should a non-template function's body usually go?
+- in the header, so everyone sees it
++ in a .cpp file, with only its declaration in the header
+- in main.cpp only
+- anywhere; it doesn't matter
+> Bodies in headers included twice cause "multiple definition" link errors (unless inline).
+
+--- check Anonymous namespaces
+? Names inside `namespace { ... }` in a .cpp file are
++ visible only in that file
+- visible everywhere
+- constants
+- members of std
+> It's the C++ way to write file-level static.
+--- check What goes where
+? Where should a non-inline function's body go?
+- in the header, so every file sees it
++ in one .cpp file, with only its declaration in the header
+- in main.cpp always
+- anywhere; the linker doesn't mind
+> A body in a header included twice is a multiple-definition error (unless inline).
 
 === group Object-oriented programming
 
@@ -1400,6 +1520,36 @@ int main() {
 --- walk
 **Returning `const vector<string>&`** lets callers read the history without copying it and without being able to modify it.
 
+--- check Access specifiers
+? What is the default access for members of a `class`, and of a `struct`?
++ private for class, public for struct
+- public for both
+- private for both
+- protected for class, public for struct
+> That's the only difference between the two keywords.
+--- check The four pillars of OOP
+? Hiding a class's data behind member functions is called
+- inheritance
++ encapsulation
+- polymorphism
+- abstraction by templates
+> The class controls how its state can change, so it can keep it valid.
+
+--- check Defining member functions outside the class
+? How do you define `area()` of class Rect outside the class?
+- `double area() { ... }`
++ `double Rect::area() { ... }`
+- `double Rect.area() { ... }`
+- `Rect::double area() { ... }`
+> :: names the class the function belongs to.
+--- check Why bother?
+? What's the main benefit of making data members private?
++ the class controls every change, so it can keep its data valid
+- programs run faster
+- it uses less memory
+- other classes can't read the header
+> e.g. a balance that can never go negative.
+
 === lesson cpp-constructors
 title: Constructors, destructors and copying
 minutes: 22
@@ -1720,6 +1870,36 @@ int main() {
 --- walk
 **Two `at` overloads.** The non-const one returns `double&` so you can write `m.at(i, j) = 5`. The const one is used on const matrices (like `o` in multiply) and returns a plain value.
 
+--- check Member initialiser lists
+? Which members MUST be set in the initialiser list rather than in the constructor body?
+- static members
++ const members and references (and members with no default constructor)
+- private members
+- none
+> They can't be assigned after construction, only initialised.
+--- check Destructors
+? When does the destructor of a local object run?
+- when the program ends
++ when the object goes out of scope (the end of its block)
+- only if you call delete
+- never automatically
+> This automatic cleanup is what RAII builds on.
+
+--- check The default constructor disappears
+? A class has only `Point(int x, int y)`. What happens with `Point p;`?
+- p is (0, 0)
++ a compile error: there's no default constructor any more
+- p is uninitialised
+- a runtime error
+> Writing any constructor removes the automatic default one. Add `Point() = default;` or defaults.
+--- check new and delete
+? Memory from `new int[10]` must be released with
+- delete
++ delete[]
+- free
+- nothing
+> Mixing them up is undefined behaviour. Prefer vector.
+
 === lesson cpp-copy-control
 title: Copying objects: shallow, deep and the rule of three
 minutes: 25
@@ -1988,6 +2168,36 @@ int main() {
 **Copy constructor = rebuild.** Walking the source and calling `push_back` creates brand-new nodes in the same order. The two lists share nothing, so changing one never affects the other.
 --- walk
 **`Node** link`.** Holding a pointer to "the pointer that points at the current node" means removing the head and removing a middle node are the same operation: `*link = dead->next`.
+
+--- check The rule of three
+? A class owns a raw `new[]` buffer and has a destructor that `delete[]`s it, but no copy constructor. Copying an object then causes
+- a compile error
++ two objects sharing one buffer, so it is deleted twice
+- a deep copy automatically
+- nothing unusual
+> The default copy copies the pointer, not the buffer. Write copy operations, or use vector and follow the rule of zero.
+--- check Forbidding copies
+? How do you make a class non-copyable?
++ Declare the copy constructor and copy assignment `= delete`
+- Make the destructor private
+- Add a static member
+- Use protected inheritance
+> Any attempt to copy then becomes a compile error.
+
+--- check The copy operations
+? Which line calls the copy constructor, not copy assignment?
++ `Box b = a;`
+- `b = a;` where b already exists
+- `Box b; b = a;`
+- none of them
+> = in a declaration creates a new object, so it's construction.
+--- check The rule of zero (what to actually do)
+? The rule of zero says
++ use members that manage themselves (vector, string, smart pointers) so you write no copy or destructor code
+- never copy objects
+- every class needs zero constructors
+- avoid classes
+> The compiler-generated operations then do the right thing.
 
 === lesson cpp-static-this-friend
 title: this, static members, const methods and friends
@@ -2303,6 +2513,36 @@ int main() {
 **Why non-member operators?** With `operator+` as a non-member, both sides get the same implicit conversions, so `2 + x` works as well as `x + 2` (the int converts to Complex through the constructor). As a member, only `x + 2` would compile.
 --- walk
 **`operator<<` must be a non-member**, because its left operand is the `ostream`, not your class. Making it a `friend` lets it read the private parts.
+
+--- check static data members: shared by all objects
+? A `static int count;` member of class Dog is
+- one per Dog object
++ one variable shared by all Dog objects
+- only usable inside constructors
+- reset for every new Dog
+> Access it as Dog::count.
+--- check const member functions
+? Which call fails to compile, given `const Box b;`?
+- b.volume(), where volume is declared `double volume() const`
++ b.resize(2), where resize is not const
+- both
+- neither
+> A const object can only call const member functions.
+
+--- check this
+? Inside a member function, `this` is
++ a pointer to the object the function was called on
+- the class itself
+- a copy of the object
+- null in constructors
+> `return *this;` returns the object for chaining.
+--- check friend functions and classes
+? A friend function
+- is a member of the class
++ isn't a member but can access the class's private members
+- can be called only from the class
+- is inherited by derived classes
+> Friendship is granted, not taken, and isn't inherited.
 
 === lesson cpp-operators
 title: Operator overloading
@@ -2687,6 +2927,36 @@ int main() {
 **The rule of three.** A class that owns a raw resource needs a destructor, a copy constructor and a copy assignment operator. The compiler-generated copies would copy the *pointer*, so two arrays would share one buffer and both would `delete[]` it: a double free.
 --- walk
 **Copy assignment, in order.** Allocate and fill the new buffer first, then free the old one. If `new` throws, the object is left untouched. Also handle `a = a`, or you'd free the buffer you're about to copy from.
+
+--- check Member or non-member?
+? Why is `operator<<` for printing usually a non-member (friend) function?
++ Its left operand is the ostream, not your class
+- members can't return references
+- it must be static
+- the standard forbids member operators
+> For a member operator, the left operand must be an object of the class.
+--- check Prefix and postfix ++
+? How does the compiler tell postfix `operator++` from prefix?
+- by the return type
++ postfix takes an extra unused int parameter
+- postfix must be a friend
+- it can't; you can only define one
+> `T operator++(int)` is postfix; `T& operator++()` is prefix.
+
+--- check Comparison operators for sorting
+? What must you define so `sort(v.begin(), v.end())` works on your struct?
+- operator==
++ operator< (or pass a comparator)
+- operator<<
+- operator=
+> sort only uses <.
+--- check Rules
+? Which operator can't be overloaded?
+- +
+- []
++ . (member access)
+- <<
+> Also :: and ?: can't be overloaded.
 
 === exam cpp-exam-1
 title: C++ exam 1: classes and objects
@@ -3126,6 +3396,36 @@ int main() {
 --- walk
 **The limitation you'll fix next lesson.** Without `virtual`, you can't put circles and rectangles in one `vector<Shape*>` and call `print()` on each: the call would always go to Shape's version (which doesn't exist here). Polymorphism solves exactly this.
 
+--- check Constructor and destructor order
+? Derived D inherits from Base B. Creating and destroying a D runs
++ B's constructor, D's constructor, D's destructor, B's destructor
+- D's constructor, B's constructor, B's destructor, D's destructor
+- only D's constructor and destructor
+- B's constructor and D's destructor
+> Bases are built first and destroyed last.
+--- check The diamond problem
+? What fixes two copies of the grandparent in a diamond hierarchy?
+- private inheritance
++ virtual inheritance
+- making the grandparent abstract
+- friend classes
+> `class B : virtual public A` shares one A subobject.
+
+--- check Types of inheritance (the lab will ask)
+? Class C inherits from B, which inherits from A. This is
+- multiple inheritance
++ multilevel inheritance
+- hierarchical inheritance
+- hybrid inheritance
+> Multiple means one class with several direct bases.
+--- check public, protected and private inheritance
+? With public inheritance, base protected members are
++ accessible inside the derived class but not from outside
+- accessible from anywhere
+- not accessible at all
+- turned private in the base
+> Private base members are never accessible in the derived class.
+
 === lesson cpp-polymorphism
 title: Polymorphism: virtual functions and abstract classes
 minutes: 25
@@ -3558,6 +3858,36 @@ int main() {
 --- walk
 **`e.get()`** returns the raw pointer inside a unique_ptr without giving up ownership. It's fine for looking at an object the vector still owns.
 
+--- check The fix: virtual
+? `Base *p = new Derived; p->speak();` calls Derived::speak only if
+- Derived::speak is public
++ Base::speak is declared virtual
+- p is a reference
+- Derived is final
+> Without virtual, the call is chosen from the pointer's static type (Base).
+--- check Object slicing
+? Passing a Derived object by value to `void f(Base b)`
+- keeps the Derived parts
++ copies only the Base part (slicing), so virtual calls use Base's versions
+- is a compile error
+- moves the object
+> Pass by reference or pointer to keep polymorphism.
+
+--- check Abstract classes and pure virtual functions
+? How do you declare a pure virtual function?
+- `virtual void draw() {}`
++ `virtual void draw() = 0;`
+- `void draw() = abstract;`
+- `pure void draw();`
+> A class with one is abstract.
+--- check How it works: the vtable
+? Calling a virtual function costs a little more than a normal call because
++ it looks up the function through the object's vtable pointer
+- it copies the object
+- it allocates memory
+- it isn't compiled
+> One extra pointer read, usually negligible.
+
 === lesson cpp-templates
 title: Templates: generic code
 minutes: 20
@@ -3919,6 +4249,36 @@ int main() {
 --- walk
 **Iterators make algorithms container-agnostic.** `my_find` works on a vector and a list because it only uses operations every iterator has. `my_binary_search` needs `first + k`, which list iterators don't support, so calling it on a list would be a compile error. That's why `std::binary_search` on a list is slow and `std::sort` refuses lists entirely.
 
+--- check Function templates
+? When is the code for `max<T>` with T = double generated?
+- at run time, the first time it's called
++ at compile time, when the compiler sees it used with double
+- when the program is linked
+- never; templates are interpreted
+> That's why template definitions usually live in headers.
+--- check Templates are compile-time polymorphism
+? An error inside a template often shows up
++ only when the template is instantiated with a type that doesn't support an operation it uses
+- when the header is included
+- at run time
+- never
+> C++20 concepts let you state requirements up front for clearer errors.
+
+--- check Class templates
+? `Stack<int> a; Stack<string> b;` makes
++ two separate classes, generated by the compiler
+- one class that holds anything
+- an error: one template, one type
+- two objects of the same class
+> Each set of template arguments makes its own class.
+--- check Specialisation
+? Why do templates usually live entirely in headers?
++ the compiler needs the full definition where the template is used, to generate code
+- headers compile faster
+- templates can't be in .cpp files at all
+- for privacy
+> Explicit instantiation is the rare alternative.
+
 === lesson cpp-exceptions
 title: Exception handling
 minutes: 20
@@ -4261,6 +4621,36 @@ int main() {
 --- walk
 **Undo in reverse order.** Changes are undone last-first, mirroring how they were applied.
 
+--- check What happens on throw
+? While an exception travels up the call stack, local objects in the functions it leaves
+- leak
++ are destroyed (their destructors run): stack unwinding
+- stay alive until the catch block ends
+- are copied into the exception
+> This is what makes RAII cleanup reliable.
+--- check Multiple catch blocks
+? With `catch (const std::exception &)` listed before `catch (const std::out_of_range &)`, an out_of_range is caught by
++ the first block, because out_of_range derives from exception
+- the second block
+- both
+- neither
+> Put more specific catch blocks first.
+
+--- check Standard exception types (`<stdexcept>`)
+? `v.at(10)` on a vector of size 3
+- returns 0
++ throws std::out_of_range
+- is undefined behaviour
+- resizes the vector
+> v[10] would be undefined behaviour instead.
+--- check Rethrowing and noexcept
+? What happens if an exception leaves a `noexcept` function?
+- it's caught automatically
++ std::terminate ends the program
+- it becomes a warning
+- it's ignored
+> Mark functions noexcept only when they really can't throw.
+
 
 === lesson cpp-oop-design
 title: Designing with objects: composition, interfaces and SOLID
@@ -4550,6 +4940,36 @@ int main() {
 --- walk
 **Strategy: swap the algorithm, not the code.** `quote` always calls `strategy->apply`. Which discount runs depends on which object is plugged in at that moment.
 
+--- check Is-a vs has-a
+? A Car has an Engine. The usual design is
+- class Car : public Engine
++ a member `Engine engine;` inside Car (composition)
+- class Engine : public Car
+- a global Engine
+> Inherit only for "is-a". Composition is more flexible for "has-a".
+--- check SOLID in one line each
+? "Code to an interface, so new behaviour means new classes, not edits to old ones" describes
+- Liskov substitution
++ the open/closed principle
+- single responsibility
+- dependency inversion only
+> Open for extension, closed for modification.
+
+--- check Kinds of relationship (UML vocabulary)
+? A Library has Books that can exist without the library. This is
+- composition
++ aggregation
+- inheritance
+- dependency only
+> In composition the parts live and die with the whole.
+--- check Three patterns worth recognising
+? Which pattern gives a class exactly one shared instance?
+- factory
++ singleton
+- observer
+- strategy
+> Use it sparingly: it's global state.
+
 === exam cpp-exam-2
 title: C++ exam 2: inheritance, polymorphism, templates, exceptions
 minutes: 35
@@ -4678,6 +5098,215 @@ int main() {
     for (const auto &x : w) { cout << x->getName() << " " << x->earnings() << "\n"; total += x->earnings(); }
     cout << "total=" << total << "\n";
     return 0;
+}
+
+=== exam cpp-exam-3
+title: C++ exam 3: OOP lab practice
+minutes: 45
+--- body
+A practice paper in the style of an OOP lab assessment: questions on classes, copying and virtual functions, then a design task where the structure of your classes matters as much as the output.
+--- quiz
+? A class has a raw pointer member that owns heap memory, and no copy constructor. What happens when an object is copied and both are destroyed?
+- nothing; C++ copies the memory automatically
++ both destructors delete the same pointer: a double free
+- the copy gets a null pointer
+- a compile error
+> The default copy copies the pointer, not what it points to. Follow the rule of three, or use std::vector/unique_ptr.
+? Why should a base class with virtual functions have a virtual destructor?
++ so `delete basePtr` runs the derived destructor too
+- so it can't be copied
+- so it can be abstract
+- it's only a style rule
+> Otherwise deleting through a base pointer is undefined behaviour.
+? Output?
+```cpp
+struct A { virtual void f() { cout << "A"; } };
+struct B : A { void f() override { cout << "B"; } };
+void g(A a) { a.f(); }
+int main() { B b; g(b); A &r = b; r.f(); }
+```
+- BB
++ AB
+- AA
+- BA
+> Passing by value slices B down to an A. The reference keeps the dynamic type.
+? Which operator should usually be a non-member (friend or free) function?
+- operator=
+- operator[]
++ operator<< for printing to an ostream
+- operator()
+> The left operand is the stream, not your class.
+? A `static` data member of a class
+- is created once per object
++ is shared by all objects of the class
+- can't be changed
+- must be private
+> Count live objects with a static counter in the constructor and destructor.
+? What does `const` after a member function's parameter list mean?
++ the function doesn't change the object, so it can be called on const objects
+- it returns a const value
+- it can only be called once
+- it's inline
+> Mark every getter const.
+? Composition versus inheritance: a Car has an Engine. Which fits?
++ an Engine member inside Car
+- Car inherits from Engine
+- Engine inherits from Car
+- a friend declaration
+> Inherit only for "is a" relationships.
+--- task
+title: Shapes with an abstract base
+level: medium
+--- prompt
+Read n, then n lines, each `circle r`, `rect w h` or `tri a b c` (a triangle given by its three sides, assumed valid). Store them as `std::unique_ptr<Shape>` in a vector, where Shape is an abstract class with pure virtual `area()`, `perimeter()` and `name()`. Print each shape as `name area perimeter` with two decimals, in input order. Then print `largest: ` followed by the name of the shape with the largest area (the first one on ties). Use π = 3.141592653589793.
+--- test
+3
+circle 1
+rect 2 3
+tri 3 4 5
+~~~
+circle 3.14 6.28
+rect 6.00 10.00
+tri 6.00 12.00
+largest: rect
+--- test hidden
+1
+tri 2 2 2
+~~~
+?
+--- solution cpp
+#include <cmath>
+#include <iomanip>
+#include <iostream>
+#include <memory>
+#include <string>
+#include <vector>
+using namespace std;
+
+// The abstract interface: no data, only what every shape must provide.
+class Shape {
+public:
+    virtual ~Shape() = default;              // virtual: deleting through Shape* is safe
+    virtual double area() const = 0;
+    virtual double perimeter() const = 0;
+    virtual string name() const = 0;
+};
+
+class Circle : public Shape {
+    double r;
+public:
+    explicit Circle(double r) : r(r) {}
+    double area() const override { return M_PI * r * r; }
+    double perimeter() const override { return 2 * M_PI * r; }
+    string name() const override { return "circle"; }
+};
+
+class Rect : public Shape {
+    double w, h;
+public:
+    Rect(double w, double h) : w(w), h(h) {}
+    double area() const override { return w * h; }
+    double perimeter() const override { return 2 * (w + h); }
+    string name() const override { return "rect"; }
+};
+
+class Triangle : public Shape {
+    double a, b, c;
+public:
+    Triangle(double a, double b, double c) : a(a), b(b), c(c) {}
+    double area() const override {           // Heron's formula
+        double s = perimeter() / 2;
+        return sqrt(s * (s - a) * (s - b) * (s - c));
+    }
+    double perimeter() const override { return a + b + c; }
+    string name() const override { return "tri"; }
+};
+
+int main() {
+    int n;
+    if (!(cin >> n)) return 0;
+    vector<unique_ptr<Shape>> shapes;         // unique_ptr frees each shape automatically
+    for (int i = 0; i < n; i++) {
+        string kind;
+        cin >> kind;
+        if (kind == "circle") { double r; cin >> r; shapes.push_back(make_unique<Circle>(r)); }
+        else if (kind == "rect") { double w, h; cin >> w >> h; shapes.push_back(make_unique<Rect>(w, h)); }
+        else { double a, b, c; cin >> a >> b >> c; shapes.push_back(make_unique<Triangle>(a, b, c)); }
+    }
+    cout << fixed << setprecision(2);
+    const Shape *best = nullptr;
+    for (const auto &s : shapes) {
+        cout << s->name() << ' ' << s->area() << ' ' << s->perimeter() << '\n';   // virtual calls
+        if (!best || s->area() > best->area()) best = s.get();
+    }
+    if (best) cout << "largest: " << best->name() << '\n';
+}
+--- task
+title: A bank account class
+level: medium
+--- prompt
+Write a class `Account` with a private balance and owner name, a static count of accounts created, and member functions `deposit`, `withdraw` (returns false and changes nothing if the balance is too small) and a const `balance()`. Read n accounts as `name amount`, then m operations: `dep i x`, `wd i x` or `tr i j x` (transfer from account i to j, 0-based; it fails if i can't pay). Print `failed` for each operation that fails. At the end print the number of accounts created, then each account as `name balance`.
+--- test
+2
+asha 100
+ravi 50
+4
+dep 1 25
+wd 0 150
+tr 0 1 60
+wd 1 200
+~~~
+failed
+failed
+2
+asha 40
+ravi 135
+--- solution cpp
+#include <iostream>
+#include <string>
+#include <vector>
+using namespace std;
+
+class Account {
+    string owner;
+    long long bal;
+    static int created;                 // one counter shared by all accounts
+public:
+    Account(string name, long long start) : owner(move(name)), bal(start) { created++; }
+    void deposit(long long x) { bal += x; }
+    bool withdraw(long long x) {
+        if (x > bal) return false;      // refuse without changing anything
+        bal -= x;
+        return true;
+    }
+    long long balance() const { return bal; }      // const: callable on const objects
+    const string &name() const { return owner; }
+    static int count() { return created; }
+};
+int Account::created = 0;               // the static member's single definition
+
+int main() {
+    int n, m;
+    cin >> n;
+    vector<Account> acc;
+    acc.reserve(n);                     // reserve so no copies happen while adding
+    for (int i = 0; i < n; i++) { string s; long long a; cin >> s >> a; acc.emplace_back(s, a); }
+    cin >> m;
+    for (int k = 0; k < m; k++) {
+        string op;
+        cin >> op;
+        bool ok = true;
+        if (op == "dep") { int i; long long x; cin >> i >> x; acc[i].deposit(x); }
+        else if (op == "wd") { int i; long long x; cin >> i >> x; ok = acc[i].withdraw(x); }
+        else {
+            int i, j; long long x; cin >> i >> j >> x;
+            ok = acc[i].withdraw(x);    // take the money first; only then give it
+            if (ok) acc[j].deposit(x);
+        }
+        if (!ok) cout << "failed\n";
+    }
+    cout << Account::count() << '\n';
+    for (const auto &a : acc) cout << a.name() << ' ' << a.balance() << '\n';
 }
 
 === group The STL and modern C++
@@ -4891,6 +5520,29 @@ int main() {
 **`setstate(ios::failbit)`** is how your own `operator>>` reports a bad record, exactly like the built-in ones do for a bad number. Callers can then use the same `if (cin >> s)` pattern.
 --- walk
 **Swap in real files.** Replace `ostringstream file;` with `ofstream file("students.csv");` and `istringstream back(...)` with `ifstream back("students.csv");` and the program works on disk unchanged.
+
+--- check Stream state
+? After `cin >> n` meets the text "abc", what happens next?
++ cin enters a fail state and further reads do nothing until you call cin.clear()
+- n becomes 0 and reading continues normally
+- the program crashes
+- "abc" is skipped automatically
+> Check `if (cin >> n)` and clear/ignore to recover.
+--- check Writing your own << and >>
+? Why does `operator<<` return `ostream&`?
+- to report errors
++ so calls can be chained: cout << a << b
+- because ostream can't be copied... and that's the only reason
+- it doesn't need to
+> Each << returns the same stream for the next one. (Streams also can't be copied, so it must be a reference.)
+
+--- check String streams
+? `ostringstream os; os << 3 << "x"; os.str()` is
++ "3x"
+- 3
+- "3 x"
+- an error
+> String streams format into a string.
 
 === lesson cpp-stl-containers
 title: STL containers
@@ -5194,6 +5846,36 @@ int main() {
 **Negating the score** makes the set's normal ascending order put the highest score first, and pairs compare the name second, which gives the tie order for free.
 --- walk
 **Updating a set entry means erase + insert.** Elements of a set are const (changing one in place could break the ordering), so a new best score removes the old pair and inserts a new one.
+
+--- check Associative containers (sorted, balanced binary trees)
+? What is the cost of `m[key]` on a `std::map`?
+- O(1)
++ O(log n)
+- O(n)
+- O(n log n)
+> map is a balanced tree. unordered_map is O(1) on average.
+--- check Picking a container: a quick guide
+? You need the smallest element repeatedly while inserting new ones. Pick
+- vector, sorted after each insert
++ priority_queue (with greater<> for a min-heap)
+- unordered_set
+- stack
+> Push and pop are O(log n); top is O(1).
+
+--- check Sequence containers
+? Which container supports fast insertion at both ends and random access?
+- vector
+- list
++ deque
+- set
+> vector is fast only at the back.
+--- check Unordered containers (hash tables)
+? Iterating an unordered_map gives the keys
+- sorted
+- in insertion order
++ in no particular order
+- reversed
+> Use map for sorted order.
 
 === lesson cpp-stl-algorithms
 title: STL algorithms, iterators and lambdas
@@ -5506,6 +6188,36 @@ int main() {
 **`tie` for multi-key comparisons.** `tie(a1, a2, a3) < tie(b1, b2, b3)` compares like a dictionary: first fields, then second, then third. Swapping `x` and `y` for the salary field reverses just that key.
 --- walk
 **Stable vs unstable.** `sort` may reorder equal elements; `stable_sort` promises not to. That's why bo and cy (both 25) appear in input order.
+
+--- check Custom sort orders
+? `sort(v.begin(), v.end(), [](int a, int b) { return a > b; });` sorts
+- ascending
++ descending
+- by absolute value
+- not at all: the comparator is invalid
+> The comparator says whether a should come before b.
+--- check Counting occurrences in a sorted array in O(log n)
+? In a sorted vector, `upper_bound(x) - lower_bound(x)` gives
++ how many times x occurs
+- the index of x
+- the largest element below x
+- always 1
+> lower_bound is the first position ≥ x; upper_bound the first > x.
+
+--- check Lambdas: small inline functions
+? In `[&](int x) { total += x; }`, what does `[&]` mean?
++ captures variables from the surrounding scope by reference
+- the lambda takes a reference parameter
+- it returns a reference
+- nothing
+> [=] captures by copy.
+--- check The algorithms you'll use most
+? `lower_bound(v.begin(), v.end(), 5)` on a sorted vector returns
++ an iterator to the first element >= 5
+- the index of 5 or -1
+- an iterator to the first element > 5
+- true or false
+> upper_bound gives the first element > 5.
 
 === lesson cpp-raii
 title: RAII and smart pointers
@@ -5860,6 +6572,36 @@ int main() {
 --- walk
 **`weak_ptr` observes without owning.** It doesn't keep the file alive, but `lock()` safely tells you whether it still exists. Use it to break cycles (two objects holding shared_ptrs to each other would never be freed) and for caches.
 
+--- check Smart pointers (`<memory>`)
+? Which smart pointer can't be copied, only moved?
++ unique_ptr
+- shared_ptr
+- weak_ptr
+- all of them
+> unique_ptr means exactly one owner.
+--- check Which one?
+? Two shared_ptrs pointing at each other (a cycle) will
+- be freed normally
++ never be freed, because each keeps the other's count above zero
+- crash at once
+- turn into unique_ptrs
+> Break cycles with weak_ptr.
+
+--- check The rule of zero, three and five
+? RAII means
++ a resource is acquired in a constructor and released in the destructor
+- all memory is allocated at startup
+- objects are reference counted
+- exceptions are disabled
+> Then cleanup happens automatically, even when exceptions are thrown.
+--- check Move semantics in one paragraph
+? Can a unique_ptr be copied?
+- yes
++ no, only moved
+- only if it's null
+- only to a shared_ptr
+> One owner; std::move hands ownership over.
+
 === lesson cpp-move
 title: Move semantics
 minutes: 22
@@ -6090,6 +6832,36 @@ int main() {
 --- walk
 **`slots[a] = Handle(v)`** is a move assignment from a temporary: the temporary gives up its pointer and is destroyed empty, printing nothing.
 
+--- check std::move
+? What does `std::move(x)` itself do?
+- copies x
++ nothing at run time; it casts x to an rvalue so a move constructor or move assignment can be chosen
+- frees x
+- moves x to the heap
+> The moving happens in the constructor or assignment that receives it.
+--- check Where moves happen automatically
+? Returning a local `vector<int>` from a function by value
++ is cheap: it's moved or elided, not deep-copied
+- copies every element
+- is a compile error
+- leaks memory
+> Don't write `return std::move(local);`; it can block copy elision.
+
+--- check lvalues and rvalues
+? Which is an rvalue?
+- a variable x
+- *p
++ x + 1
+- v[0]
+> An rvalue is a temporary without a name you can take the address of.
+--- check The rule of five
+? What state should a moved-from object be in?
++ valid but unspecified: safe to destroy or assign to
+- deleted
+- identical to before
+- undefined: don't touch it at all
+> Don't read its value; assigning a new one is fine.
+
 
 === lesson cpp-modern
 title: The modern C++ toolbox
@@ -6316,6 +7088,36 @@ int main() {
 **`std::function` unifies callables.** Every lambda has its own unique type, so they can't share a container directly. Wrapping each in `function<bool(int)>` gives them one type, at the cost of an indirect call.
 --- walk
 **`lround(sqrt(x))` and a check.** Floating-point square roots can be slightly off; rounding and then squaring the integer back confirms the result exactly.
+
+--- check auto and structured bindings
+? In `for (auto &[name, score] : m)` over a `map<string,int>`, what are name and score?
++ references to the key and value of each entry
+- copies of the key and value
+- iterators
+- indexes
+> Structured bindings unpack pairs, tuples and simple structs.
+--- check optional, variant and string_view (C++17)
+? What's a danger of `string_view`?
+- it copies strings slowly
++ it doesn't own the text, so it dangles if the original string is destroyed
+- it can't be compared
+- it only works with literals
+> Never return a string_view to a local string.
+
+--- check Lambdas in depth
+? Can a lambda that captures nothing be passed where a plain function pointer is expected?
++ yes, it converts automatically
+- no, never
+- only with std::function
+- only in C++20
+> Capturing lambdas can't convert.
+--- check constexpr, enum class and nullptr
+? Why prefer `enum class Color { Red }` over a plain enum?
++ its names are scoped (Color::Red) and don't convert silently to int
+- it's faster
+- it can hold strings
+- it's required in C++17
+> Plain enums leak names into the surrounding scope.
 
 === exam cpp-exam-final
 title: C++ final exam
